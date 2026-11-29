@@ -11,7 +11,7 @@ const DBO_TOKEN_THEMES = {
   purple: {
     id: 'purple',
     name: 'ม่วง-ทอง DBO',
-    bg: 'linear-gradient(135deg, #241044 0%, #38196B 100%)',
+    bg: '#241044',
     text: '#DEB95B',
     border: '#DEB95B',
     plateBg: 'rgba(36, 16, 68, 0.94)',
@@ -21,7 +21,7 @@ const DBO_TOKEN_THEMES = {
   gold: {
     id: 'gold',
     name: 'ทองแชมเปี้ยน DBO',
-    bg: 'linear-gradient(135deg, #F3D27A 0%, #CAA044 100%)',
+    bg: '#F3D27A',
     text: '#241044',
     border: '#241044',
     plateBg: 'rgba(36, 16, 68, 0.94)',
@@ -31,7 +31,7 @@ const DBO_TOKEN_THEMES = {
   white: {
     id: 'white',
     name: 'ขาวบริสุทธิ์ DBO',
-    bg: 'linear-gradient(135deg, #FFFFFF 0%, #F3EEF8 100%)',
+    bg: '#FFFFFF',
     text: '#241044',
     border: '#241044',
     plateBg: 'rgba(36, 16, 68, 0.92)',
@@ -41,7 +41,7 @@ const DBO_TOKEN_THEMES = {
   blue: {
     id: 'blue',
     name: 'น้ำเงินรอยัล',
-    bg: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)',
+    bg: '#1E3A8A',
     text: '#FFFFFF',
     border: '#93C5FD',
     plateBg: 'rgba(30, 58, 138, 0.94)',
@@ -51,7 +51,7 @@ const DBO_TOKEN_THEMES = {
   emerald: {
     id: 'emerald',
     name: 'เขียวมรกต',
-    bg: 'linear-gradient(135deg, #065F46 0%, #10B981 100%)',
+    bg: '#065F46',
     text: '#FFFFFF',
     border: '#A7F3D0',
     plateBg: 'rgba(6, 95, 70, 0.94)',
@@ -61,7 +61,7 @@ const DBO_TOKEN_THEMES = {
   orange: {
     id: 'orange',
     name: 'ส้มบาสเกตบอล',
-    bg: 'linear-gradient(135deg, #9A3412 0%, #EA580C 100%)',
+    bg: '#9A3412',
     text: '#FFFFFF',
     border: '#FDBA74',
     plateBg: 'rgba(124, 45, 18, 0.94)',
@@ -71,7 +71,7 @@ const DBO_TOKEN_THEMES = {
   black: {
     id: 'black',
     name: 'ดำคาร์บอน-ทอง',
-    bg: 'linear-gradient(135deg, #111111 0%, #27272A 100%)',
+    bg: '#111111',
     text: '#DEB95B',
     border: '#DEB95B',
     plateBg: 'rgba(17, 17, 17, 0.94)',
@@ -81,7 +81,7 @@ const DBO_TOKEN_THEMES = {
   red: {
     id: 'red',
     name: 'แดงแทคติก',
-    bg: 'linear-gradient(135deg, #991B1B 0%, #DC2626 100%)',
+    bg: '#991B1B',
     text: '#FFFFFF',
     border: '#FCA5A5',
     plateBg: 'rgba(127, 29, 29, 0.94)',
@@ -101,8 +101,11 @@ const coachBoardState = {
   isFullscreen: false,
   openDrawer: null,        // null | 'colors' | 'presets' | 'lineup' | 'saves'
   activeTokenId: null,
+  showGrid: false,
+  showBall: true,
   isDrawing: false,
   currentDrawing: null,
+  formatDrafts: {},
   drawings: [],            // Normalized 0..1000 coords
   redoStack: [],           // Stack for Redo
   tokens: [],              // Normalized 0..100 coords (stored in vertical portrait reference frame)
@@ -123,6 +126,8 @@ function loadCoachBoardPrefs() {
       if (p.offenseTheme && DBO_TOKEN_THEMES[p.offenseTheme]) coachBoardState.offenseTheme = p.offenseTheme;
       if (p.defenseTheme && DBO_TOKEN_THEMES[p.defenseTheme]) coachBoardState.defenseTheme = p.defenseTheme;
       if (p.courtMode) coachBoardState.courtMode = p.courtMode;
+      coachBoardState.showGrid = p.showGrid === true;
+      coachBoardState.showBall = p.showBall !== false;
     }
   } catch (e) {}
 }
@@ -132,7 +137,9 @@ function saveCoachBoardPrefs() {
     localStorage.setItem(DBO_COACH_BOARD_PREFS_KEY, JSON.stringify({
       offenseTheme: coachBoardState.offenseTheme,
       defenseTheme: coachBoardState.defenseTheme,
-      courtMode: coachBoardState.courtMode
+      courtMode: coachBoardState.courtMode,
+      showGrid: coachBoardState.showGrid,
+      showBall: coachBoardState.showBall
     }));
   } catch (e) {}
 }
@@ -153,65 +160,21 @@ function getDefaultCoachBoardTokens(mode = 'full', preset = '5out') {
     ];
   }
 
-  if (mode === 'full') {
-    // Exact Lineup & Sideline Bench from BLUELINDEN Full Court Screenshot (Photo 2)
-    const tokens = [
-      { id: 'O1', kind: 'offense', num: '57', label: 'Matthew', x: 30, y: 77 },
-      { id: 'O2', kind: 'offense', num: '89', label: 'John', x: 74, y: 77 },
-      { id: 'D1', kind: 'defense', num: '47', label: 'Kevin', x: 30, y: 69 },
-      { id: 'D2', kind: 'defense', num: '97', label: 'Steven', x: 70, y: 67 },
-      { id: 'D3', kind: 'defense', num: '77', label: 'David', x: 71, y: 37 },
-      { id: 'BALL', kind: 'ball', num: '🏀', label: 'บอล', x: 67, y: 44 },
-      // Bottom bench reserve tokens
-      { id: 'OB0', kind: 'offense', isBench: true, num: '99', label: 'Peter', x: 20, y: 93 },
-      { id: 'DB0', kind: 'defense', isBench: true, num: '68', label: 'Ryan', x: 32, y: 93 }
-    ];
-
-    // Left Sideline Bench Reserves (Team A Blue 12..20)
-    for (let i = 12; i <= 20; i++) {
-      const idx = i - 12;
-      tokens.push({
-        id: `OB_${i}`,
-        kind: 'offense',
-        isBench: true,
-        num: String(i),
-        label: `Player ${i}`,
-        x: 6,
-        y: Math.round(23 + idx * 7)
-      });
-    }
-
-    // Right Sideline Bench Reserves (Team B Red 12..20)
-    for (let i = 12; i <= 20; i++) {
-      const idx = i - 12;
-      tokens.push({
-        id: `DB_${i}`,
-        kind: 'defense',
-        isBench: true,
-        num: String(i),
-        label: `Player ${i}`,
-        x: 94,
-        y: Math.round(23 + idx * 7)
-      });
-    }
-
-    return tokens;
+  const home = mode === 'half'
+    ? [[50, 69], [23, 57], [77, 57]]
+    : [[50, 77], [23, 68], [77, 68], [32, 48], [68, 48]];
+  const away = mode === 'half'
+    ? [[50, 44], [36, 40], [64, 40]]
+    : [[50, 21], [23, 31], [77, 31], [32, 41], [68, 41]];
+  const players = [];
+  for (const [kind, prefix, positions] of [['offense', 'O', home], ['defense', 'D', away]]) {
+    positions.forEach(([x, y], index) => {
+      const num = String(index + 1);
+      const id = prefix + num;
+      players.push({ id, kind, num, label: coachBoardState.lineupNames[id] || prefix + num, x, y });
+    });
   }
-
-  // Default Wide 3x3 Half Court Lineup
-  return [
-    { id: 'O1', kind: 'offense', num: '57', label: 'Matthew', x: 50, y: 55 },
-    { id: 'O2', kind: 'offense', num: '89', label: 'John', x: 26, y: 48 },
-    { id: 'O3', kind: 'offense', num: '58', label: 'Greg', x: 18, y: 78 },
-    { id: 'O4', kind: 'offense', num: '99', label: 'Peter', x: 82, y: 78 },
-    { id: 'O5', kind: 'offense', num: '74', label: 'Josh', x: 74, y: 48 },
-    { id: 'D1', kind: 'defense', num: '47', label: 'Kevin', x: 50, y: 44 },
-    { id: 'D2', kind: 'defense', num: '68', label: 'Ryan', x: 38, y: 40 },
-    { id: 'D3', kind: 'defense', num: '97', label: 'Steven', x: 62, y: 40 },
-    { id: 'D4', kind: 'defense', num: '77', label: 'Justin', x: 42, y: 22 },
-    { id: 'D5', kind: 'defense', num: '77', label: 'David', x: 58, y: 22 },
-    { id: 'BALL', kind: 'ball', num: '🏀', label: 'บอล', x: 50, y: 63 }
-  ];
+  return [...players, { id: 'BALL', kind: 'ball', num: '🏀', label: 'บอล', x: 54, y: mode === 'half' ? 64 : 72 }];
 }
 
 function initCoachBoard() {
@@ -277,14 +240,28 @@ function fromDisplayCoords(dispXPct, dispYPct, mode) {
 }
 
 function setCoachBoardCourtMode(mode, skipSave = false) {
+  stopCoachBoardReplay();
   const validModes = ['full', 'half', 'landscape'];
   const prevMode = coachBoardState.courtMode;
   coachBoardState.courtMode = validModes.includes(mode) ? mode : 'full';
   if (!skipSave) saveCoachBoardPrefs();
 
-  // Refresh tokens to match mode layout if no active custom drawing
-  if (prevMode !== coachBoardState.courtMode && (!coachBoardState.drawings || coachBoardState.drawings.length === 0)) {
-    coachBoardState.tokens = getDefaultCoachBoardTokens(coachBoardState.courtMode);
+  // Rotation keeps the same play. Keep independent drafts for 3×3 and 5×5.
+  const previousFormat = prevMode === 'half' ? '3x3' : '5x5';
+  const nextFormat = coachBoardState.courtMode === 'half' ? '3x3' : '5x5';
+  if (previousFormat !== nextFormat) {
+    coachBoardState.formatDrafts[previousFormat] = {
+      tokens: coachBoardState.tokens, drawings: coachBoardState.drawings,
+      redoStack: coachBoardState.redoStack, showDefense: coachBoardState.showDefense,
+      lineupNames: { ...coachBoardState.lineupNames }
+    };
+    const draft = coachBoardState.formatDrafts[nextFormat];
+    coachBoardState.tokens = draft?.tokens ?? getDefaultCoachBoardTokens(coachBoardState.courtMode);
+    coachBoardState.drawings = draft?.drawings ?? [];
+    coachBoardState.redoStack = draft?.redoStack ?? [];
+    coachBoardState.showDefense = draft?.showDefense ?? true;
+    if (draft) coachBoardState.lineupNames = { ...draft.lineupNames };
+    populateCoachBoardStudentAssigners();
   }
 
   const stage = document.getElementById('dboCoachBoardStage');
@@ -305,6 +282,49 @@ function setCoachBoardCourtMode(mode, skipSave = false) {
     renderCoachBoardTokens();
     resizeAndRenderCoachBoardCanvas();
   }, 30);
+}
+
+function toggleCoachBoardGuide(guide) {
+  if (guide === 'grid') coachBoardState.showGrid = !coachBoardState.showGrid;
+  else if (guide === 'ball') {
+    coachBoardState.showBall = !coachBoardState.showBall;
+    renderCoachBoardTokens();
+  } else return;
+  updateCoachBoardToolbarUI();
+  saveCoachBoardPrefs();
+}
+
+let coachBoardReplay = null;
+function stopCoachBoardReplay() {
+  if (!coachBoardReplay) return;
+  cancelAnimationFrame(coachBoardReplay.frame);
+  coachBoardReplay = null;
+  const button = document.getElementById('btnBoardReplay');
+  button?.setAttribute('aria-pressed', 'false');
+  const label = button?.querySelector('span');
+  if (label) label.textContent = tLang('board_replay');
+  renderCoachBoardCanvas();
+}
+
+function toggleCoachBoardReplay() {
+  if (coachBoardReplay) return stopCoachBoardReplay();
+  if (!coachBoardState.drawings.length) {
+    showToast(tLang('board_replay_empty'));
+    return;
+  }
+  const button = document.getElementById('btnBoardReplay');
+  button?.setAttribute('aria-pressed', 'true');
+  const label = button?.querySelector('span');
+  if (label) label.textContent = tLang('board_replay_stop');
+  const start = performance.now();
+  coachBoardReplay = { progress: 0, frame: 0 };
+  function advance(now) {
+    coachBoardReplay.progress = (now - start) / 620;
+    if (coachBoardReplay.progress >= coachBoardState.drawings.length) return stopCoachBoardReplay();
+    renderCoachBoardCanvas();
+    coachBoardReplay.frame = requestAnimationFrame(advance);
+  }
+  coachBoardReplay.frame = requestAnimationFrame(advance);
 }
 
 function setCoachBoardTool(toolName) {
@@ -430,6 +450,7 @@ function clearCoachBoardCones() {
 }
 
 function applyCoachBoardPreset(presetKey) {
+  stopCoachBoardReplay();
   coachBoardState.tokens = getDefaultCoachBoardTokens(coachBoardState.courtMode, presetKey);
   coachBoardState.drawings = [];
 
@@ -470,6 +491,7 @@ function applyCoachBoardPreset(presetKey) {
 }
 
 function undoCoachBoardDrawing() {
+  stopCoachBoardReplay();
   if (coachBoardState.drawings.length > 0) {
     const popped = coachBoardState.drawings.pop();
     if (!coachBoardState.redoStack) coachBoardState.redoStack = [];
@@ -479,6 +501,7 @@ function undoCoachBoardDrawing() {
 }
 
 function redoCoachBoardDrawing() {
+  stopCoachBoardReplay();
   if (coachBoardState.redoStack && coachBoardState.redoStack.length > 0) {
     const item = coachBoardState.redoStack.pop();
     coachBoardState.drawings.push(item);
@@ -514,6 +537,7 @@ function cycleCoachBoardDrawingTool() {
 }
 
 function clearCoachBoardDrawings() {
+  stopCoachBoardReplay();
   if (coachBoardState.drawings.length > 0) {
     coachBoardState.redoStack = [...coachBoardState.drawings];
   }
@@ -523,6 +547,7 @@ function clearCoachBoardDrawings() {
 }
 
 function resetCoachBoardAll() {
+  stopCoachBoardReplay();
   coachBoardState.drawings = [];
   coachBoardState.showDefense = true;
   coachBoardState.tokens = getDefaultCoachBoardTokens(coachBoardState.courtMode, '5out');
@@ -561,7 +586,8 @@ function populateCoachBoardStudentAssigners() {
     { key: 'O5', num: '5', role: 'C (เซ็นเตอร์)' }
   ];
 
-  container.innerHTML = positions.map(p => {
+  const lineup = coachBoardState.courtMode === 'half' ? positions.slice(0, 3) : positions;
+  container.innerHTML = lineup.map(p => {
     const currentLabel = coachBoardState.lineupNames[p.key] || '';
     const optionsHtml = sortedStudents.map(st => {
       const selected = currentLabel === st.name ? 'selected' : '';
@@ -593,7 +619,9 @@ function renderCoachBoardTokens() {
   const defTheme = DBO_TOKEN_THEMES[coachBoardState.defenseTheme] || DBO_TOKEN_THEMES.red;
 
   coachBoardState.tokens.forEach(tok => {
+    if (mode === 'half' && (tok.kind === 'offense' || tok.kind === 'defense') && !/^[OD][1-3]$/.test(tok.id)) return;
     if (tok.kind === 'defense' && !coachBoardState.showDefense) return;
+    if (tok.kind === 'ball' && !coachBoardState.showBall) return;
 
     const pos = toDisplayCoords(tok.x, tok.y, mode);
 
@@ -626,11 +654,17 @@ function renderCoachBoardTokens() {
 }
 
 function updateCoachBoardToolbarUI() {
+  document.querySelectorAll('[data-court-tool]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.courtTool === coachBoardState.tool));
+  });
+  document.querySelector('[data-court-ball]')?.setAttribute('aria-pressed', String(coachBoardState.showBall));
+  document.getElementById('btnBoardGrid')?.setAttribute('aria-pressed', String(coachBoardState.showGrid));
   // Court Mode buttons
   ['full', 'landscape', 'half'].forEach(m => {
     const btn = document.getElementById(`btnCourtMode-${m}`);
     if (btn) {
       const active = coachBoardState.courtMode === m;
+      btn.setAttribute('aria-pressed', String(active));
       btn.className = active
         ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-[#DEB95B] text-[#241044] border border-[#DEB95B] shadow-2xs cursor-pointer transition-all'
         : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/20 hover:bg-white/20 cursor-pointer transition-all';
@@ -679,6 +713,7 @@ function updateCoachBoardToolbarUI() {
   const stage = document.getElementById('dboCoachBoardStage');
   if (stage) {
     stage.style.cursor = coachBoardState.tool === 'move' ? 'grab' : 'crosshair';
+    stage.classList.toggle('dbo-court-grid', coachBoardState.showGrid);
   }
 }
 
@@ -713,6 +748,15 @@ function renderCoachBoardCanvas() {
   ctx.clearRect(0, 0, w, h);
 
   const allStrokes = [...coachBoardState.drawings];
+  if (coachBoardReplay) {
+    const index = Math.floor(coachBoardReplay.progress);
+    const next = allStrokes[index];
+    allStrokes.length = Math.min(index, allStrokes.length);
+    if (next?.points.length) {
+      const count = Math.ceil(next.points.length * (coachBoardReplay.progress - index));
+      allStrokes.push({ ...next, points: next.points.slice(0, count) });
+    }
+  }
   if (coachBoardState.currentDrawing) {
     allStrokes.push(coachBoardState.currentDrawing);
   }
@@ -794,6 +838,7 @@ function bindCoachBoardEvents() {
   });
 
   stage.addEventListener('pointerdown', (e) => {
+    stopCoachBoardReplay();
     const rect = stage.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
@@ -924,6 +969,7 @@ function saveCustomCoachBoardPlay() {
 }
 
 function loadSavedCoachBoardPlay(playId) {
+  stopCoachBoardReplay();
   let saved = [];
   try {
     saved = JSON.parse(localStorage.getItem(DBO_COACH_BOARD_SAVED_KEY) || '[]');
@@ -932,17 +978,19 @@ function loadSavedCoachBoardPlay(playId) {
   const found = saved.find(p => p.id === playId);
   if (!found) return;
 
+  setCoachBoardCourtMode(found.courtMode || 'full');
   coachBoardState.showDefense = found.showDefense !== false;
   if (found.offenseTheme && DBO_TOKEN_THEMES[found.offenseTheme]) coachBoardState.offenseTheme = found.offenseTheme;
   if (found.defenseTheme && DBO_TOKEN_THEMES[found.defenseTheme]) coachBoardState.defenseTheme = found.defenseTheme;
   coachBoardState.tokens = JSON.parse(JSON.stringify(found.tokens || []));
   coachBoardState.drawings = JSON.parse(JSON.stringify(found.drawings || []));
+  coachBoardState.redoStack = [];
   if (found.lineupNames) {
     coachBoardState.lineupNames = { ...coachBoardState.lineupNames, ...found.lineupNames };
   }
 
   renderTokenColorPickers();
-  setCoachBoardCourtMode(found.courtMode || 'full');
+  updateCoachBoardToolbarUI();
   populateCoachBoardStudentAssigners();
   renderCoachBoardTokens();
   renderCoachBoardCanvas();
@@ -1000,6 +1048,7 @@ function toggleCoachBoardDock(forceState) {
     dock.classList.remove('dbo-dock-collapsed');
     if (lbl) lbl.textContent = 'เครื่องมือ ▴ (ซ่อน)';
   }
+  document.getElementById('btnCoachBoardTools')?.setAttribute('aria-expanded', String(!shouldCollapse));
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
