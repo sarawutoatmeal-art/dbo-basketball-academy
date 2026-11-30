@@ -225,7 +225,7 @@ function renderParentView(matchedList) {
               const r = s.remaining ?? 0;
               const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
               return `
-                <button type="button" onclick="switchSibling(${s.id})" class="p-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#DEB95B] shadow-xs' : 'bg-white text-[#241044] border-nike-hairlineSoft hover:bg-purple-50'}">
+                <button type="button" onclick="switchSibling(${s.id}); switchTab('renew-payment')" aria-pressed="${isCur}" class="p-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#DEB95B] shadow-xs' : 'bg-white text-[#241044] border-nike-hairlineSoft hover:bg-purple-50'}">
                   <div>
                     <div class="text-xs font-extrabold">${escapeHtml(sName)}</div>
                     <div class="text-[10px] ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}">${tLang('quota_remaining_label')}: ${r} ${tLang('sessions_unit')}</div>
@@ -247,79 +247,28 @@ function renderParentView(matchedList) {
     if (renewSiblingPicker) renewSiblingPicker.classList.add('hidden');
   }
 
-  // Dynamic Class Day Status Banner
-  try {
-    const nowD = new Date(getTodayDateKey() + 'T12:00:00Z');
-    const dayW = nowD.getUTCDay();
-    let formattedDate = '';
-    if (isEn) {
-      const enDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      const enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      formattedDate = `${enDays[dayW]}, ${nowD.getUTCDate()} ${enMonths[nowD.getUTCMonth()]} ${nowD.getUTCFullYear()}`;
-    } else {
-      const thaiDays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
-      const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-      const thaiYear = nowD.getUTCFullYear() + 543;
-      formattedDate = `${thaiDays[dayW]}ที่ ${nowD.getUTCDate()} ${thaiMonths[nowD.getUTCMonth()]} ${thaiYear}`;
-    }
-
-    const pDateLabel = document.getElementById('parentTodayDateLabel');
-    const headingEl = document.getElementById('parentClassStatusHeading');
-    const dotEl = document.getElementById('parentClassDot');
-    const normalActions = document.getElementById('hasNormalClassActions');
-    const noClassBox = document.getElementById('noClassNoticeBox');
-
-    const todayKey = (typeof getTodayDateKey === 'function') ? getTodayDateKey() : '';
-    const todayOverride = (typeof calendarDayOverrides !== 'undefined' && calendarDayOverrides[todayKey]) ? calendarDayOverrides[todayKey] : null;
-
-    let scheduleNote = '';
-    if (todayOverride && todayOverride.status === 'canceled') {
-      const cancelReason = todayOverride.reason ? ` (${todayOverride.reason})` : '';
-      scheduleNote = isEn ? `🚫 Class Canceled Today${cancelReason}` : `🚫 วันนี้งดคลาสการฝึกซ้อม${cancelReason}`;
-      if (headingEl) headingEl.innerText = isEn ? '⚠️ Class Canceled Today (DBO Academy)' : '⚠️ วันนี้งดคลาสฝึกซ้อม (DBO Academy)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-      if (normalActions) normalActions.classList.add('hidden');
-      if (noClassBox) {
-        noClassBox.classList.remove('hidden');
-        noClassBox.innerHTML = `
-          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1.5">
-            <span class="font-bold flex items-center gap-1.5 text-rose-700">
-              <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600"></i>
-              <span>${isEn ? 'Class Canceled Today' : 'วันนี้นัดงดคลาสการฝึกซ้อม'}</span>
-            </span>
-            <p class="leading-relaxed">${todayOverride.reason ? (isEn ? 'Reason: ' : 'เหตุผล: ') + escapeHtml(todayOverride.reason) : (isEn ? 'The Academy has canceled today\'s training session. Parents do not need to submit leave. Thank you.' : 'ทางอคาเดมี่ของดการฝึกซ้อมในวันนี้ ผู้ปกครองไม่ต้องแจ้งลาครับ ขอบคุณครับ')}</p>
-          </div>
-        `;
-      }
-    } else if (todayOverride && todayOverride.status === 'normal') {
-      scheduleNote = isEn ? 'Regular Class 5:30 - 7:30 PM at Techawit Gym (Confirmed)' : 'คลาสปกติ 17:30 - 19:30 น. ณ ยิมเตชะวิทย์ (โค้ชยืนยันเปิดซ้อม)';
-      if (headingEl) headingEl.innerText = isEn ? 'Daily Training Session (Confirmed Open)' : 'คลาสฝึกซ้อมประจำวัน (ยืนยันเปิดซ้อม)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      if (normalActions) normalActions.classList.remove('hidden');
-      if (noClassBox) noClassBox.classList.add('hidden');
-    } else if (dayW === 1 || dayW === 2 || dayW === 4) {
-      scheduleNote = isEn ? 'Regular Class 5:30 - 7:30 PM at Techawit Gym' : 'คลาสปกติ 17:30 - 19:30 น. ณ ยิมเตชะวิทย์';
-      if (headingEl) headingEl.innerText = isEn ? 'Daily Training Session (Open)' : 'คลาสฝึกซ้อมประจำวัน (เปิดซ้อมปกติ)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      if (normalActions) normalActions.classList.remove('hidden');
-      if (noClassBox) noClassBox.classList.add('hidden');
-    } else if (dayW === 6) {
-      scheduleNote = isEn ? 'Saturday Basic Class Coach Oat 4:00 - 5:30 PM at Techawit Gym' : 'คลาสวันเสาร์ Basic Coach Oat 16:00 - 17:30 น. ณ ยิมเตชะวิทย์';
-      if (headingEl) headingEl.innerText = isEn ? 'Saturday Class Coach Oat (Open)' : 'คลาสวันเสาร์ Coach Oat (เปิดซ้อมปกติ)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-indigo-600';
-      if (normalActions) normalActions.classList.remove('hidden');
-      if (noClassBox) noClassBox.classList.add('hidden');
-    } else {
-      scheduleNote = isEn ? 'No class scheduled today' : 'วันนี้ไม่มีคลาส';
-      if (headingEl) headingEl.innerText = isEn ? 'No Class Scheduled Today' : 'วันนี้ไม่มีคลาส';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
-      if (normalActions) normalActions.classList.add('hidden');
-      if (noClassBox) noClassBox.classList.remove('hidden');
-    }
-
-    if (pDateLabel) pDateLabel.innerText = `${formattedDate} • ${scheduleNote}`;
-  } catch (e) {
-    console.log('Calendar banner err:', e);
+  const todayKey = getTodayDateKey();
+  const today = new Date(todayKey + 'T12:00:00');
+  const session = getTrainingDay(today);
+  const override = calendarDayOverrides[todayKey];
+  const canceled = session.kind === 'canceled';
+  const hasClass = Boolean(session.kind && !canceled);
+  const heading = document.getElementById('parentClassStatusHeading');
+  const dateLabel = document.getElementById('parentTodayDateLabel');
+  const notice = document.getElementById('noClassNoticeBox');
+  const studentLabel = document.getElementById('parentTodayStudent');
+  if (heading) heading.textContent = canceled ? (isEn ? 'Class canceled' : 'วันนี้งดสอน')
+    : hasClass ? (isEn ? 'Class today' : 'วันนี้มีสอน') : (isEn ? 'No class today' : 'วันนี้ไม่มีสอน');
+  const dateText = new Intl.DateTimeFormat(isEn ? 'en-GB' : 'th-TH', { dateStyle: 'long' }).format(today);
+  const venue = override?.location || (isEn ? 'Techawit Gym' : 'ยิมเตชะวิทย์');
+  if (dateLabel) dateLabel.textContent = [dateText, hasClass && session.time, hasClass && venue].filter(Boolean).join(' · ');
+  if (studentLabel) studentLabel.textContent = hasClass && familySiblings.length > 1 ? displayName : '';
+  document.getElementById('parentClassDot')?.classList.toggle('hidden', true);
+  document.getElementById('hasNormalClassActions')?.classList.toggle('hidden', !hasClass);
+  document.getElementById('parentTodayStatusBadge')?.toggleAttribute('hidden', !hasClass);
+  if (notice) {
+    notice.classList.toggle('hidden', !canceled);
+    notice.textContent = canceled ? override?.reason || (isEn ? 'No absence report needed.' : 'ไม่ต้องแจ้งลา') : '';
   }
 
   // Next Class Highlights (Dynamic from Coach's Daily & Weekly Teaching Content)
@@ -341,7 +290,7 @@ function renderParentView(matchedList) {
       const themeText = (weeklySchedule && weeklySchedule.weekTheme) ? weeklySchedule.weekTheme.trim() : '';
       if (themeText) {
         wkThemeBanner.classList.remove('hidden');
-        wkThemeBanner.innerHTML = `<span class="font-extrabold text-[#241044]">🎯 เป้าหมายการฝึกซ้อมประจำสัปดาห์:</span> <span class="text-[#38196B] font-semibold">${escapeHtml(themeText)}</span>`;
+        wkThemeBanner.innerHTML = `<span class="font-extrabold text-[#241044]">เป้าหมายการฝึกซ้อมประจำสัปดาห์:</span> <span class="text-[#38196B] font-semibold">${escapeHtml(themeText)}</span>`;
       } else {
         wkThemeBanner.classList.add('hidden');
       }
@@ -834,7 +783,7 @@ function setTodayAttendanceFromParent(status, leaveReason = '', dateKey = getTod
   if (typeof sendCloudWebPush === 'function') {
     sendCloudWebPush({
       targetRole: 'coach',
-      title: status === 'attending' ? `🏀 น้อง ${loggedInStudent.name} แจ้งเข้าเรียน` : `📝 น้อง ${loggedInStudent.name} ขอลาเรียน`,
+      title: status === 'attending' ? `น้อง ${loggedInStudent.name} แจ้งเข้าเรียน` : `น้อง ${loggedInStudent.name} ขอลาเรียน`,
       body: status === 'attending' 
         ? `ผู้ปกครองแจ้งเข้าเรียนวันที่ ${dateKey} (${nowTime}) • น้อง ${loggedInStudent.name}`
         : `ผู้ปกครองแจ้งขอลาวันที่ ${dateKey}: ${leaveReason || 'ลาเรียน'} (${nowTime}) • น้อง ${loggedInStudent.name}`,
@@ -1107,7 +1056,7 @@ function handleParentLinkSubmit(e) {
   renderParentRegistrations();
 
   playNotificationChime();
-  triggerTelegramPush(`📝 มีคำขอผูกเบอร์ใหม่: คุณ ${parentName} (${relation}) เบอร์ ${rawPhone} ขอนำเบอร์ผูกกับ "น้อง ${studentName}"`, 'คำขอลงทะเบียนผู้ปกครอง');
+  triggerTelegramPush(`มีคำขอผูกเบอร์ใหม่: คุณ ${parentName} (${relation}) เบอร์ ${rawPhone} ขอนำเบอร์ผูกกับ "น้อง ${studentName}"`, 'คำขอลงทะเบียนผู้ปกครอง');
   showToast('ส่งคำขอลงทะเบียนผูกเบอร์เรียบร้อยแล้ว! โค้ชโอ๊ตจะทำการอนุมัติข้อมูลให้ทันทีครับ');
 
   const inputEl = document.getElementById('parentPhoneInput');
@@ -1436,7 +1385,7 @@ function handleNewStudentRegister(e) {
   if (typeof renderPendingSlips === 'function') renderPendingSlips();
 
   playNotificationChime();
-  triggerTelegramPush(`🎉 ได้รับใบสมัครใหม่: น้อง ${nickName} (${courseType === 'private' ? 'Private Class' : 'คอร์สเรียน'}) สลิป ${amount.toLocaleString()} บ.`, 'DBO Academy Roster');
+  triggerTelegramPush(`ได้รับใบสมัครใหม่: น้อง ${nickName} (${courseType === 'private' ? 'Private Class' : 'คอร์สเรียน'}) สลิป ${amount.toLocaleString()} บ.`, 'DBO Academy Roster');
   showToast(`ส่งใบสมัครและสลิปของ "น้อง ${nickName}" เรียบร้อย! ทีมงานจะตรวจสอบและอนุมัติระบบให้ทันที`);
   document.getElementById('newStudentForm').reset();
   handleCourseTypeChange(getRegistrationCourseType());

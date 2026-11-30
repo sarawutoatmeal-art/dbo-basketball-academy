@@ -79,31 +79,11 @@ function updateSessionDateDisplay() {
   const thaiMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const thaiYear = d.getFullYear() + 543;
 
-  const isToday = (dateKey === getTodayDateKey());
-  const dateBadge = document.getElementById('coachSessionDateBadge');
-  if (dateBadge) {
-    if (isToday) {
-      dateBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1';
-      dateBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> รอบวันนี้';
-    } else {
-      dateBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200';
-      dateBadge.innerText = 'รอบวันที่เลือก';
-    }
-  }
-
-  let scheduleText = 'รอบพิเศษ / ซ้อมเดี่ยว (Private)';
-  let scheduleColor = 'bg-slate-100 text-slate-800 border-slate-200';
-  if (dayW === 1 || dayW === 2 || dayW === 4) {
-    scheduleText = 'คลาสปกติ 17:30 - 19:30 น. (2 ชม.)';
-    scheduleColor = 'bg-amber-100 text-amber-900 border-amber-300';
-  } else if (dayW === 6) {
-    scheduleText = 'คลาสวันเสาร์ Basic Coach Oat 16:00 - 17:30 น. (1.5 ชม.)';
-    scheduleColor = 'bg-indigo-100 text-indigo-900 border-indigo-300';
-  }
   const scheduleBadge = document.getElementById('coachSessionScheduleBadge');
   if (scheduleBadge) {
-    scheduleBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${scheduleColor}`;
-    scheduleBadge.innerText = scheduleText;
+    const session = getTrainingDay(d);
+    const className = session.title || 'ไม่มีคลาสประจำ';
+    scheduleBadge.textContent = [className, session.time].filter(Boolean).join(' · ');
   }
 
   const titleEl = document.getElementById('coachSessionDateTitle');
@@ -166,6 +146,7 @@ function changeCoachAttendanceDate(val) {
 }
 
 function openAttendanceHistoryModal() {
+  if (!isCoachAuth) return;
   const modal = document.getElementById('attendanceHistoryModal');
   if (!modal) return;
   renderAttendanceHistoryModal();
@@ -311,10 +292,10 @@ function copyDailyAttendanceLineSummary(dateKey) {
   const thaiYear = d.getFullYear() + 543;
   const formattedDate = `${thaiDays[d.getDay()]}ที่ ${d.getDate()} ${thaiMonths[d.getMonth()]} ${thaiYear}`;
 
-  let text = `🏀 สรุปเช็คชื่อการฝึกซ้อม DBO Basketball Academy\n`;
-  text += `📅 ประจำ${formattedDate}\n`;
+  let text = `สรุปเช็คชื่อการฝึกซ้อม DBO Basketball Academy\n`;
+  text += `ประจำ${formattedDate}\n`;
   text += `------------------------------------\n`;
-  text += `✅ มาเรียน (${attending.length} คน):\n`;
+  text += `มาเรียน (${attending.length} คน):\n`;
   if (attending.length === 0) {
     text += `- ไม่มีข้อมูลผู้มาเรียน\n`;
   } else {
@@ -323,7 +304,7 @@ function copyDailyAttendanceLineSummary(dateKey) {
     });
   }
 
-  text += `\n⚠️ แจ้งลา (${leave.length} คน):\n`;
+  text += `\nแจ้งลา (${leave.length} คน):\n`;
   if (leave.length === 0) {
     text += `- ไม่มี\n`;
   } else {
@@ -399,8 +380,34 @@ function renderAttendanceTrend() {
   }
 }
 
+function renderDailyClassSummary(todayKey) {
+  const dateLabel = document.getElementById('dailyBoardDateLabel');
+  if (!dateLabel) return;
+
+  const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
+  const date = new Date(todayKey + 'T12:00:00');
+  const session = getTrainingDay(date);
+  const hasClass = Boolean(session.kind && session.kind !== 'canceled');
+  const englishTitles = { regular: 'Regular class', saturday: 'Saturday class', canceled: 'Class canceled' };
+  const title = (isEn && englishTitles[session.kind]) || session.title || (isEn ? 'No class today' : 'วันนี้ไม่มีสอน');
+  const location = hasClass ? calendarDayOverrides[todayKey]?.location || (isEn ? 'Techawit Gym' : 'ยิมเตชะวิทย์') : '';
+  const topic = hasClass ? getDayCurriculumDetails(todayKey, session.weekday).topic : '';
+
+  dateLabel.textContent = new Intl.DateTimeFormat(isEn ? 'en-GB' : 'th-TH', { dateStyle: 'long' }).format(date);
+  document.getElementById('dailyBoardSessionLabel').textContent = [title, session.time, location].filter(Boolean).join(' · ');
+  document.getElementById('dailyBoardTopic').classList.toggle('hidden', !topic || topic === title);
+  document.getElementById('dailyBoardTopicText').textContent = topic || '';
+
+  const isParent = !isCoachAuth && Boolean(loggedInStudent);
+  const isFamily = isParent && getLinkedStudents(loggedInStudent).length > 1;
+  document.getElementById('dailyBoardCoachActions').classList.toggle('hidden', !isCoachAuth);
+  document.getElementById('dailyBoardParentActions').classList.toggle('hidden', !hasClass || !isParent || isFamily);
+  document.getElementById('dailyBoardFamilyActions').classList.toggle('hidden', !hasClass || !isFamily);
+}
+
 function renderDailyAttendanceBoard() {
   const todayKey = getTodayDateKey();
+  renderDailyClassSummary(todayKey);
   const records = dailyAttendance[todayKey] || {};
 
   const attendingListEl = document.getElementById('boardAttendingList');
@@ -528,6 +535,7 @@ function renderTeachingRecordsList(filterMonth = null) {
   const countEl = document.getElementById('totalTeachingRecordsCount');
   if (!container) return;
 
+  filterMonth ??= document.getElementById('filterRecordMonth')?.value;
   let records = [...teachingRecords];
   if (filterMonth) {
     records = records.filter(r => r.date && r.date.startsWith(filterMonth));
@@ -556,7 +564,7 @@ function renderTeachingRecordsList(filterMonth = null) {
   container.innerHTML = '';
   records.forEach((rec) => {
     const card = document.createElement('div');
-    card.className = "card-clean p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-2xs";
+    card.className = "card-clean compact-record";
 
     const parts = (rec.date || '').split('-');
     let dateStr = rec.date;
@@ -586,72 +594,43 @@ function renderTeachingRecordsList(filterMonth = null) {
     const attendingChips = attendingStudents.map(st => `
       <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-200">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-        <span>น้อง ${getCleanStudentName(st)}</span>
+        <span>น้อง ${escapeHtml(getCleanStudentName(st))}</span>
       </span>
     `).join('') || '<span class="text-xs text-slate-400 italic">ไม่มีนักเรียนมาเรียน</span>';
 
     const leaveChips = leaveStudents.map(st => `
       <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
         <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-        <span>น้อง ${getCleanStudentName(st)} (ลา)</span>
+        <span>น้อง ${escapeHtml(getCleanStudentName(st))} (ลา)</span>
       </span>
     `).join('');
 
     card.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center flex-shrink-0 font-bold">
-            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <strong class="text-sm sm:text-base font-bold text-slate-900">${dateStr}</strong>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${cleanSlot}</span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">โค้ช: ${cleanCoach}</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">
-              ${rec.topic ? `หัวข้อฝึกซ้อม: <strong class="text-slate-800 font-semibold">${rec.topic}</strong>` : 'บันทึกการฝึกซ้อมและเช็คชื่อประจำวัน DBO Academy'}
-            </p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap self-start sm:self-auto">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> มาเรียน ${attendingStudents.length} คน
-          </span>
-          ${leaveStudents.length > 0 ? `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span> ลา ${leaveStudents.length} คน
-            </span>
-          ` : ''}
-        </div>
-      </div>
-
-      <div class="space-y-1.5">
-        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">รายชื่อนักเรียนที่เช็คชื่อเข้าเรียน:</span>
-        <div class="flex flex-wrap gap-1.5 p-1">
-          ${attendingChips}
-        </div>
-        ${leaveStudents.length > 0 ? `
-          <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block pt-1">รายชื่อนักเรียนที่แจ้งลา:</span>
-          <div class="flex flex-wrap gap-1.5 p-1">
-            ${leaveChips}
-          </div>
-        ` : ''}
-      </div>
+      <header class="compact-record-heading">
+        <strong>${escapeHtml(dateStr || '')}</strong>
+        <p>${escapeHtml(cleanSlot)}</p>
+      </header>
+      <details class="compact-record-detail">
+        <summary>
+          <span>มาเรียน <strong>${attendingStudents.length}</strong> · ลา <strong>${leaveStudents.length}</strong></span>
+          <i data-lucide="chevron-down" aria-hidden="true"></i>
+        </summary>
+        <p class="compact-record-note">${escapeHtml(cleanCoach)}${rec.topic ? ' · ' + escapeHtml(rec.topic) : ''}</p>
+        <div class="compact-record-names">${attendingChips} ${leaveChips}</div>
+      </details>
 
       <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="openEditTeachingRecordModal('${rec.id}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
             <i data-lucide="edit-3" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>ดูหรือแก้ไข</span>
+            <span>แก้ไข</span>
           </button>
           <button type="button" onclick="copyTeachingRecordSummary('${rec.id}')" class="btn-touch px-3 bg-nike-cloud text-nike-ink flex gap-2">
             <i data-lucide="copy"></i><span>สรุปหลังซ้อม</span>
           </button>
           <button type="button" onclick="resendTeachingRecordNotifications('${rec.id}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center gap-1.5 transition cursor-pointer" title="ส่งการแจ้งเตือนไปยังเครื่องผู้ปกครองอีกครั้ง">
             <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-slate-500"></i>
-            <span>แจ้งผู้ปกครองอีกครั้ง</span>
+            <span>แจ้งอีกครั้ง</span>
           </button>
         </div>
 

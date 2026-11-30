@@ -126,8 +126,8 @@ const DBO_I18N_DICT = {
     status_unspecified: 'ยังไม่ได้ระบุสถานะ',
     status_attending: '✓ มาเรียนวันนี้',
     status_leave: 'แจ้งลา',
-    btn_attend_today: 'แจ้งเข้าเรียนวันนี้',
-    btn_leave_today: 'แจ้งขอลาเรียน',
+    btn_attend_today: 'แจ้งเข้าเรียน',
+    btn_leave_today: 'แจ้งลา',
     no_class_today: 'วันนี้ไม่มีคลาส',
     class_canceled: 'วันนี้นัดงดคลาสการฝึกซ้อม',
 
@@ -183,7 +183,7 @@ const DBO_I18N_DICT = {
     no_classmates_leave: 'ไม่มีเพื่อนร่วมคลาสแจ้งลา',
 
     // Calendar & Curriculum
-    curriculum_heading: 'หัวข้อฝึกซ้อมประจำสัปดาห์ (Weekly Training Curriculum)',
+    curriculum_heading: 'หัวข้อซ้อมรายสัปดาห์',
     view_curriculum_btn: 'ดูหัวข้อฝึกซ้อม',
     hide_curriculum_btn: 'ซ่อนหัวข้อ',
     training_topic_label: 'หัวข้อซ้อม:',
@@ -193,14 +193,16 @@ const DBO_I18N_DICT = {
     cal_btn_weekly: 'รายสัปดาห์',
     cal_btn_monthly: 'รายเดือน',
     cal_today_btn: 'วันนี้',
-    cal_legend_regular: 'คลาสปกติ (จ./อ./พฤ. 17:30–19:30)',
-    cal_legend_saturday: 'คลาสวันเสาร์ (16:00–17:30)',
+    cal_legend_regular: 'คลาสปกติ',
+    cal_legend_regular_hours: 'จ. / อ. / พฤ. · 17:30–19:30',
+    cal_legend_saturday: 'คลาสวันเสาร์',
+    cal_legend_saturday_hours: '16:00–17:30',
     cal_legend_canceled: 'งดคลาส',
     cal_legend_private: 'ไพรเวท/พิเศษ',
 
     // Coach Board
     board_mode_full: 'เต็มสนาม (Full Court)',
-    board_mode_half: 'ครึ่งสนาม 3x3 (แนวนอนเต็มจอ)',
+    board_mode_half: 'ครึ่งสนาม 3×3',
     board_tool_move: 'ขยับหมาก',
     board_tool_arrow: 'ลูกศรวิ่ง/ส่ง',
     board_tool_line_pass: 'ส่งบอล (เส้นประ)',
@@ -261,8 +263,8 @@ const DBO_I18N_DICT = {
     cal_cur_month_btn: 'เดือนปัจจุบัน',
 
     // Curriculum
-    weekly_curriculum_main_title: 'หัวข้อฝึกซ้อมประจำสัปดาห์ (Weekly Training Curriculum)',
-    weekly_focus_title: '🎯 เป้าหมายการฝึกซ้อมประจำสัปดาห์:',
+    weekly_curriculum_main_title: 'หัวข้อซ้อมรายสัปดาห์',
+    weekly_focus_title: 'เป้าหมายการฝึกซ้อมประจำสัปดาห์:',
     edit_weekly_schedule_btn: 'แก้ไขเนื้อหาการสอนประจำสัปดาห์',
 
     // Registration Form
@@ -301,15 +303,16 @@ const DBO_I18N_DICT = {
     bank_kbank_full: 'ธนาคารกสิกรไทย (KBANK)',
 
     // Today's Board & Status
-    daily_board_title: "คลาสวันนี้ (Today's Training Session)",
-    gym_badge: '📍 โรงยิม รร.เตชะวิทย์',
-    daily_stat_attending: 'มาเรียน / ยืนยันแล้ว (คน)',
-    daily_stat_leave: 'แจ้งลาหยุด (คน)',
-    daily_stat_unconfirmed: 'รอยืนยันเข้าเรียน (คน)',
+    daily_board_title: 'คลาสวันนี้',
+    daily_choose_student: 'เลือกนักเรียน',
+    gym_badge: 'โรงยิม รร.เตชะวิทย์',
+    daily_stat_attending: 'มาเรียน',
+    daily_stat_leave: 'แจ้งลา',
+    daily_stat_unconfirmed: 'รอยืนยัน',
     header_notify_badge: 'เปิดแจ้งเตือน',
     daily_btn_stats: 'ยอดรายวัน',
-    daily_btn_leave: 'แจ้งขอลา',
-    daily_btn_attend: 'ยืนยันเข้าเรียน',
+    daily_btn_leave: 'แจ้งลา',
+    daily_btn_attend: 'แจ้งเข้าเรียน',
     daily_section_attending: 'ยืนยันมาเรียน',
     daily_section_leave: 'รายชื่อน้องที่แจ้งขอลาหยุดวันนี้',
     daily_section_other: 'นักเรียนท่านอื่นในคอร์ส',
@@ -318,7 +321,7 @@ const DBO_I18N_DICT = {
     daily_leave_notified_hint: 'แจ้งล่วงหน้าเรียบร้อย',
     people_unit: 'คน',
     btn_edit_today_curriculum: 'แก้ไขหัวข้อซ้อม',
-    btn_edit_schedule_full: 'แก้ไขหัวข้อซ้อม'
+    btn_edit_schedule_full: 'แก้หัวข้อซ้อม'
   },
   en: {
     // Nav
@@ -458,14 +461,16 @@ const DBO_I18N_DICT = {
     cal_btn_weekly: 'Weekly View',
     cal_btn_monthly: 'Monthly View',
     cal_today_btn: 'Today',
-    cal_legend_regular: 'Regular (Mon/Tue/Thu 5:30–7:30 PM)',
-    cal_legend_saturday: 'Saturday (4:00–5:30 PM)',
+    cal_legend_regular: 'Regular class',
+    cal_legend_regular_hours: 'Mon / Tue / Thu · 17:30–19:30',
+    cal_legend_saturday: 'Saturday class',
+    cal_legend_saturday_hours: '16:00–17:30',
     cal_legend_canceled: 'Canceled',
     cal_legend_private: 'Private/Special',
 
     // Coach Board
     board_mode_full: 'Full Court',
-    board_mode_half: 'Half Court 3x3 (Full Width)',
+    board_mode_half: 'Half Court 3×3',
     board_tool_move: 'Move Tokens',
     board_tool_arrow: 'Movement / Pass',
     board_tool_line_pass: 'Pass Ball (Dashed)',
@@ -527,7 +532,7 @@ const DBO_I18N_DICT = {
 
     // Curriculum
     weekly_curriculum_main_title: 'Weekly Training Curriculum',
-    weekly_focus_title: '🎯 Weekly Training Focus:',
+    weekly_focus_title: 'Weekly Training Focus:',
     edit_weekly_schedule_btn: 'Edit Weekly Curriculum',
 
     // Registration Form
@@ -566,8 +571,9 @@ const DBO_I18N_DICT = {
     bank_kbank_full: 'Kasikornbank (KBANK)',
 
     // Today's Board & Status
-    daily_board_title: "Today's Training Session",
-    gym_badge: '📍 Techawit School Gymnasium',
+    daily_board_title: "Today’s class",
+    daily_choose_student: "Choose a student",
+    gym_badge: 'Techawit School Gymnasium',
     daily_stat_attending: 'Attending / Confirmed',
     daily_stat_leave: 'On Leave',
     daily_stat_unconfirmed: 'Pending Confirmation',
@@ -814,15 +820,6 @@ function applyAppLanguageUI() {
   // Sports science title
   const ssHeading = document.querySelector('#parentCatPanel-growth h4 span:last-child');
   if (ssHeading) ssHeading.textContent = tLang('sports_science_heading');
-
-  // Calendar legend
-  const calLegends = document.querySelectorAll('.calendar-legend li span:last-child');
-  if (calLegends.length >= 4) {
-    calLegends[0].innerHTML = `<strong>${isEn ? 'Regular' : 'คลาสปกติ'}</strong> ${isEn ? '(Mon/Tue/Thu 5:30–7:30 PM)' : '(จ./อ./พฤ. 17:30–19:30)'}`;
-    calLegends[1].innerHTML = `<strong>${isEn ? 'Saturday' : 'คลาสวันเสาร์'}</strong> ${isEn ? '(4:00–5:30 PM)' : '(16:00–17:30)'}`;
-    calLegends[2].innerHTML = `<strong>${tLang('cal_legend_canceled')}</strong>`;
-    calLegends[3].innerHTML = `<strong>${tLang('cal_legend_private')}</strong>`;
-  }
 
   // Push Notification Badge
   const pushBadge = document.getElementById('pushStatusBadge');

@@ -145,11 +145,11 @@ function getDefaultCoachBoardTokens(mode = 'full', preset = '5out') {
       { id: 'O3', kind: 'offense', num: '58', label: 'Greg', x: 50, y: 62 },
       { id: 'O4', kind: 'offense', num: '99', label: 'Peter', x: 82, y: 28 },
       { id: 'O5', kind: 'offense', num: '74', label: 'Josh', x: 18, y: 28 },
-      { id: 'C1', kind: 'cone', num: '🔺', label: 'กรวย 1', x: 50, y: 36 },
-      { id: 'C2', kind: 'cone', num: '🔺', label: 'กรวย 2', x: 36, y: 28 },
-      { id: 'C3', kind: 'cone', num: '🔺', label: 'กรวย 3', x: 64, y: 22 },
-      { id: 'C4', kind: 'cone', num: '🔺', label: 'กรวย 4', x: 38, y: 16 },
-      { id: 'BALL', kind: 'ball', num: '🏀', label: 'บอล', x: 55, y: 45 }
+      { id: 'C1', kind: 'cone', num: '', label: 'กรวย 1', x: 50, y: 36 },
+      { id: 'C2', kind: 'cone', num: '', label: 'กรวย 2', x: 36, y: 28 },
+      { id: 'C3', kind: 'cone', num: '', label: 'กรวย 3', x: 64, y: 22 },
+      { id: 'C4', kind: 'cone', num: '', label: 'กรวย 4', x: 38, y: 16 },
+      { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 55, y: 45 }
     ];
   }
 
@@ -161,7 +161,7 @@ function getDefaultCoachBoardTokens(mode = 'full', preset = '5out') {
       { id: 'D1', kind: 'defense', num: '47', label: 'Kevin', x: 30, y: 69 },
       { id: 'D2', kind: 'defense', num: '97', label: 'Steven', x: 70, y: 67 },
       { id: 'D3', kind: 'defense', num: '77', label: 'David', x: 71, y: 37 },
-      { id: 'BALL', kind: 'ball', num: '🏀', label: 'บอล', x: 67, y: 44 },
+      { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 67, y: 44 },
       // Bottom bench reserve tokens
       { id: 'OB0', kind: 'offense', isBench: true, num: '99', label: 'Peter', x: 20, y: 93 },
       { id: 'DB0', kind: 'defense', isBench: true, num: '68', label: 'Ryan', x: 32, y: 93 }
@@ -210,7 +210,7 @@ function getDefaultCoachBoardTokens(mode = 'full', preset = '5out') {
     { id: 'D3', kind: 'defense', num: '97', label: 'Steven', x: 62, y: 40 },
     { id: 'D4', kind: 'defense', num: '77', label: 'Justin', x: 42, y: 22 },
     { id: 'D5', kind: 'defense', num: '77', label: 'David', x: 58, y: 22 },
-    { id: 'BALL', kind: 'ball', num: '🏀', label: 'บอล', x: 50, y: 63 }
+    { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 50, y: 63 }
   ];
 }
 
@@ -227,6 +227,7 @@ function initCoachBoard() {
     coachBoardState.tokens = getDefaultCoachBoardTokens(coachBoardState.courtMode, '5out');
     bindCoachBoardEvents();
     coachBoardState.initialized = true;
+    if (matchMedia('(max-width: 480px)').matches) toggleCoachBoardDock(false);
   }
 
   renderTokenColorPickers();
@@ -413,7 +414,7 @@ function addCoachBoardCone() {
   coachBoardState.tokens.push({
     id: 'CONE_' + Date.now() + '_' + num,
     kind: 'cone',
-    num: '🔺',
+    num: '',
     label: `กรวย ${num}`,
     x: Math.min(85, 34 + offset),
     y: 48
@@ -487,12 +488,8 @@ function redoCoachBoardDrawing() {
 }
 
 const COACH_BOARD_CYCLE_TOOLS = ['move', 'arrow', 'dribble', 'screen', 'pen'];
-const COACH_BOARD_CYCLE_ICONS = {
-  move: '🖐️',
-  arrow: '↗️',
-  dribble: '〰️',
-  screen: '⊣',
-  pen: '✏️'
+const COACH_BOARD_CYCLE_LABELS = {
+  move: 'ขยับ', arrow: 'ลูกศร', dribble: 'เลี้ยง', screen: 'สกรีน', pen: 'วาด'
 };
 
 function cycleCoachBoardDrawingTool() {
@@ -500,14 +497,14 @@ function cycleCoachBoardDrawingTool() {
   const nextIdx = (currentIdx + 1) % COACH_BOARD_CYCLE_TOOLS.length;
   setCoachBoardTool(COACH_BOARD_CYCLE_TOOLS[nextIdx]);
   const iconSpan = document.getElementById('floatingToolCycleIcon');
-  if (iconSpan) iconSpan.innerText = COACH_BOARD_CYCLE_ICONS[coachBoardState.tool] || '✏️';
+  if (iconSpan) iconSpan.innerText = COACH_BOARD_CYCLE_LABELS[coachBoardState.tool] || 'วาด';
   if (typeof showToast === 'function') {
     const toolNames = {
-      move: 'โหมด: ขยับหมาก 🖐️',
-      arrow: 'โหมด: วาดลูกศร ↗️',
-      dribble: 'โหมด: เส้นเลี้ยงบอล 〰️',
+      move: 'โหมด: ขยับหมาก ',
+      arrow: 'โหมด: วาดลูกศร ',
+      dribble: 'โหมด: เส้นเลี้ยงบอล ',
       screen: 'โหมด: สัญลักษณ์สกรีน ⊣',
-      pen: 'โหมด: วาดอิสระ ✏️'
+      pen: 'โหมด: วาดอิสระ '
     };
     showToast(toolNames[coachBoardState.tool]);
   }
@@ -606,11 +603,11 @@ function renderCoachBoardTokens() {
 
     if (tok.kind === 'ball') {
       el.innerHTML = `
-        <div class="dbo-token-ball-circle" title="ลูกบาสเกตบอล (ลากเพื่อย้ายตำแหน่ง)">🏀</div>
+        <div class="dbo-token-ball-circle" title="ลูกบาสเกตบอล (ลากเพื่อย้ายตำแหน่ง)"></div>
       `;
     } else if (tok.kind === 'cone') {
       el.innerHTML = `
-        <div class="dbo-token-cone-circle" title="${escapeHtml(tok.label)}">🔺</div>
+        <div class="dbo-token-cone-circle" title="${escapeHtml(tok.label)}"></div>
         <span class="dbo-token-nameplate">${escapeHtml(tok.label)}</span>
       `;
     } else {
@@ -977,7 +974,7 @@ function renderCoachBoardSavedPlaysList() {
   container.innerHTML = saved.map(p => `
     <div class="inline-flex items-center gap-1.5 bg-nike-cloud border border-nike-hairlineSoft rounded-full pl-3 pr-1.5 py-1 text-xs">
       <button type="button" onclick="loadSavedCoachBoardPlay('${p.id}')" class="font-bold text-nike-ink hover:text-purple-800 cursor-pointer">
-        📋 ${escapeHtml(p.title)} <span class="text-[10px] text-nike-mute font-normal">(${p.savedAt || ''})</span>
+        ${escapeHtml(p.title)} <span class="text-[10px] text-nike-mute font-normal">(${p.savedAt || ''})</span>
       </button>
       <button type="button" onclick="deleteSavedCoachBoardPlay('${p.id}')" aria-label="ลบแผน" class="w-5 h-5 rounded-full hover:bg-rose-100 text-nike-mute hover:text-rose-600 flex items-center justify-center cursor-pointer">✕</button>
     </div>
@@ -993,6 +990,7 @@ function toggleCoachBoardDock(forceState) {
     ? !forceState
     : !dock.classList.contains('dbo-dock-collapsed');
 
+  document.getElementById('btnBoardMobileTools')?.setAttribute('aria-expanded', String(!shouldCollapse));
   if (shouldCollapse) {
     dock.classList.add('dbo-dock-collapsed');
     if (lbl) lbl.textContent = 'เครื่องมือ ▾';

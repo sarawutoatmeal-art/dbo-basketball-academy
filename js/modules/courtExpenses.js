@@ -204,11 +204,11 @@ function renderCourtExpenseStatement() {
 
     let statusBadge = '';
     if (isCanceled) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">❌ งดคลาส (0 บ.)</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">งดคลาส (0 บ.)</span>`;
     } else if (isPrivate) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200">🟣 ไพรเวท</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200">ไพรเวท</span>`;
     } else {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">🟢 ใช้งานปกติ</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">ใช้งานปกติ</span>`;
     }
 
     const dObj = new Date(courtSelectedYear, courtSelectedMonth - 1, item.day);
@@ -689,7 +689,7 @@ function copyCourtSummaryText() {
     return;
   }
   const data = getCourtMonthData(courtSelectedYear, courtSelectedMonth);
-  let text = `🏀 สรุปค่าใช้จ่ายค่าเช่าสนาม DBO Basketball Academy\n`;
+  let text = `สรุปค่าใช้จ่ายค่าเช่าสนาม DBO Basketball Academy\n`;
   text += `ประจำเดือน: ${data.monthName} ${data.thaiYear}\n`;
   text += `สถานที่: โรงยิมเนเซียม โรงเรียนเตชะวิทย์\n`;
   text += `อัตราค่าเช่าสนาม: 500 บาท / ชั่วโมง\n`;

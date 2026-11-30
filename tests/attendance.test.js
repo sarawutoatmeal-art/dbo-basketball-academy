@@ -5,7 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 function loadAttendance(overrides = {}) {
-  const context = vm.createContext(overrides);
+  const context = vm.createContext({ window: {}, ...overrides });
   for (const name of ['attendance', 'parent']) {
     const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'modules', name + '.js'), 'utf8');
     vm.runInContext(source, context, { filename: name + '.js' });
@@ -197,7 +197,7 @@ test('Calendar displays complete weeks for four-, five- and six-row months', () 
   const grid = createElement('div');
   const app = loadAttendance({
     calendarDayOverrides: {},
-    document: { createElement, getElementById: id => id === 'masterCalendarGrid' ? grid : null }
+    document: { createElement, querySelectorAll: () => [], getElementById: id => id === 'masterCalendarGrid' ? grid : null }
   });
   app.getTodayDateKey = () => '2026-02-01';
   const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'modules', 'schedule.js'), 'utf8');
@@ -210,4 +210,22 @@ test('Calendar displays complete weeks for four-, five- and six-row months', () 
   app.stepMasterCalendarMonth(2);
   assert.equal(grid.children.length, 42);
   assert.equal(grid.children.filter(day => day.tag === 'button').length, 31);
+});
+
+test('Declining a student rename keeps the original identity and quota', () => {
+  const student = { id: 12, name: 'Demo One', remaining: 6 };
+  const other = { id: 18, name: 'Demo Two', remaining: 2 };
+  const fields = { modalStudentId: { value: '12' }, modalStudentName: { value: '  Demo   Two ' } };
+  const prompts = [];
+  const app = vm.createContext({
+    students: [student, other],
+    document: { getElementById: id => fields[id] },
+    confirm(message) { prompts.push(message); return false; }
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/coach.js'), 'utf8'), app);
+  app.handleSaveStudent({ preventDefault() {} });
+  assert.match(prompts[0], /#12.*Demo One.*Demo Two/);
+  assert.match(prompts[0], /\n/);
+  assert.deepEqual(student, { id: 12, name: 'Demo One', remaining: 6 });
+  assert.deepEqual(other, { id: 18, name: 'Demo Two', remaining: 2 });
 });

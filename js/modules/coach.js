@@ -219,7 +219,7 @@ function renderCoachRosterTable() {
     const uInfo = (typeof calculateAthleteAgeAndUCategory === 'function') ? calculateAthleteAgeAndUCategory(s) : { uCategory: 'ไม่ระบุ', ageText: '-' };
     const uBadgeHtml = uInfo.uCategory && uInfo.uCategory !== 'ไม่ระบุ'
       ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241044] text-[#DEB95B] border border-[#DEB95B]/60">${uInfo.uCategory} (${uInfo.ageText})</span>`
-      : `<button type="button" onclick="openAthleteProfileModal(${s.id})" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 cursor-pointer">+ ใส่วันเกิด/รุ่น U</button>`;
+      : '';
     const pdpaBadgeHtml = s.pdpaConsentAccepted
       ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200" title="ผู้ปกครองยินยอม PDPA แล้ว">✓ PDPA</span>`
       : '';
@@ -249,8 +249,8 @@ function renderCoachRosterTable() {
         </td>
         <td data-label="จัดการ" class="py-2.5 px-3 text-center">
           <div class="inline-flex items-center gap-1">
-            <button type="button" onclick="openAthleteProfileModal(${s.id})" aria-label="ข้อมูลนักกีฬา/รุ่น U" title="ข้อมูลนักกีฬา / วันเกิด / รุ่น U" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#241044] bg-[#FBF4DD] hover:bg-[#DEB95B] border border-[#DEB95B] inline-flex items-center gap-1 transition-colors cursor-pointer">
-              <span>🏅 รุ่น U</span>
+            <button type="button" onclick="openAthleteProfileModal(${s.id})" aria-label="ข้อมูลนักกีฬา/รุ่น U" title="ข้อมูลนักกีฬา / วันเกิด / รุ่น U" class="roster-athlete-button">
+              <i data-lucide="contact-round" aria-hidden="true"></i><span>นักกีฬา</span>
             </button>
             <button type="button" onclick="openEditStudentModal(${s.id})" aria-label="แก้ไขชื่อ สิทธิ์ หรือข้อมูล" title="แก้ไขชื่อ / สิทธิ์ / ข้อมูล" class="roster-edit-button px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer">
               <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
@@ -281,8 +281,8 @@ function renderCoachRosterTable() {
             </div>
           </div>
           <div class="roster-card-actions">
-            <button type="button" onclick="openAthleteProfileModal(${s.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FBF4DD] text-[#241044] border border-[#DEB95B] cursor-pointer" title="ข้อมูลนักกีฬาและรุ่น U">
-              🏅 รุ่น U
+            <button type="button" onclick="openAthleteProfileModal(${s.id})" class="roster-athlete-button" title="ข้อมูลนักกีฬาและรุ่น U">
+              <i data-lucide="contact-round" aria-hidden="true"></i><span>นักกีฬา</span>
             </button>
             <button type="button" onclick="openEditStudentModal(${s.id})" class="roster-edit-button" title="แก้ไขข้อมูลและปรับสิทธิ์">
               <i data-lucide="pencil"></i><span>แก้ไข</span>
@@ -390,15 +390,15 @@ function coachCheckInAction(studentId, delta, target = 'regular') {
     sendCloudWebPush({
       targetStudentId: student.id,
       targetStudentName: student.name,
-      title: `🏀 น้อง ${student.name} เช็คชื่อเข้าเรียนแล้ว`,
+      title: `น้อง ${student.name} เช็คชื่อเข้าเรียนแล้ว`,
       body: `น้อง ${student.name} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr}) โดย ${staffName} • โควต้าคงเหลือ: ${curRemAfter} ครั้ง`,
       tag: `dbo-checkin-${student.id}-${Date.now()}`
     });
   }
 
   if (isToday) {
-    triggerTelegramPush(`🏀 ${msg}`, 'การเช็คชื่อเข้าฝึกซ้อม (Live Push)');
-    sendSystemNotification('🏀 DBO Academy เช็คชื่อเข้าเรียน', {
+    triggerTelegramPush(`${msg}`, 'การเช็คชื่อเข้าฝึกซ้อม (Live Push)');
+    sendSystemNotification('DBO Academy เช็คชื่อเข้าเรียน', {
       body: msg,
       icon: 'assets/images/app-icon-192.png'
     });
@@ -559,7 +559,7 @@ function handleModalCourseTypeChange() {
     noticeBox.className = 'p-3 rounded-xl border border-emerald-300 bg-emerald-50/90 text-xs text-emerald-950 space-y-1.5';
     noticeBox.innerHTML = `
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="font-bold text-emerald-900">📅 ระบบตัดรอบรายเดือน (เดือนถัดไป)</span>
+        <span class="font-bold text-emerald-900">ระบบตัดรอบรายเดือน (เดือนถัดไป)</span>
         <button type="button" onclick="setModalMonthlyStartToday()" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer">
           ตั้งเริ่มรอบวันนี้
         </button>
@@ -574,7 +574,7 @@ function handleModalCourseTypeChange() {
   } else {
     noticeBox.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 flex items-center justify-between gap-2';
     noticeBox.innerHTML = `
-      <span>✅ <strong>คอร์สรายครั้ง / วันเสาร์ ไม่มีวันตัดรอบ</strong> — เรียนให้ครบตามจำนวนครั้งคงเหลือให้หมดไปก็พอ</span>
+      <span><strong>คอร์สรายครั้ง / วันเสาร์ ไม่มีวันตัดรอบ</strong> — เรียนให้ครบตามจำนวนครั้งคงเหลือให้หมดไปก็พอ</span>
     `;
   }
 }
@@ -655,7 +655,26 @@ function closeStudentModal() {
 function handleSaveStudent(e) {
   e.preventDefault();
   const idVal = document.getElementById('modalStudentId').value;
-  const name = document.getElementById('modalStudentName').value.trim();
+  const nameInput = document.getElementById('modalStudentName');
+  const name = nameInput.value.trim().replace(/\s+/g, ' ');
+  if (!name) {
+    nameInput.focus();
+    showToast('กรอกชื่อนักเรียนก่อนบันทึก');
+    return;
+  }
+  const current = idVal ? students.find(student => String(student.id) === idVal) : null;
+  if (idVal && !current) {
+    showToast('ไม่พบข้อมูลนักเรียน กรุณาเปิดฟอร์มอีกครั้ง');
+    return;
+  }
+  if (!current || current.name.trim().replace(/\s+/g, ' ') !== name) {
+    const duplicate = students.some(student =>
+      student !== current && student.name.trim().replace(/\s+/g, ' ').toLowerCase() === name.toLowerCase()
+    );
+    const message = current ? `เปลี่ยนชื่อ #${current.id} จาก “${current.name}” เป็น “${name}” ใช่ไหม?` : 'มีนักเรียนชื่อนี้แล้ว เพิ่มอีกคนใช่ไหม?';
+    const duplicateNote = duplicate && current ? '\nมีนักเรียนคนอื่นใช้ชื่อนี้อยู่' : '';
+    if ((current || duplicate) && !confirm(message + duplicateNote)) return;
+  }
   const phone = document.getElementById('modalStudentPhone').value.trim();
   const courseType = document.getElementById('modalStudentCourseType').value;
   const startDate = document.getElementById('modalStudentStartDate').value;
@@ -810,7 +829,7 @@ function handleSaveStudent(e) {
       sendCloudWebPush({
         targetStudentId: parseInt(idVal, 10),
         targetStudentName: name,
-        title: `🏀 น้อง ${name} เช็คชื่อเข้าเรียนแล้ว`,
+        title: `น้อง ${name} เช็คชื่อเข้าเรียนแล้ว`,
         body: `น้อง ${name} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr}) โดย ${staffName} • โควต้าคงเหลือ: ${remAfter} ครั้ง`,
         tag: `dbo-checkin-${idVal}-${Date.now()}`
       });
@@ -944,6 +963,9 @@ function rejectSlip(slipId) {
 function selectRenewPackage(name, price) {
   document.getElementById('selectedPackageName').value = name;
   document.getElementById('selectedPackagePrice').value = price;
+  document.querySelectorAll('[data-package-price]').forEach(button => {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.packagePrice) === Number(price)));
+  });
   if (typeof updateDynamicPromptPayQrDisplay === 'function') {
     updateDynamicPromptPayQrDisplay(price, name);
   }
@@ -1012,7 +1034,7 @@ function handleSlipSubmit(e) {
   renderPendingSlips();
 
   playNotificationChime();
-  triggerTelegramPush(`💳 มีสลิปต่อคอร์สใหม่ [${refId}]: น้อง ${sName} • ${pkg} (${price.toLocaleString()} บาท)`, 'DBO Slip Confirmation');
+  triggerTelegramPush(`มีสลิปต่อคอร์สใหม่ [${refId}]: น้อง ${sName} • ${pkg} (${price.toLocaleString()} บาท)`, 'DBO Slip Confirmation');
   showToast(`ส่งหลักฐานชำระเงิน ${price.toLocaleString()} บาท สำเร็จ! อยู่ระหว่างรอทีมงานตรวจสลิป`);
   switchTab('parent-portal');
 
