@@ -268,15 +268,15 @@ function playNotificationChime() {
 
 // Update Notification UI Status Badge
 function updateNotificationPermissionUI() {
-  const badge = document.getElementById('pushStatusBadge');
+  const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
   const btn = document.getElementById('btnEnableNotifications');
   const coachBtn = document.getElementById('staffNotificationBtn');
   const coachTxt = document.getElementById('staffNotificationText');
 
   if (!('Notification' in window)) {
     if (btn) {
-      btn.innerHTML = '<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-700"></i><span id="pushStatusBadge">แจ้งเตือนเปิดแล้ว</span>';
-      btn.className = 'h-8 px-2.5 sm:px-3 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-extrabold flex items-center gap-1 cursor-default';
+      btn.innerHTML = `<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-300"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Alerts Active' : 'แจ้งเตือนเปิด'}</span>`;
+      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[11px] font-bold flex items-center justify-center gap-1 cursor-default';
       btn.onclick = null;
     }
     return;
@@ -289,8 +289,8 @@ function updateNotificationPermissionUI() {
     }
 
     if (btn) {
-      btn.innerHTML = '<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-300"></i><span id="pushStatusBadge">เปิดแจ้งเตือนแล้ว</span>';
-      btn.className = 'h-8 px-2.5 sm:px-3 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/50 text-[11px] font-bold flex items-center gap-1 cursor-default';
+      btn.innerHTML = `<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-300"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Alerts Active' : 'เปิดแจ้งเตือน'}</span>`;
+      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[11px] font-bold flex items-center justify-center gap-1 cursor-default';
       btn.onclick = null;
     }
     if (coachBtn && coachTxt) {
@@ -300,8 +300,8 @@ function updateNotificationPermissionUI() {
     }
   } else if (Notification.permission === 'denied') {
     if (btn) {
-      btn.innerHTML = '<i data-lucide="bell-off" class="w-3.5 h-3.5 text-rose-200"></i><span id="pushStatusBadge">ตั้งค่าแจ้งเตือน</span>';
-      btn.className = 'h-8 px-2.5 sm:px-3 rounded-full bg-rose-500/30 text-rose-100 border border-rose-400/50 text-[11px] font-bold flex items-center gap-1 cursor-pointer';
+      btn.innerHTML = `<i data-lucide="bell-off" class="w-3.5 h-3.5 text-rose-200"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Blocked' : 'ตั้งค่าแจ้งเตือน'}</span>`;
+      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-rose-500/25 text-rose-100 border border-rose-400/40 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer';
       btn.onclick = () => {
         showToast('กรุณาเปิดสิทธิ์การแจ้งเตือนในการตั้งค่าเบราว์เซอร์ของคุณ');
       };
@@ -313,8 +313,8 @@ function updateNotificationPermissionUI() {
     }
   } else {
     if (btn) {
-      btn.innerHTML = '<i data-lucide="bell" class="w-3.5 h-3.5 text-[#241044]"></i><span id="pushStatusBadge">เปิดแจ้งเตือน</span>';
-      btn.className = 'h-8 px-2.5 sm:px-3 rounded-full bg-[#DEB95B] hover:bg-[#CAA044] text-[#241044] text-[11px] font-extrabold flex items-center gap-1 transition-all active:scale-95 cursor-pointer shadow-xs';
+      btn.innerHTML = `<i data-lucide="bell" class="w-3.5 h-3.5 text-[#241044]"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Enable Alerts' : 'เปิดแจ้งเตือน'}</span>`;
+      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-[#DEB95B] hover:bg-[#CAA044] text-[#241044] text-[11px] font-bold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer';
       btn.onclick = requestNotificationPermission;
     }
     if (coachBtn && coachTxt) {
