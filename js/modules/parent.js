@@ -100,8 +100,8 @@ function renderParentView(matchedList) {
     if (calMNav) calMNav.classList.remove('hidden');
     if (regNav) regNav.classList.remove('hidden');
     if (regMNav) regMNav.classList.remove('hidden');
-    if (boardNav) boardNav.classList.remove('hidden');
-    if (boardMNav) boardMNav.classList.remove('hidden');
+    if (boardNav) boardNav.classList.add('hidden');
+    if (boardMNav) boardMNav.classList.add('hidden');
 
     if (renewGate) renewGate.classList.remove('hidden');
     if (renewContent) renewContent.classList.add('hidden');
@@ -128,8 +128,8 @@ function renderParentView(matchedList) {
   if (calMNav) calMNav.classList.remove('hidden');
   if (regNav) regNav.classList.add('hidden');
   if (regMNav) regMNav.classList.add('hidden');
-  if (boardNav) boardNav.classList.remove('hidden');
-  if (boardMNav) boardMNav.classList.remove('hidden');
+  if (boardNav) boardNav.classList.add('hidden');
+  if (boardMNav) boardMNav.classList.add('hidden');
 
   if (renewGate) renewGate.classList.add('hidden');
   if (renewContent) renewContent.classList.remove('hidden');
@@ -138,7 +138,6 @@ function renderParentView(matchedList) {
   document.getElementById('dash-avatar').innerText = loggedInStudent.name.charAt(0);
   document.getElementById('dash-student-name').innerText = displayName;
   document.getElementById('dash-student-id').innerText = `ID: #${loggedInStudent.id}`;
-  document.getElementById('dash-parent-phone').innerText = loggedInStudent.phone;
 
   // Hero Widget Name & Description
   const heroNameEl = document.getElementById('hero-student-name');
@@ -155,13 +154,13 @@ function renderParentView(matchedList) {
   const sibSelect = document.getElementById('siblingSelect');
   const sibBadge = document.getElementById('dash-sibling-badge');
   const sibSharedNotice = document.getElementById('siblingSharedQuotaNotice');
-  const sibSharedDesc = document.getElementById('siblingSharedDesc');
   const sibQuickPills = document.getElementById('siblingQuickPills');
   const familyMultiCardsBox = document.getElementById('familyMultiCardsContainer');
   const singleChildCardsBox = document.getElementById('singleChildMainCardsWrapper');
   const renewSiblingPicker = document.getElementById('renewSiblingCardsPicker');
 
   const familySiblings = getLinkedStudents(loggedInStudent);
+  dashBox?.classList.toggle('parent-has-siblings', familySiblings.length > 1);
   const todayKeyForCards = (typeof getTodayDateKey === 'function') ? getTodayDateKey() : '';
 
   if (familySiblings.length > 1) {
@@ -180,28 +179,34 @@ function renderParentView(matchedList) {
       sibBadge.innerHTML = '';
     }
 
-    if (sibSharedDesc) sibSharedDesc.textContent = tLang('family_separate_desc');
     if (sibQuickPills) {
-      sibQuickPills.innerHTML = familySiblings.map(s => {
-        const isCurrent = Number(s.id) === Number(loggedInStudent.id);
-        const remCount = s.remaining !== undefined ? s.remaining : 0;
-        const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
+      sibQuickPills.innerHTML = familySiblings.map(student => {
+        const isCurrent = String(student.id) === String(loggedInStudent.id);
+        const name = escapeHtml(getStudentDisplayName(student.name, isEn));
+        const monthly = student.courseType === 'monthly';
+        const remaining = monthly ? Math.max(0, getMonthlyCycleStatus(student).daysLeft) : student.courseType === 'saturday'
+          ? student.saturdayRemaining ?? student.remaining ?? 0
+          : student.remaining ?? 0;
+        const saturday = student.courseType === 'both'
+          ? `<span>${isEn ? 'Saturday' : 'วันเสาร์'} ${student.saturdayRemaining ?? 0} ${tLang('sessions_unit')}</span>`
+          : '';
         return `
-          <button type="button" onclick="switchSibling(${s.id})" aria-pressed="${isCurrent}" class="flex flex-col items-start justify-between gap-1.5 p-2.5 sm:p-3 rounded-xl text-left transition-all cursor-pointer ${isCurrent ? 'bg-[#241044] text-white ring-2 ring-[#DEB95B] shadow-sm' : 'bg-nike-cloud border border-nike-hairlineSoft text-nike-ink hover:bg-purple-100/70'}">
-            <div class="w-full flex items-center justify-between gap-1.5">
-              <span class="w-6 h-6 rounded-full ${isCurrent ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-ink border border-nike-hairlineSoft'} flex items-center justify-center text-xs font-black flex-shrink-0">${escapeHtml(s.name.charAt(0))}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isCurrent ? 'bg-white/15 text-[#DEB95B]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'} flex-shrink-0">${remCount} ${tLang('sessions_unit')}</span>
-            </div>
-            <div class="w-full font-extrabold text-xs sm:text-sm leading-snug break-words ${isCurrent ? 'text-[#DEB95B]' : 'text-nike-ink'}">
-              ${escapeHtml(sName)} ${isCurrent ? `<span class="text-[10px] text-white/90 font-normal ml-1">(${isEn ? 'Active' : 'กำลังดู'})</span>` : ''}
-            </div>
-          </button>
+          <article class="min-w-0 rounded-xl border p-2.5 space-y-2 ${isCurrent ? 'border-dbo-gold bg-dbo-goldLight' : 'border-nike-hairlineSoft bg-white'}">
+            <button type="button" onclick="switchSibling(${student.id})" aria-pressed="${isCurrent}" class="btn-touch w-full text-left font-bold text-sm text-nike-ink break-words">
+              ${name}<span class="block text-xs font-medium text-nike-mute">${isCurrent ? (isEn ? 'Selected' : 'เลือกอยู่') : ''}</span>
+            </button>
+            <p class="text-xs font-semibold text-nike-ink">
+              ${isEn ? 'Remaining' : 'เหลือ'} ${remaining} ${monthly ? (isEn ? 'days' : 'วัน') : tLang('sessions_unit')} ${saturday}
+            </p>
+            <button type="button" onclick="openRenewForSibling(${student.id})" aria-label="${isEn ? 'Renew for ' : 'ต่อคอร์สให้ '}${name}" class="btn-touch w-full rounded-lg bg-nike-ink text-white px-2 text-xs font-bold">
+              ${isEn ? 'Renew' : 'ต่อคอร์ส'}
+            </button>
+          </article>
         `;
       }).join('');
     }
 
-    // Keep familyMultiCardsBox HIDDEN and singleChildCardsBox SHOWN so ONLY the selected child is displayed!
-    // (Prevents duplicate stacked cards and clashing data, as requested by user)
+
     if (familyMultiCardsBox) {
       familyMultiCardsBox.classList.add('hidden');
       familyMultiCardsBox.innerHTML = '';
@@ -222,7 +227,7 @@ function renderParentView(matchedList) {
           <div class="grid grid-cols-2 gap-2">
             ${familySiblings.map(s => {
               const isCur = Number(s.id) === Number(loggedInStudent.id);
-              const r = s.remaining ?? 0;
+              const r = s.courseType === 'saturday' ? (s.saturdayRemaining ?? s.remaining ?? 0) : (s.remaining ?? 0);
               const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
               return `
                 <button type="button" onclick="switchSibling(${s.id})" class="p-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#DEB95B] shadow-xs' : 'bg-white text-[#241044] border-nike-hairlineSoft hover:bg-purple-50'}">
@@ -263,61 +268,41 @@ function renderParentView(matchedList) {
       formattedDate = `${thaiDays[dayW]}ที่ ${nowD.getUTCDate()} ${thaiMonths[nowD.getUTCMonth()]} ${thaiYear}`;
     }
 
+    const activeStudentLabel = document.getElementById('parentTodayStudent');
+    if (activeStudentLabel) activeStudentLabel.textContent = (isEn ? 'Attendance for ' : 'แจ้งสถานะของ ') + displayName;
     const pDateLabel = document.getElementById('parentTodayDateLabel');
     const headingEl = document.getElementById('parentClassStatusHeading');
     const dotEl = document.getElementById('parentClassDot');
     const normalActions = document.getElementById('hasNormalClassActions');
     const noClassBox = document.getElementById('noClassNoticeBox');
 
-    const todayKey = (typeof getTodayDateKey === 'function') ? getTodayDateKey() : '';
-    const todayOverride = (typeof calendarDayOverrides !== 'undefined' && calendarDayOverrides[todayKey]) ? calendarDayOverrides[todayKey] : null;
-
-    let scheduleNote = '';
-    if (todayOverride && todayOverride.status === 'canceled') {
-      const cancelReason = todayOverride.reason ? ` (${todayOverride.reason})` : '';
-      scheduleNote = isEn ? `🚫 Class Canceled Today${cancelReason}` : `🚫 วันนี้งดคลาสการฝึกซ้อม${cancelReason}`;
-      if (headingEl) headingEl.innerText = isEn ? '⚠️ Class Canceled Today (DBO Academy)' : '⚠️ วันนี้งดคลาสฝึกซ้อม (DBO Academy)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-      if (normalActions) normalActions.classList.add('hidden');
-      if (noClassBox) {
-        noClassBox.classList.remove('hidden');
-        noClassBox.innerHTML = `
-          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1.5">
-            <span class="font-bold flex items-center gap-1.5 text-rose-700">
-              <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600"></i>
-              <span>${isEn ? 'Class Canceled Today' : 'วันนี้นัดงดคลาสการฝึกซ้อม'}</span>
-            </span>
-            <p class="leading-relaxed">${todayOverride.reason ? (isEn ? 'Reason: ' : 'เหตุผล: ') + escapeHtml(todayOverride.reason) : (isEn ? 'The Academy has canceled today\'s training session. Parents do not need to submit leave. Thank you.' : 'ทางอคาเดมี่ของดการฝึกซ้อมในวันนี้ ผู้ปกครองไม่ต้องแจ้งลาครับ ขอบคุณครับ')}</p>
-          </div>
-        `;
-      }
-    } else if (todayOverride && todayOverride.status === 'normal') {
-      scheduleNote = isEn ? 'Regular Class 5:30 - 7:30 PM at Techawit Gym (Confirmed)' : 'คลาสปกติ 17:30 - 19:30 น. ณ ยิมเตชะวิทย์ (โค้ชยืนยันเปิดซ้อม)';
-      if (headingEl) headingEl.innerText = isEn ? 'Daily Training Session (Confirmed Open)' : 'คลาสฝึกซ้อมประจำวัน (ยืนยันเปิดซ้อม)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      if (normalActions) normalActions.classList.remove('hidden');
-      if (noClassBox) noClassBox.classList.add('hidden');
-    } else if (dayW === 1 || dayW === 2 || dayW === 4) {
-      scheduleNote = isEn ? 'Regular Class 5:30 - 7:30 PM at Techawit Gym' : 'คลาสปกติ 17:30 - 19:30 น. ณ ยิมเตชะวิทย์';
-      if (headingEl) headingEl.innerText = isEn ? 'Daily Training Session (Open)' : 'คลาสฝึกซ้อมประจำวัน (เปิดซ้อมปกติ)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      if (normalActions) normalActions.classList.remove('hidden');
-      if (noClassBox) noClassBox.classList.add('hidden');
-    } else if (dayW === 6) {
-      scheduleNote = isEn ? 'Saturday Basic Class Coach Oat 4:00 - 5:30 PM at Techawit Gym' : 'คลาสวันเสาร์ Basic Coach Oat 16:00 - 17:30 น. ณ ยิมเตชะวิทย์';
-      if (headingEl) headingEl.innerText = isEn ? 'Saturday Class Coach Oat (Open)' : 'คลาสวันเสาร์ Coach Oat (เปิดซ้อมปกติ)';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-indigo-600';
-      if (normalActions) normalActions.classList.remove('hidden');
-      if (noClassBox) noClassBox.classList.add('hidden');
-    } else {
-      scheduleNote = isEn ? 'No class scheduled today' : 'วันนี้ไม่มีคลาส';
-      if (headingEl) headingEl.innerText = isEn ? 'No Class Scheduled Today' : 'วันนี้ไม่มีคลาส';
-      if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
-      if (normalActions) normalActions.classList.add('hidden');
-      if (noClassBox) noClassBox.classList.remove('hidden');
+    const todayKey = getTodayDateKey();
+    const override = calendarDayOverrides[todayKey];
+    const session = getTrainingDay(new Date(todayKey + 'T12:00:00'));
+    const canceled = session.kind === 'canceled';
+    const hasClass = Boolean(session.kind && !canceled);
+    if (headingEl) headingEl.textContent = canceled
+      ? (isEn ? 'Class canceled today' : 'วันนี้งดสอน')
+      : hasClass ? (isEn ? 'Class today' : 'วันนี้มีสอน')
+        : (isEn ? 'No class today' : 'วันนี้ไม่มีสอน');
+    if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full ' +
+      (canceled ? 'bg-rose-500' : hasClass ? 'bg-emerald-500' : 'bg-slate-400');
+    normalActions?.classList.toggle('hidden', !hasClass);
+    document.getElementById('parentClassActionsContainer')?.classList.toggle('hidden', !hasClass);
+    activeStudentLabel?.classList.toggle('hidden', !hasClass || familySiblings.length < 2);
+    document.getElementById('parentTodayStatusBadge')?.toggleAttribute('hidden', !hasClass);
+    if (noClassBox) {
+      noClassBox.classList.toggle('hidden', !canceled);
+      noClassBox.textContent = canceled
+        ? override?.reason || (isEn ? 'No absence report needed.' : 'ไม่ต้องแจ้งลา')
+        : '';
     }
-
-    if (pDateLabel) pDateLabel.innerText = `${formattedDate} • ${scheduleNote}`;
+    const className = isEn && session.kind === 'saturday' ? 'Saturday class'
+      : isEn && session.kind === 'regular' ? 'Regular class' : session.title;
+    const venue = override?.location || (isEn ? 'Techawit Gym' : 'ยิมเตชะวิทย์');
+    if (pDateLabel) pDateLabel.textContent = hasClass
+      ? [formattedDate, className, session.time, venue].filter(Boolean).join(' · ')
+      : formattedDate;
   } catch (e) {
     console.log('Calendar banner err:', e);
   }
@@ -403,29 +388,40 @@ function renderParentView(matchedList) {
 
   if (loggedInStudent.courseType === 'monthly') {
     const mStatus = getMonthlyCycleStatus(loggedInStudent);
-    typeBadge.innerText = 'แพ็กเกจรายเดือน (2 วัน/สัปดาห์)';
+    typeBadge.innerText = isEn ? 'Monthly membership (2 days/week)' : 'แพ็กเกจรายเดือน (2 วัน/สัปดาห์)';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
     maxQuotaEl.innerText = `วัน (ตัดรอบ ${mStatus.cutoffThaiShort})`;
     periodEl.innerText = `เริ่มรอบ ${mStatus.startThaiShort} • ตัดรอบถัดไป ${mStatus.cutoffThaiFull}`;
   } else if (loggedInStudent.courseType === 'saturday') {
-    typeBadge.innerText = 'คอร์สวันเสาร์ 4 ครั้ง (Coach Oat)';
+    typeBadge.innerText = isEn ? 'Saturday course (4 sessions)' : 'คอร์สวันเสาร์ 4 ครั้ง (Coach Oat)';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300';
-    maxQuotaEl.innerText = '/ 4 ครั้ง';
-    periodEl.innerText = 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (เสาร์ 16:00-17:30 น.)';
+    maxQuotaEl.innerText = isEn ? '/ 4 sessions' : '/ 4 ครั้ง';
+    periodEl.innerText = isEn ? 'No expiry · Saturday 4:00–5:30 PM' : 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (เสาร์ 16:00-17:30 น.)';
   } else if (loggedInStudent.courseType === 'both') {
-    typeBadge.innerText = 'คอร์สปกติ 10 ครั้ง + วันเสาร์';
+    typeBadge.innerText = isEn ? 'Regular and Saturday courses' : 'คอร์สปกติ 10 ครั้ง + วันเสาร์';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300';
-    maxQuotaEl.innerText = '/ 10 ครั้ง';
-    periodEl.innerText = 'ไม่มีวันตัดรอบ • เรียนให้ครบตามจำนวนครั้ง';
+    maxQuotaEl.innerText = isEn ? '/ 10 sessions' : '/ 10 ครั้ง';
+    periodEl.innerText = isEn ? 'No expiry' : 'ไม่มีวันตัดรอบ • เรียนให้ครบตามจำนวนครั้ง';
   } else {
-    typeBadge.innerText = 'คอร์สปกติ 10 ครั้ง';
+    typeBadge.innerText = isEn ? 'Regular course (10 sessions)' : 'คอร์สปกติ 10 ครั้ง';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
     maxQuotaEl.innerText = '/ 10 ครั้ง';
-    periodEl.innerText = 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (จ./อ./พฤ.)';
+    periodEl.innerText = isEn ? 'No expiry · Mon/Tue/Thu' : 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (จ./อ./พฤ.)';
   }
 
+  const slipInput = document.getElementById('slipFileInput');
+  if (slipInput && slipInput.dataset.studentId !== String(loggedInStudent.id)) {
+    slipInput.dataset.studentId = String(loggedInStudent.id);
+    slipInput.value = '';
+    document.getElementById('slipFileLabel').textContent = 'คลิกเพื่อเลือกไฟล์สลิป (JPG, PNG)';
+    previewSlip(slipInput);
+    const packageName = document.getElementById('selectedPackageName');
+    const packagePrice = document.getElementById('selectedPackagePrice');
+    packageName.value = packageName.defaultValue;
+    packagePrice.value = packagePrice.defaultValue;
+    updateDynamicPromptPayQrDisplay(packagePrice.value, packageName.value);
+  }
   document.getElementById('renewingStudentName').innerText = displayName;
-  document.getElementById('renewingStudentPhone').innerText = loggedInStudent.phone;
   document.getElementById('slipStudentName').value = loggedInStudent.name;
 
   // Remaining Quota & Dynamic Progress Percentage (Matches exact student quota or monthly cutoff)
@@ -555,11 +551,6 @@ function renderParentView(matchedList) {
     : new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit' });
   const dates = [...history.keys()].sort((a, b) => b.localeCompare(a));
 
-  // Compute running session balance after each historical session
-  let runningBalance = (student.courseType === 'saturday')
-    ? (student.saturdayRemaining !== undefined ? Number(student.saturdayRemaining) : Number(student.remaining || 0))
-    : Number(student.remaining !== undefined ? student.remaining : 0);
-
   const historyHeadingNameEl = document.getElementById('dash-history-student-label');
   if (historyHeadingNameEl) {
     historyHeadingNameEl.textContent = `${isEn ? 'For ' : 'ของ '}${displayName}`;
@@ -567,11 +558,6 @@ function renderParentView(matchedList) {
 
   historyTbody.innerHTML = dates.map((dateKey, idx) => {
     const entry = history.get(dateKey);
-    const balanceAfterThisSession = runningBalance;
-    if (entry.deduction) {
-      runningBalance += Number(entry.deduction);
-    }
-
     const date = new Date(dateKey + 'T12:00:00Z');
     const training = getTrainingDay(new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
     const isLeave = entry.status === 'leave';
@@ -595,7 +581,7 @@ function renderParentView(matchedList) {
       ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap">−${entry.deduction} ${tLang('sessions_unit')}</span>`
       : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">0</span>`;
 
-    const balanceBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-[#241044] text-[#DEB95B] whitespace-nowrap">${tLang('remaining_balance_prefix')}${balanceAfterThisSession} ${tLang('sessions_unit')}</span>`;
+    const balanceBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-[#241044] text-[#DEB95B] whitespace-nowrap">${Number.isFinite(entry.quotaAfter) ? tLang('remaining_balance_prefix') + entry.quotaAfter + ' ' + tLang('sessions_unit') : '–'}</span>`;
 
     const zebraBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F3FA]';
     const rowAccent = isLeave
@@ -738,6 +724,7 @@ function renderLivePeers() {
 
 function openRsvpModal(dateKey = getTodayDateKey()) {
   const modal = document.getElementById('rsvpModal');
+  modal.dataset.studentId = String(loggedInStudent?.id ?? '');
   document.getElementById('rsvpDateInput').value = dateKey;
   modal.classList.remove('hidden');
 }
@@ -745,6 +732,12 @@ function closeRsvpModal() { document.getElementById('rsvpModal').classList.add('
 
 function handleRsvpSubmit(e) {
   e.preventDefault();
+  const studentId = document.getElementById('rsvpModal').dataset.studentId;
+  if (studentId && studentId !== String(loggedInStudent?.id)) {
+    closeRsvpModal();
+    showToast('กรุณาเปิดฟอร์มใหม่สำหรับนักเรียนที่เลือก');
+    return;
+  }
   const date = document.getElementById('rsvpDateInput').value;
   const slot = document.getElementById('rsvpTimeSlot').value;
   if (!setTodayAttendanceFromParent('attending', '', date, slot)) {
@@ -757,6 +750,7 @@ function handleRsvpSubmit(e) {
 
 function openLeaveModal(dateKey = getTodayDateKey()) {
   const modal = document.getElementById('leaveModal');
+  modal.dataset.studentId = String(loggedInStudent?.id ?? '');
   document.getElementById('leaveDateInput').value = dateKey;
   modal.classList.remove('hidden');
 }
@@ -764,6 +758,12 @@ function closeLeaveModal() { document.getElementById('leaveModal').classList.add
 
 function handleLeaveSubmit(e) {
   e.preventDefault();
+  const studentId = document.getElementById('leaveModal').dataset.studentId;
+  if (studentId && studentId !== String(loggedInStudent?.id)) {
+    closeLeaveModal();
+    showToast('กรุณาเปิดฟอร์มใหม่สำหรับนักเรียนที่เลือก');
+    return;
+  }
   const date = document.getElementById('leaveDateInput').value;
   const reason = document.getElementById('leaveReasonInput').value || 'แจ้งลาเรียน';
   if (!setTodayAttendanceFromParent('leave', reason, date)) {
@@ -857,30 +857,20 @@ function setTodayAttendanceFromParent(status, leaveReason = '', dateKey = getTod
 }
 
 function openRenewForSibling(studentId) {
-  const st = students.find(s => s.id === studentId);
-  if (st) {
-    loggedInStudent = st;
-    localStorage.setItem('dbo_active_sibling_id', String(st.id));
-    renderParentView();
-  }
+  if (!getLinkedStudents(loggedInStudent).some(student => String(student.id) === String(studentId))) return;
+  if (String(loggedInStudent.id) !== String(studentId)) switchSibling(studentId);
   switchTab('renew-payment');
 }
 
 function setTodayAttendanceForSibling(studentId, status) {
-  const st = students.find(s => s.id === studentId);
-  if (!st) return;
-  loggedInStudent = st;
-  localStorage.setItem('dbo_active_sibling_id', String(st.id));
+  if (!getLinkedStudents(loggedInStudent).some(student => String(student.id) === String(studentId))) return;
+  if (String(loggedInStudent.id) !== String(studentId)) switchSibling(studentId);
   setTodayAttendanceFromParent(status);
 }
 
 function openLeaveModalForSibling(studentId) {
-  const st = students.find(s => s.id === studentId);
-  if (st) {
-    loggedInStudent = st;
-    localStorage.setItem('dbo_active_sibling_id', String(st.id));
-    renderParentView();
-  }
+  if (!getLinkedStudents(loggedInStudent).some(student => String(student.id) === String(studentId))) return;
+  if (String(loggedInStudent.id) !== String(studentId)) switchSibling(studentId);
   openLeaveModal();
 }
 
@@ -921,12 +911,13 @@ function renderParentClassmatesList() {
   const dayCodeMap = { 1: 'mon', 2: 'tue', 4: 'thu', 6: 'sat' };
   const todayCode = dayCodeMap[dayOfWeek] || null;
   const isSaturdaySession = (dayOfWeek === 6);
-  const isTrainingDay = Boolean(todayCode) && !(typeof calendarDayOverrides !== 'undefined' && calendarDayOverrides && calendarDayOverrides[todayKey] && calendarDayOverrides[todayKey].status === 'canceled');
+  const session = getTrainingDay(todayDateObj);
+  const isTrainingDay = Boolean(session.kind && session.kind !== 'canceled');
 
   const attending = [];
   const leave = [];
 
-  students.forEach(st => {
+  if (isTrainingDay) students.forEach(st => {
     const att = records[st.id];
     if (att && att.status === 'leave') {
       leave.push({ ...st, reason: att.leaveReason, time: att.time });

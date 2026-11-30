@@ -934,7 +934,7 @@ function updateRecordedAttendance(previous, next, time) {
           [...(record.attendingStudents || []), ...(record.leaveStudents || [])].some(student => String(student.id) === String(person.id)));
         if (other) {
           const present = (other.attendingStudents || []).some(student => String(student.id) === String(person.id));
-          entries[person.id] = { ...entry, status: present ? 'attending' : 'leave', recordId: other.id, updatedBy: other.coach, slot: other.slot };
+          entries[person.id] = { ...entry, status: present ? 'attending' : 'leave', recordId: other.id, updatedBy: other.coach, slot: other.slot, quotaAfter: other.attendingStudents?.find(student => student.id === person.id)?.quotaAfter };
         } else {
           delete entries[person.id];
         }
@@ -948,7 +948,7 @@ function updateRecordedAttendance(previous, next, time) {
       dailyAttendance[next.date][person.id] = {
         studentId: person.id, name: person.name, status, time,
         recordId: next.id, dateKey: next.date, slot: next.slot,
-        updatedBy: next.coach, updatedAt: next.updatedAt
+        updatedBy: next.coach, updatedAt: next.updatedAt, quotaAfter: person.quotaAfter
       };
     }
   }
@@ -1011,6 +1011,16 @@ async function saveTeachingRecordFromModal() {
     student._lastCoachActionAt = nowTs;
     student._isCoachAuthoritative = true;
     syncSharedSiblingQuota(student, change.course);
+  }
+
+  for (const person of attending) {
+    const student = studentById.get(String(person.id));
+    const previousPerson = previousRecord?.attendingStudents?.find(entry => String(entry.id) === String(person.id));
+    if (previousPerson && getRecordQuotaField(previousRecord.slot) === targetField) {
+      person.quotaAfter = previousRecord.date === dateVal ? previousPerson.quotaAfter : undefined;
+    } else if (student) {
+      person.quotaAfter = targetField === 'saturday' ? student.saturdayRemaining : student.remaining;
+    }
   }
 
   if (previousRecord) teachingRecords = teachingRecords.map(record => record.id === previousRecord.id ? savedRecord : record);
