@@ -596,6 +596,7 @@ function toggleAppLanguage(lang) {
   currentAppLang = lang || (currentAppLang === 'th' ? 'en' : 'th');
   localStorage.setItem('dbo_app_lang_v1', currentAppLang);
   applyAppLanguageUI();
+  if (typeof updateHeaderProfileUI === 'function') updateHeaderProfileUI();
   if (typeof renderParentView === 'function') renderParentView();
   if (typeof renderWeeklyScheduleView === 'function') renderWeeklyScheduleView();
   if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
@@ -608,11 +609,11 @@ function applyAppLanguageUI() {
 
   // Update language toggle buttons
   const btnTop = document.getElementById('btnHeaderLangToggle');
-  if (btnTop) btnTop.textContent = isEn ? '🇬🇧 EN | TH' : '🇹🇭 TH | EN';
+  if (btnTop) btnTop.textContent = isEn ? 'EN | TH' : 'TH | EN';
   const btnLogin = document.getElementById('btnLoginBoxLangToggle');
-  if (btnLogin) btnLogin.textContent = isEn ? '🇬🇧 EN | 🇹🇭 TH' : '🇹🇭 TH | 🇬🇧 EN';
+  if (btnLogin) btnLogin.textContent = isEn ? 'EN | TH' : 'TH | EN';
   document.querySelectorAll('.dbo-lang-toggle-label').forEach(el => {
-    el.textContent = isEn ? '🇬🇧 EN | TH' : '🇹🇭 TH | EN';
+    el.textContent = isEn ? 'EN | TH' : 'TH | EN';
   });
 
   // Translate elements with data-i18n attribute
@@ -650,7 +651,7 @@ function applyAppLanguageUI() {
     const el = document.querySelector(`#${id} span`);
     if (el) el.textContent = tLang(key);
   };
-  setSpan('nav-calendar', 'nav_calendar_full');
+  setSpan('nav-calendar', 'nav_calendar');
   setSpan('nav-m-calendar', 'nav_calendar');
   setSpan('nav-daily-attendance', 'nav_today_class');
   setSpan('nav-m-daily-attendance', 'nav_today_class');

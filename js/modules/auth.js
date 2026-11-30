@@ -196,34 +196,28 @@ function updateHeaderProfileUI() {
   if (!headerArea) return;
 
   if (isCoachAuth && currentStaff) {
+    headerArea.className = 'hidden sm:flex items-center';
     headerArea.innerHTML = `
-      <div class="app-header-account flex items-center gap-1.5 sm:gap-2">
-        <div class="app-header-identity flex items-center gap-1.5 bg-white/15 border border-[#DEB95B]/60 text-white px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span class="truncate max-w-[130px] sm:max-w-none" title="${currentStaff.title}"><span class="app-header-staff-title text-[#DEB95B]">${currentStaff.title}</span> <span class="app-header-staff-name text-white">${currentStaff.name}</span></span>
-        </div>
+      <div class="app-header-identity" title="${currentStaff.title}">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+        <span class="truncate text-[#DEB95B]">${currentStaff.name}</span>
       </div>
     `;
   } else if (loggedInStudent) {
-    const family = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
-    const familyLabel = family.length > 1
-      ? family.map(s => `น้อง ${s.name}`).join(' & ')
+    const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
+    const childDisplay = (typeof getStudentDisplayName === 'function')
+      ? getStudentDisplayName(loggedInStudent.name, isEn)
       : `น้อง ${loggedInStudent.name}`;
+    headerArea.className = 'hidden sm:flex items-center';
     headerArea.innerHTML = `
-      <div class="app-header-account flex items-center gap-1.5 sm:gap-2">
-        <div class="app-header-identity flex items-center gap-1.5 bg-white/15 border border-[#DEB95B]/60 text-white px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span class="truncate max-w-[150px] sm:max-w-none">${familyLabel}</span>
-        </div>
+      <div class="app-header-identity">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+        <span class="truncate">${childDisplay}</span>
       </div>
     `;
   } else {
-    headerArea.innerHTML = `
-      <div class="flex items-center gap-1.5 text-xs text-[#FBF4DD]/80">
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span class="hidden sm:inline font-semibold">Start from 0 to No. 1</span>
-      </div>
-    `;
+    headerArea.className = 'hidden';
+    headerArea.innerHTML = '';
   }
   lucide.createIcons();
 }

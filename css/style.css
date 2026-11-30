@@ -180,35 +180,36 @@ button, input, select, textarea {
   background-color: var(--nike-hairline-soft);
 }
 
-/* Nike Navigation Tabs */
+/* Slim DBO Top Bar Navigation Tabs */
 .pill-tab {
-  min-height: 36px;
-  padding: 0 16px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 12px;
   border-radius: 9999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
 }
 .pill-tab:active {
   transform: scale(0.96);
 }
 .pill-tab.active {
-  background: var(--nike-ink);
-  color: #FFFFFF;
-  font-weight: 600;
+  background: #DEB95B;
+  color: #1E0B38;
+  font-weight: 700;
 }
 .pill-tab.inactive {
-  color: var(--nike-mute);
+  color: rgba(255, 255, 255, 0.8);
   background: transparent;
 }
 .pill-tab.inactive:hover {
-  color: var(--nike-ink);
-  background: var(--nike-cloud);
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* Nike Search & Filter Pills */
@@ -303,11 +304,13 @@ button, input, select, textarea {
 }
 
 /* Mobile notch and bottom safe-area guarantees */
-header {
-  padding-top: max(env(safe-area-inset-top, 0px), 14px) !important;
+header.dbo-slim-header {
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  background: rgba(30, 11, 56, 0.96) !important;
+  border-bottom: 1px solid rgba(222, 185, 91, 0.4) !important;
 }
 .mobile-bottom-nav {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px) !important;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px) !important;
 }
 
 /* ======================================================== */
@@ -460,17 +463,9 @@ header {
     gap: 0 8px;
     line-height: 1.45;
   }
-  header button, header a, .mobile-tab-btn, main .filter-chip,
+  .mobile-tab-btn, main .filter-chip,
   main .btn-touch {
     min-height: 44px;
-  }
-  header button, header a {
-    min-width: 44px;
-    justify-content: center;
-  }
-  header button[title="ออกจากระบบ"] {
-    display: grid;
-    place-items: center;
   }
   main > section, main .card-clean { min-width: 0; }
   body :is(input:not([type]), input:is([type="text"],[type="tel"],[type="number"],[type="search"],[type="date"],[type="email"]), select, textarea) {
@@ -487,99 +482,84 @@ header {
     font-size: 12px;
   }
 }
-header .app-header-identity {
-  font-size: 14px;
-  line-height: 1.4;
-  font-weight: 600;
-}
-.app-header-staff-name { display: none; }
-@media screen and (max-width: 639px) {
-  .app-header-staff-title { display: none; }
-  .app-header-staff-name { display: inline; }
-  header a > div { display: none; }
-  header .app-header-row {
-    gap: 4px;
-    min-height: 56px;
-    height: auto;
-  }
-  .app-header-row > a { flex: 0 0 44px; }
-  .app-header-row .app-header-actions,
-  .app-header-actions #userHeaderArea,
-  .app-header-row .app-header-account { display: contents; }
-  .app-header-identity {
-    order: -1;
-    flex: 1;
-    min-width: 0;
-    padding-inline: 4px;
-    background: transparent;
-    border: 0;
-  }
-  .app-header-row > a { order: -2; }
-  .app-header-identity > :first-child { flex-shrink: 0; }
-  .app-header-identity .truncate {
-    max-width: none;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .app-header-row :is(#btnInstallAppHeader, .app-header-logout) {
-    width: 44px;
-    flex: 0 0 44px;
-    padding: 0;
-    border: 1px solid var(--nike-hairline-soft);
-    border-radius: 12px;
-    background: var(--nike-cloud);
-    color: var(--nike-ink);
-  }
 
-  /* In-App Refresh Button — DBO Premium Purple & Gold Accent */
-  #btnHeaderManualRefresh {
-    width: 38px !important;
-    height: 38px !important;
-    flex: 0 0 38px !important;
-    padding: 0 !important;
-    border: 1.5px solid #DEB95B !important;
-    border-radius: 12px !important;
-    background: #241044 !important;
-    color: #DEB95B !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
-    cursor: pointer !important;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+/* Slim Uncluttered Top Header Bar */
+header.dbo-slim-header .app-header-row {
+  height: 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+@media screen and (min-width: 640px) {
+  header.dbo-slim-header .app-header-row {
+    height: 52px;
+    min-height: 52px;
   }
-  #btnHeaderManualRefresh:hover {
-    background: #DEB95B !important;
-    color: #1E0B38 !important;
-    transform: scale(1.05);
-  }
-  #btnHeaderManualRefresh svg,
-  #btnHeaderManualRefresh i {
-    width: 17px !important;
-    height: 17px !important;
-    stroke: #DEB95B !important;
-    color: #DEB95B !important;
-    stroke-width: 2.4px !important;
-  }
-  #btnHeaderManualRefresh:hover svg,
-  #btnHeaderManualRefresh:hover i {
-    stroke: #1E0B38 !important;
-    color: #1E0B38 !important;
-  }
-  .app-header-row :is(#btnInstallAppHeader, .app-header-logout) svg {
-    width: 16px;
-    height: 16px;
-    color: inherit;
-  }
-  .app-header-logout { margin-inline-start: 0; }
-  .app-header-row:not(:has(.app-header-identity)) > a { margin-inline-end: auto; }
-  .app-header-row:not(:has(.app-header-identity)) #userHeaderArea > div { display: none; }
+}
+header.dbo-slim-header .dbo-header-btn {
+  height: 28px !important;
+  min-height: 28px !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+}
+header.dbo-slim-header .dbo-header-icon-btn,
+header.dbo-slim-header #btnHeaderManualRefresh {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  flex: 0 0 28px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  border: 1.25px solid #DEB95B !important;
+  background: rgba(36, 16, 68, 0.9) !important;
+  color: #DEB95B !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+header.dbo-slim-header #btnHeaderManualRefresh:hover {
+  background: #DEB95B !important;
+  color: #1E0B38 !important;
+}
+header.dbo-slim-header #btnHeaderManualRefresh svg,
+header.dbo-slim-header #btnHeaderManualRefresh i {
+  width: 14px !important;
+  height: 14px !important;
+  stroke: #DEB95B !important;
+  color: #DEB95B !important;
+  stroke-width: 2.2px !important;
+}
+header.dbo-slim-header #btnHeaderManualRefresh:hover svg,
+header.dbo-slim-header #btnHeaderManualRefresh:hover i {
+  stroke: #1E0B38 !important;
+  color: #1E0B38 !important;
+}
+header.dbo-slim-header .app-header-identity {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(222, 185, 91, 0.45);
+  font-size: 11px;
+  font-weight: 600;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  max-width: 140px;
 }
 
 /* Academy-wide application of the palette and component scales in DESIGN.md. */
 @media screen {
   body { background-color: var(--nike-cloud); }
-  body > header, .mobile-bottom-nav { background: var(--nike-canvas); }
+  .mobile-bottom-nav { background: var(--nike-canvas); }
   #testDemoModeBanner {
     font-size: 12px;
     background: var(--nike-cloud);
@@ -983,17 +963,6 @@ header .app-header-identity {
   }
 }
 @media screen and (max-width: 639px) {
-  body > header {
-    padding-top: max(env(safe-area-inset-top, 0px), 4px) !important;
-  }
-  header .app-header-identity {
-    border: 0;
-    background: transparent;
-    padding-inline: 4px;
-  }
-}
-
-@media screen and (max-width: 639px) {
   #printCourtDocumentSheet {
     padding: 12px;
     overflow-wrap: anywhere;
@@ -1124,7 +1093,6 @@ header .app-header-identity {
     inline-size: 18px;
     block-size: 18px;
   }
-  header #btnHeaderManualRefresh, header #btnInstallAppHeader, header .app-header-logout,
   #subViewGCal button[title="เดือนก่อนหน้า"], #subViewGCal button[title="เดือนถัดไป"] {
     min-height: var(--action-height);
     min-width: var(--action-height);

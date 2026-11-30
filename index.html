@@ -101,61 +101,66 @@
   </div>
 
   <!-- ======================================================== -->
-  <!-- 1. HEADER (DBO Distinct Royal Purple Bar + Notification + TH/EN) -->
+  <!-- 1. HEADER (Minimalist Slim DBO Royal Purple Top Bar)     -->
   <!-- ======================================================== -->
-  <header class="sticky top-0 z-30 bg-[#241044] text-white backdrop-blur-md border-b-2 border-[#DEB95B] transition-all shadow-md" style="padding-top: max(env(safe-area-inset-top, 0px), 10px);">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6">
-      <div class="app-header-row flex items-center justify-between h-14 sm:h-16 gap-2">
+  <header class="dbo-slim-header sticky top-0 z-30 bg-[#1E0B38]/95 text-white backdrop-blur-md border-b border-[#DEB95B]/40 transition-all">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5">
+      <div class="app-header-row flex items-center justify-between h-12 sm:h-[52px] gap-2">
         
-        <!-- Logo & Brand Identity -->
-        <a href="javascript:void(0)" onclick="switchTab('parent-portal')" class="flex items-center gap-2.5 min-w-0 flex-shrink active:scale-95 transition-transform">
-          <img src="assets/images/dbo-logo.png?v=8.0" alt="DBO Basketball Logo" class="h-9 sm:h-10 w-9 sm:w-10 rounded-full object-cover flex-shrink-0 ring-2 ring-[#DEB95B]/70">
-          <div class="min-w-0">
-            <span class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate uppercase">DBO Basketball</span>
-            <p class="text-[10px] text-[#DEB95B]/90 font-medium tracking-wide uppercase truncate">Start from 0 to No. 1</p>
+        <!-- Logo & Brand Identity (Single-line compact lockup) -->
+        <a href="javascript:void(0)" onclick="switchTab('parent-portal')" class="dbo-brand-link flex items-center gap-2 min-w-0 flex-shrink-0 active:scale-95 transition-transform">
+          <img src="assets/images/dbo-logo.png?v=8.0" alt="DBO Basketball Logo" class="h-7 w-7 sm:h-8 sm:w-8 rounded-full object-cover flex-shrink-0 ring-1 ring-[#DEB95B]/80">
+          <div class="flex items-baseline gap-1 min-w-0">
+            <span class="text-xs sm:text-sm font-extrabold text-white tracking-tight uppercase">DBO</span>
+            <span class="text-[11px] sm:text-xs font-bold text-[#DEB95B] tracking-wide uppercase truncate">Basketball</span>
           </div>
         </a>
 
-        <!-- Desktop Navigation Tabs -->
-        <nav class="hidden xl:flex items-center bg-white/95 p-1 rounded-full border border-[#DEB95B]/50 gap-1">
+        <!-- Desktop Navigation Tabs (Slim integrated dark-glass pill track) -->
+        <nav class="dbo-top-nav hidden lg:flex items-center bg-white/[0.07] p-0.5 rounded-full border border-white/10 gap-0.5">
           <button onclick="switchTab('parent-portal')" id="nav-parent-portal" class="pill-tab active">
-            <i data-lucide="user" class="w-4 h-4"></i>
+            <i data-lucide="user" class="w-3.5 h-3.5"></i>
             <span>หน้าหลัก</span>
           </button>
           
           <button onclick="switchTab('calendar')" id="nav-calendar" class="pill-tab inactive">
-            <i data-lucide="calendar" class="w-4 h-4 text-nike-ink"></i>
-            <span>ปฏิทิน & สรุปค่าสนาม</span>
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            <span>ปฏิทิน</span>
           </button>
 
           <button onclick="switchTab('daily-attendance')" id="nav-daily-attendance" class="pill-tab inactive">
-            <i data-lucide="users" class="w-4 h-4 text-emerald-600"></i>
+            <i data-lucide="users" class="w-3.5 h-3.5"></i>
             <span>คลาสวันนี้</span>
           </button>
 
           <button onclick="switchTab('renew-payment')" id="nav-renew-payment" class="pill-tab inactive hidden">
-            <i data-lucide="refresh-cw" class="w-4 h-4 text-amber-600"></i>
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             <span>ต่อคอร์ส</span>
           </button>
 
           <button onclick="switchTab('register-new')" id="nav-register-new" class="pill-tab inactive">
-            <i data-lucide="user-plus" class="w-4 h-4 text-nike-ink"></i>
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
             <span>สมัครเรียน</span>
           </button>
 
           <button onclick="switchTab('coach-board')" id="nav-coach-board" class="pill-tab inactive">
-            <i data-lucide="clipboard-list" class="w-4 h-4 text-nike-ink"></i>
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
             <span>Coach Board</span>
           </button>
 
           <button onclick="switchTab('coach-roster')" id="nav-coach-roster" class="pill-tab inactive hidden">
-            <i data-lucide="shield-check" class="w-4 h-4 text-purple-600"></i>
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
             <span>แผงโค้ช</span>
           </button>
         </nav>
 
-        <!-- Right Action Hub: Language Toggle, Enable Notification, In-App Refresh, Install App, User Profile -->
+        <!-- Right Action Hub: Compact & Uncluttered -->
         <div class="app-header-actions flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+
+          <!-- Active Profile Chip (Only visible when logged in) -->
+          <div id="userHeaderArea" class="hidden items-center">
+            <span id="liveSyncBadge" class="hidden"></span>
+          </div>
 
           <!-- Bilingual Switcher (TH / EN) -->
           <button
@@ -163,51 +168,42 @@
             id="btnHeaderLangToggle"
             onclick="toggleAppLanguage()"
             title="สลับภาษา ไทย / English"
-            class="h-8 px-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-[11px] font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+            class="dbo-header-btn h-7 px-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/15 text-[11px] font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer"
           >
-            🇹🇭 TH | EN
+            TH | EN
           </button>
 
-          <!-- Top Bar Push Notification Enable Button (Moved from bottom card to Top Header Bar) -->
+          <!-- Top Bar Push Notification Button (Icon on mobile, compact pill on sm+) -->
           <button
             type="button"
             id="btnEnableNotifications"
             onclick="requestNotificationPermission()"
             title="เปิดรับการแจ้งเตือนบนมือถือ"
-            class="h-8 px-2.5 sm:px-3 rounded-full bg-[#DEB95B] hover:bg-[#CAA044] text-[#241044] text-[11px] font-extrabold flex items-center gap-1 transition-all active:scale-95 cursor-pointer shadow-xs"
+            class="dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-[#DEB95B] hover:bg-[#CAA044] text-[#241044] text-[11px] font-bold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer"
           >
             <i data-lucide="bell" class="w-3.5 h-3.5 text-[#241044]"></i>
-            <span id="pushStatusBadge" class="truncate max-w-[95px] sm:max-w-none" data-i18n="header_notify_badge">เปิดแจ้งเตือน</span>
+            <span id="pushStatusBadge" class="hidden md:inline truncate" data-i18n="header_notify_badge">แจ้งเตือน</span>
           </button>
           
-          <!-- Small In-App Refresh Button -->
+          <!-- Compact Circular In-App Refresh Button -->
           <button 
             type="button" 
             id="btnHeaderManualRefresh" 
             onclick="handleManualInAppRefresh(event)" 
-            title="รีเฟรชข้อมูล (In-App Refresh โดยไม่ต้องโหลดหน้าใหม่)" 
-            class="w-8 h-8 rounded-xl bg-[#241044] hover:bg-[#DEB95B] text-[#DEB95B] border border-[#DEB95B]/80 flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-sm"
+            title="รีเฟรชข้อมูลล่าสุด" 
+            class="dbo-header-icon-btn w-7 h-7 rounded-full bg-[#241044] hover:bg-[#DEB95B] text-[#DEB95B] border border-[#DEB95B]/80 flex items-center justify-center transition-all active:scale-90 cursor-pointer"
             aria-label="รีเฟรชข้อมูลล่าสุด"
           >
             <span id="spinHeaderWrapper" class="inline-flex items-center justify-center pointer-events-none transition-transform">
-              <i id="iconHeaderManualRefresh" data-lucide="rotate-cw" class="w-4 h-4 text-[#DEB95B]"></i>
+              <i id="iconHeaderManualRefresh" data-lucide="rotate-cw" class="w-3.5 h-3.5 text-[#DEB95B]"></i>
             </span>
           </button>
 
-          <!-- Install PWA App Button -->
-          <button type="button" aria-label="ติดตั้งแอป" id="btnInstallAppHeader" onclick="handlePWAInstallClick()" class="h-8 px-2.5 sm:px-3 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center gap-1 active:scale-95 transition-transform cursor-pointer">
+          <!-- Install PWA App Button (Compact icon on mobile, slim pill on xl) -->
+          <button type="button" aria-label="ติดตั้งแอป" title="ติดตั้งแอป" id="btnInstallAppHeader" onclick="handlePWAInstallClick()" class="dbo-header-btn h-7 w-7 sm:w-auto sm:px-2.5 rounded-full text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer">
             <i data-lucide="download" class="w-3.5 h-3.5 text-[#DEB95B]"></i>
-            <span class="hidden sm:inline" data-i18n="header_install">ติดตั้งแอป</span>
+            <span class="hidden xl:inline" data-i18n="header_install">ติดตั้งแอป</span>
           </button>
-
-          <!-- Online Indicator Pill (No Logout button here - moved to bottom of page) -->
-          <div id="userHeaderArea" class="hidden sm:flex items-center gap-1.5">
-            <span id="realtimeLiveIndicator" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-white bg-white/15 px-2.5 py-1 rounded-full border border-white/20">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span class="hidden sm:inline">ออนไลน์</span>
-            </span>
-            <span id="liveSyncBadge" class="hidden"></span>
-          </div>
         </div>
 
       </div>
