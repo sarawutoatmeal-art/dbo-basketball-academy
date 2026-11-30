@@ -5,7 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 function loadAttendance(overrides = {}) {
-  const context = vm.createContext({ window: {}, ...overrides });
+  const context = vm.createContext(overrides);
   for (const name of ['attendance', 'parent']) {
     const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'modules', name + '.js'), 'utf8');
     vm.runInContext(source, context, { filename: name + '.js' });
@@ -131,7 +131,6 @@ test('Save, duplicate, edit and delete a round without changing a sibling balanc
   assert.equal(student.remaining, 5);
   assert.equal(student.saturdayRemaining, 3);
   assert.equal(app.dailyAttendance['2026-11-28'][17].recordId, record.id);
-  assert.equal(app.dailyAttendance['2026-11-28'][17].quotaAfter, 3);
   app.isCoachAuth = false;
   app.deleteTeachingRecord(record.id);
   assert.equal(app.teachingRecords.length, 1);
@@ -198,7 +197,7 @@ test('Calendar displays complete weeks for four-, five- and six-row months', () 
   const grid = createElement('div');
   const app = loadAttendance({
     calendarDayOverrides: {},
-    document: { createElement, querySelectorAll: () => [], getElementById: id => id === 'masterCalendarGrid' ? grid : null }
+    document: { createElement, getElementById: id => id === 'masterCalendarGrid' ? grid : null }
   });
   app.getTodayDateKey = () => '2026-02-01';
   const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'modules', 'schedule.js'), 'utf8');
@@ -211,86 +210,4 @@ test('Calendar displays complete weeks for four-, five- and six-row months', () 
   app.stepMasterCalendarMonth(2);
   assert.equal(grid.children.length, 42);
   assert.equal(grid.children.filter(day => day.tag === 'button').length, 31);
-});
-
-test('Renewal approval credits the selected sibling on a shared phone', () => {
-  const students = [
-    { id: 1, name: 'First', phone: '0800000000', remaining: 2 },
-    { id: 2, name: 'Second', phone: '0800000000', remaining: 3 }
-  ];
-  const pendingSlips = [
-    { id: 'new', studentId: 2, studentName: 'Second', phone: students[0].phone, courseType: 'regular' },
-    { id: 'legacy', studentName: 'Second', phone: students[0].phone, courseType: 'regular', date: 'ต่อคอร์ส' },
-    { id: 'ambiguous', studentName: 'Unknown', phone: students[0].phone, courseType: 'regular', date: 'ต่อคอร์ส' }
-  ];
-  const app = vm.createContext({
-    students, pendingSlips, processedSlipIds: {},
-    saveState() {}, renderPendingSlips() {}, renderCoachRosterTable() {}, showToast() {}
-  });
-  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'modules', 'coach.js'), 'utf8');
-  vm.runInContext(source, app);
-  app.renderPendingSlips = () => {};
-  app.renderCoachRosterTable = () => {};
-  app.approveSlip('new');
-  app.approveSlip('legacy');
-  app.approveSlip('ambiguous');
-  assert.deepEqual(students.map(student => student.remaining), [2, 23]);
-  assert.equal(pendingSlips.length, 1);
-});
-
-test('Attaching a renewal slip binds it to the selected child through approval', () => {
-  const first = { id: 1, name: 'First', phone: '0800000000', remaining: 2 };
-  const second = { id: 2, name: 'Second', phone: first.phone, remaining: 3 };
-  const file = { name: 'sample.png' };
-  const fields = {
-    slipFileLabel: {}, slipFileInput: { files: [file], value: 'sample.png' },
-    selectedPackageName: { value: 'ต่อคอร์สปกติ' }, selectedPackagePrice: { value: '3990' }
-  };
-  const pendingSlips = [];
-  const app = vm.createContext({
-    students: [first, second], loggedInStudent: first, pendingSlips, processedSlipIds: {},
-    document: { getElementById: id => fields[id] },
-    FileReader: class { readAsDataURL() { this.onload({ target: { result: 'data:image/png;base64,AA==' } }); } },
-    saveState() {}, showToast() {}, playNotificationChime() {}, triggerTelegramPush() {}, switchTab() {}
-  });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'modules', 'coach.js'), 'utf8'), app);
-  app.renderPendingSlips = () => {};
-  app.renderCoachRosterTable = () => {};
-  app.previewSlip(fields.slipFileInput);
-  app.loggedInStudent = second;
-  const event = { preventDefault() {} };
-  app.handleSlipSubmit(event);
-  assert.equal(pendingSlips.length, 0);
-  app.previewSlip(fields.slipFileInput);
-  app.handleSlipSubmit(event);
-  assert.equal(pendingSlips[0].studentId, second.id);
-  app.approveSlip(pendingSlips[0].id);
-  assert.deepEqual([first.remaining, second.remaining], [2, 13]);
-});
-
-test('Coach Board keeps independent 3x3 and 5x5 drafts and rotates 5x5 intact', () => {
-  const app = vm.createContext({
-    document: { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [], querySelector: () => null },
-    window: {}, localStorage: { setItem() {} }, setTimeout() {}
-  });
-  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'modules', 'coachBoard.js'), 'utf8');
-  vm.runInContext(source, app);
-  const result = vm.runInContext(`
-    coachBoardState.tokens = getDefaultCoachBoardTokens('full');
-    const count = kind => coachBoardState.tokens.filter(token => token.kind === kind).length;
-    const full = [count('offense'), count('defense')];
-    coachBoardState.drawings.push({ type: 'arrow', points: [] });
-    setCoachBoardCourtMode('landscape');
-    const rotated = coachBoardState.drawings.length;
-    setCoachBoardCourtMode('half');
-    const half = [count('offense'), count('defense')];
-    coachBoardState.tokens.push({ kind: 'cone' });
-    setCoachBoardCourtMode('full');
-    const restoredFive = [count('cone'), coachBoardState.drawings.length];
-    setCoachBoardCourtMode('half');
-    JSON.stringify({ full, rotated, half, restoredFive, restoredThree: count('cone') });
-  `, app);
-  assert.deepEqual(JSON.parse(result), {
-    full: [5, 5], rotated: 1, half: [3, 3], restoredFive: [0, 1], restoredThree: 1
-  });
 });

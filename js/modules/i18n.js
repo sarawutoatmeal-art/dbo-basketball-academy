@@ -135,8 +135,6 @@ const DBO_I18N_DICT = {
     cat_history: 'ประวัติเข้าเรียน',
     cat_growth: 'พัฒนาการ & สมรรถภาพ',
     cat_classmates: 'เพื่อนร่วมคลาส',
-    parent_select_child: 'เลือกนักเรียน',
-    renew_qr_amount_note: 'ตรวจยอดในแอปธนาคารให้ตรงกับยอดแพ็กเกจก่อนโอน',
     cat_schedule: 'ตารางซ้อม',
 
     // History Table
@@ -202,9 +200,7 @@ const DBO_I18N_DICT = {
 
     // Coach Board
     board_mode_full: 'เต็มสนาม (Full Court)',
-    board_mode_half: '3×3 ครึ่งสนาม',
-    board_plan_panel: 'แผนและทีม',
-    board_grid: 'เส้นกริด', board_ball: 'ลูกบอล', board_replay: 'เล่นเส้นตามลำดับ', board_replay_stop: 'หยุดเล่น', board_replay_empty: 'วาดเส้นบนสนามก่อนเล่นแผน',
+    board_mode_half: 'ครึ่งสนาม 3x3 (แนวนอนเต็มจอ)',
     board_tool_move: 'ขยับหมาก',
     board_tool_arrow: 'ลูกศรวิ่ง/ส่ง',
     board_tool_line_pass: 'ส่งบอล (เส้นประ)',
@@ -404,8 +400,6 @@ const DBO_I18N_DICT = {
     cat_history: 'Attendance History',
     cat_growth: 'Growth & Fitness',
     cat_classmates: 'Classmates',
-    parent_select_child: 'Select a child',
-    renew_qr_amount_note: 'Check that the amount in your banking app matches the package before paying.',
     cat_schedule: 'Schedule',
 
     // History Table
@@ -471,9 +465,7 @@ const DBO_I18N_DICT = {
 
     // Coach Board
     board_mode_full: 'Full Court',
-    board_mode_half: '3×3 half court',
-    board_plan_panel: 'Plays and team',
-    board_grid: 'Grid', board_ball: 'Ball', board_replay: 'Play sequence', board_replay_stop: 'Stop replay', board_replay_empty: 'Draw a line on the court before replaying.',
+    board_mode_half: 'Half Court 3x3 (Full Width)',
     board_tool_move: 'Move Tokens',
     board_tool_arrow: 'Movement / Pass',
     board_tool_line_pass: 'Pass Ball (Dashed)',
@@ -1142,8 +1134,6 @@ function closeSlipSubmissionReceiptModal() {
 // Generates a dynamic QR image URL with exact amount badge for renewal checkout
 function updateDynamicPromptPayQrDisplay(amountNum, packageName) {
   const amt = Number(amountNum || 0);
-  const image = document.getElementById('renewPaymentQr');
-  if (image && [1500, 2790, 3990].includes(amt)) image.src = 'assets/images/renew-qr-' + amt + '.png';
   const amountBanner = document.getElementById('qrExactAmountBadge');
   if (amountBanner) {
     amountBanner.textContent = `ยอดโอนตามแพ็กเกจ: ${amt.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`;

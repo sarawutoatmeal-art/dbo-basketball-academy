@@ -1901,66 +1901,56 @@ body.dbo-board-fs-active > nav.mobile-bottom-nav {
   z-index: 10 !important;
 }
 
-.dbo-board-fullscreen .dbo-court-stage {
-  flex: none;
-  height: auto !important;
+.dbo-board-fullscreen .dbo-court-stage[data-court-mode="full"] {
+  height: 100dvh !important;
   max-height: 100dvh !important;
+  max-width: min(100vw, calc(100dvh * 600 / 940)) !important;
+  aspect-ratio: 600 / 940 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.dbo-board-fullscreen .dbo-court-stage[data-court-mode="full"] {
-  width: min(100vw, calc(100dvh * 600 / 940)) !important;
-  max-width: min(100vw, calc(100dvh * 600 / 940)) !important;
-  aspect-ratio: 600 / 940 !important;
-}
+
 .dbo-board-fullscreen .dbo-court-stage[data-court-mode="landscape"] {
-  width: min(100vw, calc(100dvh * 940 / 600)) !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
   max-width: min(100vw, calc(100dvh * 940 / 600)) !important;
   aspect-ratio: 940 / 600 !important;
-}
-.dbo-board-fullscreen .dbo-court-stage[data-court-mode="half"] {
-  width: min(100vw, calc(100dvh * 940 / 560)) !important;
-  max-width: min(100vw, calc(100dvh * 940 / 560)) !important;
-  aspect-ratio: 940 / 560 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
-/* Keep the canvas and court artwork at the same proportions. */
-.dbo-board-shell:not(.dbo-board-fullscreen) {
-  display: grid;
-  gap: 12px;
+.dbo-board-fullscreen .dbo-court-stage[data-court-mode="half"] {
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+  aspect-ratio: 940 / 560 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-dock.dbo-dock-collapsed { display: none; }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container { min-width: 0; }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-stage { height: auto; }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-stage[data-court-mode="half"] {
+
+/* Court viewport container in normal tab view - edge-to-edge immersive */
+#tab-coach-board .dbo-court-viewport-container {
+  min-height: calc(100dvh - 165px);
+  max-height: calc(100dvh - 140px);
+}
+
+.dbo-court-stage[data-court-mode="full"] {
+  height: 100%;
+  aspect-ratio: 600 / 940;
+}
+
+.dbo-court-stage[data-court-mode="landscape"] {
+  height: 100%;
+  aspect-ratio: 940 / 600;
+}
+
+.dbo-court-stage[data-court-mode="half"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100%;
   aspect-ratio: 940 / 560;
-  max-width: min(100%, calc((100dvh - 185px) * 940 / 560));
-}
-.dbo-board-modebar > button,
-.dbo-board-dock [id^="btnBoardTool-"],
-.dbo-board-dock [id^="btnBoardDrawer-"],
-.dbo-board-dock button[onclick*="CoachBoardDrawing"],
-.dbo-board-dock button[onclick*="CoachBoardCone"],
-.dbo-board-dock button[onclick="resetCoachBoardAll()"],
-#btnToggleBoardDefense { min-height: 44px; }
-@media (max-width: 639px) {
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-topbar { grid-row: 1; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container { grid-row: 2; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-dock { grid-row: 3; }
-  .dbo-board-modebar { width: 100%; }
-  .dbo-board-modebar > button { flex: 1 0 auto; padding-inline: 8px; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-stage { max-height: none; max-width: 100%; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) #quickDefenseColorBar,
-  .dbo-board-shell:not(.dbo-board-fullscreen) [data-i18n="board_change_def_color"] { display: none; }
-}
-@media (min-width: 1024px) {
-  .dbo-board-shell:not(.dbo-board-fullscreen):has(.dbo-board-dock:not(.dbo-dock-collapsed)) {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 32%);
-    align-items: start;
-  }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-topbar { grid-column: 1 / -1; }
-  .dbo-board-shell:not(.dbo-board-fullscreen):has(.dbo-board-dock:not(.dbo-dock-collapsed)) .dbo-court-viewport-container { grid-column: 1; grid-row: 2; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-dock { grid-column: 2; grid-row: 2; }
 }
 
 /* Floating quick tactical actions overlay */
@@ -2018,13 +2008,13 @@ body.dbo-board-fs-active > nav.mobile-bottom-nav {
 }
 
 .dbo-token-offense .dbo-token-disc {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #1E40AF 100%);
   color: #FFFFFF;
   border: 3.5px solid #FFFFFF;
 }
 
 .dbo-token-defense .dbo-token-disc {
-  background: #b91c1c;
+  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 50%, #991B1B 100%);
   color: #FFFFFF;
   border: 3.5px solid #FFFFFF;
 }
@@ -2033,7 +2023,7 @@ body.dbo-board-fs-active > nav.mobile-bottom-nav {
   width: 48px;
   height: 48px;
   border-radius: 9999px;
-  background: #c95016;
+  background: radial-gradient(circle at 32% 32%, #F97316, #C2410C);
   border: 3px solid #FFFFFF;
   display: flex;
   align-items: center;
@@ -2153,158 +2143,3 @@ body.dbo-board-fs-active > nav.mobile-bottom-nav {
     max-width: 75px;
   }
 }
-
-/* Put today's schedule before account and quota details. */
-#parentActionCard { border-top: 4px solid #DEB95B; }
-#parentActionCard .parent-today-heading { flex-wrap: wrap; }
-#parentClassStatusHeading { white-space: normal; line-height: 1.4; }
-#parentTodayDateLabel { font-size: 14px; line-height: 1.7; }
-#parent-dashboard:not(.hidden) { display: grid; gap: 12px; }
-#parentClassActionsContainer:not(.hidden) {
-  padding: 12px;
-  border: 1px solid var(--nike-hairline-soft, #e5dcef);
-  border-radius: 14px;
-  background: #fff;
-}
-#parentTodayStudent:not(.hidden) { margin-bottom: 8px; }
-#parentClassActionsContainer .btn-touch, #siblingQuickPills button { min-height: 44px; }
-#siblingQuickPills > article { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 12px; }
-@media (min-width: 640px) {
-  #parent-dashboard:not(.hidden) { gap: 16px; }
-  #parentClassActionsContainer:not(.hidden) { padding: 16px; }
-}
-
-#parentTodayStatusBadge[hidden] { display: none; }
-
-#parent-dashboard.parent-has-siblings .player-quota { display: none; }
-
-/* DBO court surfaces share the same line geometry and token coordinates. */
-.dbo-court-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-  padding-top: 8px;
-  border-top: 1px solid #ffffff38;
-}
-.dbo-court-controls button {
-  min-height: 44px;
-  padding: 4px 10px;
-  border: 1px solid #ffffff52;
-  border-radius: 8px;
-  background: #352055;
-  color: white;
-  font-size: 12px;
-}
-.dbo-court-controls button { display: inline-flex; align-items: center; gap: 6px; }
-.dbo-court-controls button[aria-pressed="true"] { background: #deba64; color: #201239; }
-.dbo-court-controls button svg { width: 16px; height: 16px; }
-.dbo-court-grid::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M0 100V0H100%27 fill=%27none%27 stroke=%27%23fff5d4%27 stroke-opacity=%27.32%27 stroke-width=%271%27 vector-effect=%27non-scaling-stroke%27/%3E%3C/svg%3E");
-  background-size: 10% 10%;
-}
-
-/* Courtside controls remain outside the drawable area. */
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-}
-.dbo-court-rail { display: grid; gap: 4px; }
-.dbo-court-rail button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #79668b;
-  border-radius: 8px;
-  background: #291940;
-  color: #fff5e3;
-}
-.dbo-court-rail button[aria-pressed="true"] { color: #241044; background: #e5ba63; border-color: #e5ba63; }
-.dbo-court-rail button svg { width: 18px; height: 18px; }
-.dbo-board-fullscreen .dbo-court-rail,
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-floating-ctrls { display: none; }
-@media (max-width: 359px) {
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container { grid-template-columns: minmax(0, 1fr); }
-  .dbo-court-rail { display: flex; flex-wrap: wrap; justify-content: center; }
-}
-
-.dbo-court-stage svg .dbo-court-floor { fill: #39245c; }
-.dbo-court-stage svg [stroke="#1D0838"] { stroke: #f5d58d; }
-.dbo-court-stage svg [stroke="#DEB95B"]:not(text) { stroke: #e6b758; }
-.dbo-court-stage svg :is([stroke-width="6"], [stroke-width="5.5"], [stroke-width="4.5"]) { stroke-width: 3; }
-.dbo-court-stage svg [fill="#2E1458"] { fill: #211232; }
-.dbo-court-stage svg image { opacity: 0.66; }
-
-/* Coach workspace */
-.dbo-board-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 8px 12px;
-  color: #fff9ec;
-  background: #211235;
-  border: 1px solid #68537a;
-  border-radius: 12px;
-}
-.dbo-board-identity { display: flex; align-items: center; gap: 10px; }
-.dbo-board-identity img { object-fit: contain; }
-.dbo-board-identity h1 { font-size: 18px; font-weight: 750; }
-.dbo-board-modebar > button { border-radius: 8px; white-space: nowrap; }
-.dbo-board-dock {
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid #e2d8ed;
-  border-radius: 12px;
-  background: #fff;
-}
-.dbo-board-dock-title { font-size: 16px; font-weight: 750; margin-bottom: 8px; }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-dock-fullscreen-tools { display: none; }
-.dbo-board-panel-tools { display: grid; gap: 10px; }
-.dbo-board-panel-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.dbo-board-panel-tabs > button { justify-content: flex-start; border-radius: 8px; }
-.dbo-board-dock [id^="coachBoardDrawer-"]:not(.hidden) { margin-top: 12px; }
-.dbo-board-dock input, .dbo-board-dock select { min-width: 0; }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-topbar { grid-row: 1; }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container { grid-row: 2; }
-.dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-dock { grid-row: 3; }
-.dbo-court-controls { grid-column: 1 / -1; padding: 8px 0 0; border-top-color: #ffffff26; }
-.dbo-court-controls button { border-color: #ffffff40; }
-.dbo-board-fullscreen .dbo-court-controls { display: none; }
-@media (max-width: 479px) {
-  .dbo-board-topbar { padding-inline: 8px; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container { grid-template-columns: minmax(0, 1fr); }
-  .dbo-court-rail { display: flex; flex-wrap: wrap; justify-content: center; }
-  .dbo-court-rail-equipment { padding-top: 2px; }
-  .dbo-court-controls { justify-content: center; }
-}
-@media (min-width: 1024px) {
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-dock { grid-row: 2; }
-}
-
-.dbo-court-stage { container-type: inline-size; }
-.dbo-court-stage .dbo-token-disc {
-  width: clamp(22px, 7.6cqw, 38px);
-  height: clamp(22px, 7.6cqw, 38px);
-  border-width: 2px;
-  font-size: clamp(12px, 3.5cqw, 18px);
-  box-shadow: 0 2px 4px #16092599;
-  text-shadow: none;
-}
-.dbo-court-stage .dbo-token-ball-circle {
-  width: clamp(16px, 5.2cqw, 25px);
-  height: clamp(16px, 5.2cqw, 25px);
-  border-width: 1px;
-  font-size: clamp(12px, 3.5cqw, 18px);
-  box-shadow: 0 2px 3px #16092588;
-}
-.dbo-court-stage .dbo-token-nameplate { max-width: clamp(42px, 16cqw, 86px); }

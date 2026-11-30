@@ -217,8 +217,8 @@ function renderCoachRosterTable() {
       : `<span class="text-[11px] text-slate-400">ไม่มีวันตัดรอบ (นับตามครั้ง)</span>`;
 
     const uInfo = (typeof calculateAthleteAgeAndUCategory === 'function') ? calculateAthleteAgeAndUCategory(s) : { uCategory: 'ไม่ระบุ', ageText: '-' };
-    const uBadgeHtml = uInfo.age != null && uInfo.uCategory
-      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241044] text-[#DEB95B] border border-[#DEB95B]/60">${uInfo.uCategory}</span>`
+    const uBadgeHtml = uInfo.uCategory && uInfo.uCategory !== 'ไม่ระบุ'
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241044] text-[#DEB95B] border border-[#DEB95B]/60">${uInfo.uCategory} (${uInfo.ageText})</span>`
       : `<button type="button" onclick="openAthleteProfileModal(${s.id})" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 cursor-pointer">+ ใส่วันเกิด/รุ่น U</button>`;
     const pdpaBadgeHtml = s.pdpaConsentAccepted
       ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200" title="ผู้ปกครองยินยอม PDPA แล้ว">✓ PDPA</span>`
@@ -886,17 +886,7 @@ function approveSlip(slipId) {
   if (itemIndex === -1) return;
   const item = pendingSlips[itemIndex];
 
-  const phone = String(item.phone || '').replace(/\D/g, '');
-  const name = String(item.studentName || '').trim().toLowerCase();
-  const matches = students.filter(student => item.studentId != null
-    ? String(student.id) === String(item.studentId)
-    : phone && String(student.phone || '').replace(/\D/g, '') === phone
-      && String(student.name || '').trim().toLowerCase() === name);
-  if (matches.length > 1 || (!matches.length && (item.studentId != null || item.isRenewal || String(item.date).includes('ต่อคอร์ส')))) {
-    showToast('กรุณาตรวจสอบชื่อนักเรียนบนสลิปก่อนอนุมัติ');
-    return;
-  }
-  const existing = matches[0];
+  let existing = students.find(s => s.phone.replace(/[-\s]/g, '') === item.phone.replace(/[-\s]/g, '') || s.name.toLowerCase() === item.studentName.toLowerCase());
   const quotaAdd = item.courseType === 'saturday' ? 4 : (item.courseType === 'monthly' ? 8 : 10);
 
   if (existing) {
@@ -952,16 +942,8 @@ function rejectSlip(slipId) {
 }
 
 function selectRenewPackage(name, price) {
-  const packageName = document.getElementById('selectedPackageName');
-  const packagePrice = document.getElementById('selectedPackagePrice');
-  if (packageName.value !== name || Number(packagePrice.value) !== Number(price)) {
-    const input = document.getElementById('slipFileInput');
-    input.value = '';
-    document.getElementById('slipFileLabel').textContent = 'เลือกไฟล์สลิปสำหรับแพ็กเกจนี้';
-    renewSlipAttachment = null;
-  }
-  packageName.value = name;
-  packagePrice.value = price;
+  document.getElementById('selectedPackageName').value = name;
+  document.getElementById('selectedPackagePrice').value = price;
   if (typeof updateDynamicPromptPayQrDisplay === 'function') {
     updateDynamicPromptPayQrDisplay(price, name);
   }
@@ -972,20 +954,31 @@ function selectRenewPackage(name, price) {
   }
 }
 
-let renewSlipAttachment = null;
+function updateDynamicPromptPayQrDisplay(price, pkgName) {
+  const amountBadge = document.getElementById('qrExactAmountBadge');
+  const pkgBadge = document.getElementById('qrSelectedPackageNameLabel');
+  if (amountBadge) {
+    amountBadge.innerText = `ยอดชำระ ${Number(price || 0).toLocaleString()} บาท`;
+  }
+  if (pkgBadge && pkgName) {
+    pkgBadge.innerText = pkgName;
+  }
+}
+
+function copyAccountNum() {
+  navigator.clipboard.writeText('1502795631');
+  showToast('คัดลอกเลขบัญชี 150-2-79563-1 แล้ว');
+}
+
+let renewSlipDataUrl = 'assets/images/kbank-qr.jpg';
 function previewSlip(input) {
-  renewSlipAttachment = null;
   if (input.files && input.files[0]) {
     const file = input.files[0];
     document.getElementById('slipFileLabel').innerText = `✓ แนบไฟล์แล้ว: ${file.name}`;
-    const studentId = loggedInStudent?.id;
-    const price = Number(document.getElementById('selectedPackagePrice').value);
     const reader = new FileReader();
     reader.onload = function(evt) {
       if (evt && evt.target && evt.target.result) {
-        if (input.files[0] === file && loggedInStudent?.id === studentId) {
-          renewSlipAttachment = { studentId, price, dataUrl: evt.target.result };
-        }
+        renewSlipDataUrl = evt.target.result;
       }
     };
     reader.readAsDataURL(file);
@@ -996,35 +989,24 @@ function handleSlipSubmit(e) {
   e.preventDefault();
   const pkg = document.getElementById('selectedPackageName').value;
   const price = parseInt(document.getElementById('selectedPackagePrice').value, 10) || 0;
-  const student = loggedInStudent;
-  if (!student || renewSlipAttachment?.studentId !== student.id || renewSlipAttachment.price !== price) {
-    showToast('กรุณาแนบสลิปสำหรับนักเรียนที่เลือก');
-    return;
-  }
-  const slipImage = renewSlipAttachment.dataUrl;
-  const sName = student.name;
+  const sName = document.getElementById('slipStudentName').value.trim();
   const refId = 'DBO-' + Date.now().toString().slice(-6);
   const submittedAt = new Date().toLocaleString('th-TH');
 
   const newSlip = {
     id: 'slip-' + Date.now(),
     refCode: refId,
-    studentId: student.id,
-    isRenewal: true,
     studentName: sName,
     parentName: `ผู้ปกครองน้อง ${sName}`,
     phone: loggedInStudent ? loggedInStudent.phone : '-',
     courseType: pkg.includes('รายเดือน') ? 'monthly' : (pkg.includes('เสาร์') ? 'saturday' : 'regular'),
     amount: price,
-    slipImage,
+    slipImage: renewSlipDataUrl || 'assets/images/kbank-qr.jpg',
     date: new Date().toLocaleDateString('th-TH') + ' (ต่อคอร์ส)',
     school: loggedInStudent ? loggedInStudent.school : 'ทั่วไป',
     status: 'รอตรวจสอบ'
   };
 
-  renewSlipAttachment = null;
-  document.getElementById('slipFileInput').value = '';
-  document.getElementById('slipFileLabel').textContent = 'คลิกเพื่อเลือกไฟล์สลิป (JPG, PNG)';
   pendingSlips.unshift(newSlip);
   saveState(true, `ส่งสลิปต่อคอร์สน้อง ${sName} (${price.toLocaleString()} บาท)`);
   renderPendingSlips();
@@ -1040,7 +1022,7 @@ function handleSlipSubmit(e) {
       studentName: sName,
       packageName: pkg,
       amount: price,
-      slipImage,
+      slipImage: renewSlipDataUrl,
       submittedAt: submittedAt
     });
   }
