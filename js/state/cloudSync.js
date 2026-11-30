@@ -412,12 +412,14 @@ function applyIncomingState(incomingData, actionDesc = '') {
     localStorage.setItem('dbo_assistant_coaches_v14', JSON.stringify(assistantCoaches));
   }
 
-  // 7. Merge Weekly Schedule
+  // 7. Merge Weekly Schedule (with question mark protection)
   if (incomingData.weeklySchedule && typeof incomingData.weeklySchedule === 'object') {
-    if (JSON.stringify(incomingData.weeklySchedule) !== JSON.stringify(weeklySchedule)) {
+    const isCorrupted = JSON.stringify(incomingData.weeklySchedule).includes('???');
+    if (!isCorrupted && JSON.stringify(incomingData.weeklySchedule) !== JSON.stringify(weeklySchedule)) {
       weeklySchedule = incomingData.weeklySchedule;
       localStorage.setItem('dbo_weekly_schedule_v16', JSON.stringify(weeklySchedule));
       if (typeof renderWeeklyScheduleView === 'function') renderWeeklyScheduleView();
+      if (typeof updateSessionDateDisplay === 'function') updateSessionDateDisplay();
       hasChanges = true;
     }
   }

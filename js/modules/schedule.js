@@ -36,16 +36,25 @@ function renderMasterCalendar() {
 function getDefaultDayCurriculum(dayOfWeek) {
   const ws = (typeof weeklySchedule !== 'undefined' && weeklySchedule) ? weeklySchedule : {};
   const def = (typeof defaultWeeklySchedule !== 'undefined' && defaultWeeklySchedule) ? defaultWeeklySchedule : {
-    mon: { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'Fundamental Dribbling & Ball Handling (ทักษะการเลี้ยงบอล การทรงตัว และ Footwork)' },
-    tue: { coaches: 'โค้ชโอ๊ค & โค้ชโอ๊ต', topic: 'Passing Vision, Defense & Basketball IQ (การส่งบอล การอ่านเกมรับ และ 2v1 / 3v2)' },
-    thu: { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'Shooting Mechanics & Team Game Simulation (จัดระเบียบฟอร์มยิงและทีมเวิร์ค 3v3 / 5v5)' },
-    sat: { coaches: 'โค้ชโอ๊ต (Head Coach)', topic: 'Basic Coach Oat — พื้นฐานความคล่องตัว การประสานงานร่างกาย และทักษะเฉพาะตัว' }
+    mon: { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'Fundamental Dribbling & Sports Science Movement — การทรงตัว (Balance & Core), สปีดการเลี้ยงบอลสองมือ, Footwork การเปลี่ยนทิศทาง และเสริมสร้างกล้ามเนื้อมัดเล็ก' },
+    tue: { coaches: 'โค้ชโอ๊ค & โค้ชโอ๊ต', topic: 'Passing Vision, Basketball IQ & Defensive Footwork — วิสัยทัศน์การส่งบอล, การอ่านพื้นที่ในสนาม (Spacing), ฟุตเวิร์กเกมรับ (Defensive slides) และการตัดสินใจ 2 on 1' },
+    thu: { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'Shooting Mechanics & Game Simulation — ฟอร์มการยิงบาส (Arc & Release Point), การเข้าทำแต้ม Finishing under pressure และจำลองสถานการณ์แข่งจริง Scrimmage' },
+    sat: { coaches: 'โค้ชโอ๊ต (Head Coach)', topic: 'Sports Science Motor Skills & Agility — วิทยาศาสตร์การกีฬาสำหรับเด็ก ฝึกระบบประสาทสัมพันธ์ (Coordination), ความคล่องตัวด้วย Speed Ladders & Cones และสร้างความมั่นใจ' }
   };
-  if (dayOfWeek === 1) return ws.mon || def.mon;
-  if (dayOfWeek === 2) return ws.tue || def.tue;
-  if (dayOfWeek === 4) return ws.thu || def.thu;
-  if (dayOfWeek === 6) return ws.sat || def.sat;
-  return { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'ฝึกซ้อมทักษะบาสเกตบอลและทีมเวิร์ค DBO' };
+  let cur;
+  if (dayOfWeek === 1) cur = ws.mon || def.mon;
+  else if (dayOfWeek === 2) cur = ws.tue || def.tue;
+  else if (dayOfWeek === 4) cur = ws.thu || def.thu;
+  else if (dayOfWeek === 6) cur = ws.sat || def.sat;
+  else cur = { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'ฝึกซ้อมทักษะบาสเกตบอลและทีมเวิร์ค DBO' };
+
+  if (cur && cur.topic && cur.topic.includes('???')) {
+    if (dayOfWeek === 1) cur = def.mon;
+    else if (dayOfWeek === 2) cur = def.tue;
+    else if (dayOfWeek === 4) cur = def.thu;
+    else if (dayOfWeek === 6) cur = def.sat;
+  }
+  return cur;
 }
 
 function getDayCurriculumDetails(dateKey, dayOfWeek) {
@@ -267,10 +276,21 @@ function renderWeeklyScheduleView() {
 function openEditScheduleModal() {
   const modal = document.getElementById('editScheduleModal');
   if (!modal) return;
-  const mon = (weeklySchedule && weeklySchedule.mon) || defaultWeeklySchedule.mon;
-  const tue = (weeklySchedule && weeklySchedule.tue) || defaultWeeklySchedule.tue;
-  const thu = (weeklySchedule && weeklySchedule.thu) || defaultWeeklySchedule.thu;
-  const sat = (weeklySchedule && weeklySchedule.sat) || defaultWeeklySchedule.sat;
+  const def = (typeof defaultWeeklySchedule !== 'undefined' && defaultWeeklySchedule) ? defaultWeeklySchedule : {
+    mon: { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'Fundamental Dribbling & Sports Science Movement — การทรงตัว (Balance & Core), สปีดการเลี้ยงบอลสองมือ, Footwork การเปลี่ยนทิศทาง และเสริมสร้างกล้ามเนื้อมัดเล็ก' },
+    tue: { coaches: 'โค้ชโอ๊ค & โค้ชโอ๊ต', topic: 'Passing Vision, Basketball IQ & Defensive Footwork — วิสัยทัศน์การส่งบอล, การอ่านพื้นที่ในสนาม (Spacing), ฟุตเวิร์กเกมรับ (Defensive slides) และการตัดสินใจ 2 on 1' },
+    thu: { coaches: 'โค้ชโอ๊ต & โค้ชโอ๊ค', topic: 'Shooting Mechanics & Game Simulation — ฟอร์มการยิงบาส (Arc & Release Point), การเข้าทำแต้ม Finishing under pressure และจำลองสถานการณ์แข่งจริง Scrimmage' },
+    sat: { coaches: 'โค้ชโอ๊ต (Head Coach)', topic: 'Sports Science Motor Skills & Agility — วิทยาศาสตร์การกีฬาสำหรับเด็ก ฝึกระบบประสาทสัมพันธ์ (Coordination), ความคล่องตัวด้วย Speed Ladders & Cones และสร้างความมั่นใจ' }
+  };
+  let mon = (weeklySchedule && weeklySchedule.mon) || def.mon;
+  let tue = (weeklySchedule && weeklySchedule.tue) || def.tue;
+  let thu = (weeklySchedule && weeklySchedule.thu) || def.thu;
+  let sat = (weeklySchedule && weeklySchedule.sat) || def.sat;
+
+  if (mon.topic && mon.topic.includes('???')) mon = def.mon;
+  if (tue.topic && tue.topic.includes('???')) tue = def.tue;
+  if (thu.topic && thu.topic.includes('???')) thu = def.thu;
+  if (sat.topic && sat.topic.includes('???')) sat = def.sat;
 
   const wTheme = document.getElementById('schWeekTheme');
   const cM = document.getElementById('schCoachMon');
@@ -282,7 +302,7 @@ function openEditScheduleModal() {
   const cS = document.getElementById('schCoachSat');
   const tS = document.getElementById('schTopicSat');
 
-  if (wTheme) wTheme.value = (weeklySchedule && weeklySchedule.weekTheme) || '';
+  if (wTheme) wTheme.value = (weeklySchedule && weeklySchedule.weekTheme) || 'Fundamental Skills, Dribbling Mechanics & Basketball IQ';
   if (cM) cM.value = mon.coaches;
   if (tM) tM.value = mon.topic;
   if (cT) cT.value = tue.coaches;

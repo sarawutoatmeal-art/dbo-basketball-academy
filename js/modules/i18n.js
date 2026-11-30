@@ -316,7 +316,9 @@ const DBO_I18N_DICT = {
     daily_btn_toggle_all: 'แสดงรายชื่อทั้งหมด',
     daily_class_location_hint: 'คลาสมาตรฐาน ยิมเตชะวิทย์',
     daily_leave_notified_hint: 'แจ้งล่วงหน้าเรียบร้อย',
-    people_unit: 'คน'
+    people_unit: 'คน',
+    btn_edit_today_curriculum: 'แก้ไขหัวข้อซ้อม',
+    btn_edit_schedule_full: 'แก้ไขหัวข้อซ้อม'
   },
   en: {
     // Nav
@@ -579,7 +581,9 @@ const DBO_I18N_DICT = {
     daily_btn_toggle_all: 'Show All Students',
     daily_class_location_hint: 'Standard Class · Techawit Gym',
     daily_leave_notified_hint: 'Notified in Advance',
-    people_unit: 'students'
+    people_unit: 'students',
+    btn_edit_today_curriculum: 'Edit Training Topic',
+    btn_edit_schedule_full: 'Edit Topic & Coaches'
   }
 };
 

@@ -922,7 +922,13 @@
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h1 class="workspace-heading" data-i18n="daily_board_title">คลาสวันนี้ (Today's Training Session)</h1>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#DEB95B] text-[#241044]" data-i18n="gym_badge">📍 โรงยิม รร.เตชะวิทย์</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#DEB95B] text-[#241044]" data-i18n="gym_badge">📍 โรงยิม รร.เตชะวิทย์</span>
+              <button type="button" id="btnEditTodaySchedule" onclick="openEditScheduleModal()" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white text-[#241044] border border-[#DEB95B] hover:bg-[#FBF4DD] flex items-center gap-1 cursor-pointer transition shadow-2xs">
+                <i data-lucide="edit-3" class="w-3 h-3 text-[#241044]"></i>
+                <span data-i18n="btn_edit_today_curriculum">แก้ไขหัวข้อซ้อม</span>
+              </button>
+            </div>
           </div>
           <p class="text-xs sm:text-sm font-semibold text-white" id="dailyBoardDateLabel">
             วันจันทร์ที่ 9 พฤศจิกายน 2569 • คลาสปกติ 17:30 - 19:30 น.
@@ -945,6 +951,10 @@
         </dl>
 
         <div id="dailyBoardActionBox" class="scoreboard-actions">
+          <button id="btnCoachEditCurriculumDaily" onclick="openEditScheduleModal()" class="hidden btn-touch px-4 py-2 rounded-full text-xs font-semibold bg-[#DEB95B] text-[#241044] hover:bg-amber-300 flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-none">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5 text-[#241044]"></i>
+            <span data-i18n="btn_edit_schedule_full">แก้ไขหัวข้อซ้อม</span>
+          </button>
           <button onclick="openAttendanceHistoryModal()" class="btn-touch px-4 py-2 rounded-full text-xs font-semibold bg-white text-nike-ink hover:bg-neutral-100 transition active:scale-95 shadow-none cursor-pointer">
             <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-nike-ink"></i>
             <span data-i18n="daily_btn_stats">ยอดรายวัน</span>

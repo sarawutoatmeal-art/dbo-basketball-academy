@@ -3,9 +3,34 @@
 // ========================================================
 
 // 1. Core State Variables
-let weeklySchedule = JSON.parse(localStorage.getItem('dbo_weekly_schedule_v16')) || defaultWeeklySchedule;
+let weeklySchedule;
+try {
+  const wsRaw = localStorage.getItem('dbo_weekly_schedule_v16');
+  const parsed = wsRaw ? JSON.parse(wsRaw) : null;
+  if (!parsed || JSON.stringify(parsed).includes('???')) {
+    weeklySchedule = JSON.parse(JSON.stringify(defaultWeeklySchedule));
+    localStorage.setItem('dbo_weekly_schedule_v16', JSON.stringify(weeklySchedule));
+  } else {
+    weeklySchedule = parsed;
+  }
+} catch (e) {
+  weeklySchedule = JSON.parse(JSON.stringify(defaultWeeklySchedule));
+}
+
 let assistantCoaches = JSON.parse(localStorage.getItem('dbo_assistant_coaches_v14')) || defaultAssistantCoaches;
 let calendarDayOverrides = JSON.parse(localStorage.getItem('dbo_calendar_overrides_v1')) || {};
+if (calendarDayOverrides && typeof calendarDayOverrides === 'object') {
+  let dirtyOverrides = false;
+  Object.keys(calendarDayOverrides).forEach(k => {
+    const o = calendarDayOverrides[k];
+    if (o && o.topic && o.topic.includes('???')) {
+      o.topic = '';
+      dirtyOverrides = true;
+    }
+  });
+  if (dirtyOverrides) localStorage.setItem('dbo_calendar_overrides_v1', JSON.stringify(calendarDayOverrides));
+}
+
 let coachRosterViewMode = (window.innerWidth < 768) ? 'cards' : (localStorage.getItem('dbo_roster_view_mode_v2') || 'cards');
 
 // Cross-Device Cloud Sync Metadata & Submit Tracking

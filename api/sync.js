@@ -143,12 +143,19 @@ function mergeStates(existing, incoming) {
     pushSubscriptions: []
   };
 
-  result.weeklySchedule = (incoming.weeklySchedule && (incoming.updatedAt || 0) >= (existing.updatedAt || 0))
-    ? incoming.weeklySchedule
-    : (existing.weeklySchedule || incoming.weeklySchedule || null);
+  const isIncomingWsCorrupted = incoming.weeklySchedule && JSON.stringify(incoming.weeklySchedule).includes('???');
+  const isExistingWsCorrupted = existing.weeklySchedule && JSON.stringify(existing.weeklySchedule).includes('???');
+  if (isIncomingWsCorrupted && !isExistingWsCorrupted) {
+    result.weeklySchedule = existing.weeklySchedule;
+  } else if (!isIncomingWsCorrupted && incoming.weeklySchedule) {
+    result.weeklySchedule = incoming.weeklySchedule;
+  } else {
+    result.weeklySchedule = existing.weeklySchedule || incoming.weeklySchedule || null;
+  }
 
   const calOverrides = { ...(existing.calendarDayOverrides || {}) };
   for (const [k, v] of Object.entries(incoming.calendarDayOverrides || {})) {
+    if (v && v.topic && v.topic.includes('???')) continue; // Reject corrupted override topic
     if (!calOverrides[k] || (v && (v.updatedAt || 0) >= (calOverrides[k].updatedAt || 0))) {
       calOverrides[k] = v;
     }

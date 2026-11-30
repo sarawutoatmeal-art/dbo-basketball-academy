@@ -242,6 +242,8 @@ function updateCoachStateUI() {
   const btnCSV = document.getElementById('btnExportCSV');
   const btnAddSt = document.getElementById('btnAddNewStudent');
   const btnEditSch = document.getElementById('btnEditWeeklySchedule');
+  const btnEditTodaySch = document.getElementById('btnEditTodaySchedule');
+  const btnCoachEditDaily = document.getElementById('btnCoachEditCurriculumDaily');
 
   if (isCoachAuth && currentStaff) {
     if (coachTab) coachTab.classList.remove('hidden');
@@ -249,6 +251,8 @@ function updateCoachStateUI() {
     if (boardTab) boardTab.classList.remove('hidden');
     if (boardMTab) boardMTab.classList.remove('hidden');
     if (btnEditSch) btnEditSch.classList.remove('hidden');
+    if (btnEditTodaySch) btnEditTodaySch.classList.remove('hidden');
+    if (btnCoachEditDaily) btnCoachEditDaily.classList.remove('hidden');
     if (staffCard) {
       staffCard.classList.remove('hidden');
       const nameEl = document.getElementById('staffCardName');
@@ -298,6 +302,9 @@ function updateCoachStateUI() {
     if (coachMTab) coachMTab.classList.add('hidden');
     if (boardTab) boardTab.classList.remove('hidden');
     if (boardMTab) boardMTab.classList.remove('hidden');
+    if (btnEditSch) btnEditSch.classList.add('hidden');
+    if (btnEditTodaySch) btnEditTodaySch.classList.add('hidden');
+    if (btnCoachEditDaily) btnCoachEditDaily.classList.add('hidden');
     if (staffCard) staffCard.classList.add('hidden');
     if (typeof renderParentView === 'function') renderParentView();
   }

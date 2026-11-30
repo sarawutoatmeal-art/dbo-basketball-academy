@@ -161,30 +161,61 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Dynamic live date & class schedule banner based on real calendar
   try {
+    const isEn = typeof currentAppLang !== 'undefined' ? currentAppLang === 'en' : (localStorage.getItem('dbo_app_lang_v1') === 'en');
     const now = new Date(getTodayDateKey() + 'T12:00:00Z');
     const thaiDays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
     const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     const thaiMonthsFull = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const enDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const enMonthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
     const dayNum = now.getUTCDate();
     const dayW = now.getUTCDay();
     const thaiYear = now.getUTCFullYear() + 543;
+    const enYear = now.getUTCFullYear();
 
     const todayKeyStr = getTodayDateKey();
     const curInfo = (typeof getDayCurriculumDetails === 'function') ? getDayCurriculumDetails(todayKeyStr, dayW) : null;
+    let rawTopic = (curInfo && curInfo.topic) ? curInfo.topic : '';
+    if (rawTopic.includes('???')) {
+      const def = (typeof defaultWeeklySchedule !== 'undefined' && defaultWeeklySchedule) ? defaultWeeklySchedule : null;
+      if (dayW === 1 && def && def.mon) rawTopic = def.mon.topic;
+      else if (dayW === 2 && def && def.tue) rawTopic = def.tue.topic;
+      else if (dayW === 4 && def && def.thu) rawTopic = def.thu.topic;
+      else if (dayW === 6 && def && def.sat) rawTopic = def.sat.topic;
+    }
+
     let scheduleNote = '';
     if (dayW === 1 || dayW === 2 || dayW === 4) {
-      scheduleNote = `คลาสปกติ 17:30 - 19:30 น. ณ ยิมเตชะวิทย์${curInfo && curInfo.topic ? ` • หัวข้อซ้อม: ${curInfo.topic}` : ''}`;
+      if (isEn) {
+        scheduleNote = `Regular Class 5:30 - 7:30 PM at Techawit Gym${rawTopic ? ` • Topic: ${rawTopic}` : ''}`;
+      } else {
+        scheduleNote = `คลาสปกติ 17:30 - 19:30 น. ณ ยิมเตชะวิทย์${rawTopic ? ` • หัวข้อซ้อม: ${rawTopic}` : ''}`;
+      }
     } else if (dayW === 6) {
-      scheduleNote = `คลาสวันเสาร์ Basic Coach Oat 16:00 - 17:30 น. ณ ยิมเตชะวิทย์${curInfo && curInfo.topic ? ` • หัวข้อซ้อม: ${curInfo.topic}` : ''}`;
+      if (isEn) {
+        scheduleNote = `Saturday Class Basic Coach Oat 4:00 - 5:30 PM at Techawit Gym${rawTopic ? ` • Topic: ${rawTopic}` : ''}`;
+      } else {
+        scheduleNote = `คลาสวันเสาร์ Basic Coach Oat 16:00 - 17:30 น. ณ ยิมเตชะวิทย์${rawTopic ? ` • หัวข้อซ้อม: ${rawTopic}` : ''}`;
+      }
     } else {
-      scheduleNote = 'วันนี้ไม่มีคลาสฝึกซ้อมประจำ (ติดตามคลาสพิเศษได้ในปฏิทิน)';
+      scheduleNote = isEn ? 'No scheduled practice today (Check special classes on calendar)' : 'วันนี้ไม่มีคลาสฝึกซ้อมประจำ (ติดตามคลาสพิเศษได้ในปฏิทิน)';
     }
 
     const pLabel = document.getElementById('parentTodayDateLabel');
-    if (pLabel) pLabel.innerText = `${thaiDays[dayW]}ที่ ${dayNum} ${thaiMonths[now.getUTCMonth()]} ${thaiYear} • ${scheduleNote}`;
+    if (pLabel) {
+      pLabel.innerText = isEn
+        ? `${enDays[dayW]}, ${dayNum} ${enMonths[now.getUTCMonth()]} ${enYear} • ${scheduleNote}`
+        : `${thaiDays[dayW]}ที่ ${dayNum} ${thaiMonths[now.getUTCMonth()]} ${thaiYear} • ${scheduleNote}`;
+    }
 
     const bLabel = document.getElementById('dailyBoardDateLabel');
-    if (bLabel) bLabel.innerText = `${thaiDays[dayW]}ที่ ${dayNum} ${thaiMonthsFull[now.getUTCMonth()]} ${thaiYear} • ${scheduleNote}`;
+    if (bLabel) {
+      bLabel.innerText = isEn
+        ? `${enDays[dayW]}, ${dayNum} ${enMonthsFull[now.getUTCMonth()]} ${enYear} • ${scheduleNote}`
+        : `${thaiDays[dayW]}ที่ ${dayNum} ${thaiMonthsFull[now.getUTCMonth()]} ${thaiYear} • ${scheduleNote}`;
+    }
   } catch (e) {
     console.log('Date banner update error:', e);
   }
