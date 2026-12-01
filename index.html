@@ -439,7 +439,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-nike-hairlineSoft">
               <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-[#007D48]"></span>
-                <span class="text-xs font-bold tracking-wider uppercase text-nike-ink">สิทธิ์คงเหลือ</span>
+                <span id="dash-quota-card-title" class="text-xs font-bold tracking-wider uppercase text-nike-ink">สิทธิ์คงเหลือ</span>
                 <span id="hero-student-name" class="hidden"></span>
                 <span id="hero-course-desc" class="hidden"></span>
               </div>
@@ -452,7 +452,7 @@
             <div class="flex items-baseline justify-between gap-4">
               <div class="flex items-baseline gap-2">
                 <span id="dash-remaining-number" class="text-5xl sm:text-6xl font-black text-nike-ink font-mono tracking-tight">--</span>
-                <span class="text-sm font-bold text-nike-mute">ครั้ง</span>
+                <span id="dash-quota-unit" class="text-sm font-bold text-nike-mute">ครั้ง</span>
                 <span id="dash-max-quota" class="text-xs text-nike-mute font-medium">/ 10 ครั้ง</span>
               </div>
               <div class="text-right">
@@ -2698,7 +2698,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทคอร์สเรียน *</label>
-            <select id="modalStudentCourseType" onchange="handleModalCourseTypeChange()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-dbo-navy">
+            <select id="modalStudentCourseType" onchange="handleModalCourseTypeChange(true)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-dbo-navy">
               <option value="regular">คอร์สปกติ 10 ครั้ง (ไม่มีวันตัดรอบ)</option>
               <option value="both">เรียนควบ 2 คอร์ส (ปกติ 10 ครั้ง + วันเสาร์ 4 ครั้ง)</option>
               <option value="saturday">คอร์สวันเสาร์ Basic Coach Oat (4 ครั้ง - ไม่มีวันตัดรอบ)</option>
@@ -2718,7 +2718,7 @@
         </div>
 
         <!-- Direct Quota Adjustment Panel inside Modal -->
-        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+        <div id="modalQuotaControlBox" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-dbo-navy flex items-center gap-1.5">
               <i data-lucide="Sliders" class="w-3.5 h-3.5 text-emerald-600"></i>

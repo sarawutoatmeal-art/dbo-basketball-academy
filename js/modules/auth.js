@@ -345,7 +345,15 @@ function openSiblingSelectModal(matchedStudents = null, phone = '') {
     const isCur = loggedInStudent && Number(s.id) === Number(loggedInStudent.id);
     const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
     const uInfo = (typeof calculateAthleteAgeAndUCategory === 'function') ? calculateAthleteAgeAndUCategory(s) : { uCategory: isEn ? 'Age Pending' : 'รอวันเกิด' };
-    const cTypeLabel = s.courseType === 'monthly' ? (isEn ? 'Monthly' : 'คอร์สรายเดือน') : s.courseType === 'saturday' ? (isEn ? 'Saturday 4' : 'คอร์สวันเสาร์ 4 ครั้ง') : (isEn ? 'Regular 10' : 'คอร์สปกติ 10 ครั้ง');
+    const cTypeLabel = s.courseType === 'monthly'
+      ? (() => {
+          const mSt = typeof getMonthlyCycleStatus === 'function' ? getMonthlyCycleStatus(s) : null;
+          const mAt = typeof getMonthlyAttendanceCount === 'function' ? getMonthlyAttendanceCount(s) : { count: 0 };
+          return isEn
+            ? `Monthly · ${mAt.count} visits`
+            : `รายเดือน • มาซ้อม ${mAt.count} ครั้ง${mSt ? ` • ตัดรอบ ${mSt.cutoffThaiShort}` : ''}`;
+        })()
+      : s.courseType === 'saturday' ? (isEn ? 'Saturday 4' : 'คอร์สวันเสาร์ 4 ครั้ง') : (isEn ? 'Regular 10' : 'คอร์สปกติ 10 ครั้ง');
 
     return `
       <button type="button" onclick="selectLoginStudent(${s.id})" class="w-full p-4 rounded-2xl transition-all cursor-pointer text-left border-2 flex items-center justify-between gap-3 group active:scale-[0.98] ${isCur ? 'bg-[#241044] text-white border-[#DEB95B] shadow-md ring-2 ring-[#DEB95B]' : 'bg-white hover:bg-purple-50 text-[#241044] border-nike-hairlineSoft hover:border-[#241044] shadow-sm'}">

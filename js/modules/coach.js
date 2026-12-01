@@ -170,10 +170,11 @@ function renderCoachRosterTable() {
     let remBadge = '';
     if (s.courseType === 'monthly') {
       const mStatus = getMonthlyCycleStatus(s);
+      const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(s) : { count: 0 };
       if (mStatus.isDue) {
-        remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-rose-50 text-rose-700 border-rose-300 inline-flex items-center gap-1">ครบรอบตัดยอด ${mStatus.cutoffThaiShort} (เตือนสมัครใหม่)</span>`;
+        remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-rose-50 text-rose-700 border-rose-300 inline-flex items-center gap-1">มาซ้อม ${mAtt.count} ครั้ง • ครบกำหนด ${mStatus.cutoffThaiShort}</span>`;
       } else {
-        remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 inline-flex items-center gap-1">ตัดรอบ ${mStatus.cutoffThaiShort} (อีก ${mStatus.daysLeft} วัน)</span>`;
+        remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 inline-flex items-center gap-1">มาซ้อม ${mAtt.count} ครั้ง • ตัดรอบ ${mStatus.cutoffThaiShort}</span>`;
       }
     } else if (isSaturdayFilter || s.courseType === 'saturday') {
       const satRem = s.saturdayRemaining || 0;
@@ -537,41 +538,65 @@ function setModalQuotaExact(inputId, val) {
   el.value = parseInt(val, 10) || 0;
 }
 
-function handleModalCourseTypeChange() {
+function handleModalCourseTypeChange(isUserSwitch = false) {
   const courseTypeEl = document.getElementById('modalStudentCourseType');
   const startDateEl = document.getElementById('modalStudentStartDate');
   const noticeBox = document.getElementById('modalCourseCycleNoticeBox');
   const startContainer = document.getElementById('modalStartDateContainer');
+  const quotaControlBox = document.getElementById('modalQuotaControlBox');
+  const remInput = document.getElementById('modalStudentRemaining');
   if (!courseTypeEl || !noticeBox) return;
 
   const courseType = courseTypeEl.value;
+  const origType = courseTypeEl.dataset.originalCourseType || '';
+  const todayStr = (typeof getTodayDateKey === 'function')
+    ? getTodayDateKey()
+    : (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; })();
+
   if (courseType === 'monthly') {
     if (startContainer) startContainer.classList.remove('opacity-60');
-    if (startDateEl && !startDateEl.value) {
-      const now = new Date();
-      startDateEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    // If coach switches a student from non-monthly -> monthly (or startDate empty), anchor to today's date!
+    if (startDateEl && (!startDateEl.value || (isUserSwitch && origType !== 'monthly'))) {
+      startDateEl.value = todayStr;
     }
-    const startVal = startDateEl ? startDateEl.value : '';
+    if (quotaControlBox) quotaControlBox.classList.add('hidden');
+    if (remInput) remInput.removeAttribute('required');
+
+    const startVal = (startDateEl && startDateEl.value) ? startDateEl.value : todayStr;
     const cutoffStr = calculateMonthlyNextRenewal(startVal);
     const startThai = formatThaiDateFull(startVal);
     const cutoffThai = formatThaiDateFull(cutoffStr);
 
+    const editingId = document.getElementById('modalStudentId')?.value;
+    let attendedCount = 0;
+    if (editingId) {
+      const st = students.find(s => String(s.id) === String(editingId));
+      if (st && typeof getMonthlyAttendanceCount === 'function') {
+        attendedCount = getMonthlyAttendanceCount({ ...st, courseType: 'monthly', startDate: startVal, nextRenewal: cutoffStr }).count;
+      }
+    }
+
     noticeBox.className = 'p-3 rounded-xl border border-emerald-300 bg-emerald-50/90 text-xs text-emerald-950 space-y-1.5';
     noticeBox.innerHTML = `
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="font-bold text-emerald-900">ระบบตัดรอบรายเดือน (เดือนถัดไป)</span>
+        <span class="font-bold text-emerald-900">แพ็กเกจรายเดือน (ไม่จำกัดครั้ง • นับจำนวนเช็คชื่อในรอบนี้)</span>
         <button type="button" onclick="setModalMonthlyStartToday()" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer">
           ตั้งเริ่มรอบวันนี้
         </button>
       </div>
       <div class="text-[11px] text-emerald-800">
-        เริ่มรอบ: <strong>${startThai}</strong> ➔ วันตัดรอบถัดไป: <strong class="underline text-emerald-950">${cutoffThai}</strong>
+        เริ่มรอบ: <strong>${startThai}</strong> ➔ หมดคอร์ส/ตัดรอบ: <strong class="underline text-emerald-950">${cutoffThai}</strong>
+      </div>
+      <div class="text-[11px] font-bold text-emerald-900">
+        เช็คชื่อมาซ้อมในรอบนี้แล้ว: <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-300 font-mono">${attendedCount} ครั้ง</span>
       </div>
       <div class="text-[10px] text-emerald-700">
-        * ระบบจะแจ้งเตือนให้สมัครใหม่เมื่อถึงวันตัดรอบ (${cutoffThai}) เท่านั้น
+        * ไม่หักจำนวนครั้งคงเหลือ ระบบจะตัดรอบวันเดียวกันของเดือนถัดไป (${cutoffThai}) อัตโนมัติ
       </div>
     `;
   } else {
+    if (quotaControlBox) quotaControlBox.classList.remove('hidden');
+    if (remInput) remInput.setAttribute('required', 'required');
     noticeBox.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 flex items-center justify-between gap-2';
     noticeBox.innerHTML = `
       <span><strong>คอร์สรายครั้ง / วันเสาร์ ไม่มีวันตัดรอบ</strong> — เรียนให้ครบตามจำนวนครั้งคงเหลือให้หมดไปก็พอ</span>
@@ -597,9 +622,13 @@ function openAddNewStudentModal() {
   document.getElementById('modalStudentId').value = '';
   document.getElementById('modalStudentName').value = '';
   document.getElementById('modalStudentPhone').value = '';
-  document.getElementById('modalStudentCourseType').value = 'regular';
-  const now = new Date();
-  document.getElementById('modalStudentStartDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const courseTypeEl = document.getElementById('modalStudentCourseType');
+  courseTypeEl.value = 'regular';
+  courseTypeEl.dataset.originalCourseType = 'regular';
+  const todayStr = (typeof getTodayDateKey === 'function')
+    ? getTodayDateKey()
+    : (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; })();
+  document.getElementById('modalStudentStartDate').value = todayStr;
   document.getElementById('modalStudentRemaining').value = 10;
   const satRemEl = document.getElementById('modalStudentSaturdayRemaining');
   if (satRemEl) satRemEl.value = 0;
@@ -612,7 +641,7 @@ function openAddNewStudentModal() {
   if (rOak) rOak.value = '';
   if (vJ) vJ.value = '';
   if (lJ) lJ.value = '';
-  handleModalCourseTypeChange();
+  handleModalCourseTypeChange(false);
   document.getElementById('studentFormModal').classList.remove('hidden');
   lucide.createIcons();
 }
@@ -625,7 +654,9 @@ function openEditStudentModal(studentId) {
   document.getElementById('modalStudentId').value = student.id;
   document.getElementById('modalStudentName').value = student.name;
   document.getElementById('modalStudentPhone').value = student.phone || '';
-  document.getElementById('modalStudentCourseType').value = student.courseType || 'regular';
+  const courseTypeEl = document.getElementById('modalStudentCourseType');
+  courseTypeEl.value = student.courseType || 'regular';
+  courseTypeEl.dataset.originalCourseType = student.courseType || 'regular';
   document.getElementById('modalStudentStartDate').value = student.startDate || '';
   document.getElementById('modalStudentRemaining').value = student.remaining !== undefined ? student.remaining : 0;
   const satRemEl = document.getElementById('modalStudentSaturdayRemaining');
@@ -643,7 +674,7 @@ function openEditStudentModal(studentId) {
   if (vJ) vJ.value = student.vJump || '';
   if (lJ) lJ.value = student.longJump || '';
 
-  handleModalCourseTypeChange();
+  handleModalCourseTypeChange(false);
   document.getElementById('studentFormModal').classList.remove('hidden');
   lucide.createIcons();
 }
@@ -696,7 +727,7 @@ function handleSaveStudent(e) {
     if (student) {
       const oldRem = student.remaining || 0;
       const oldSatRem = student.saturdayRemaining || 0;
-      if (remaining < oldRem || saturdayRemaining < oldSatRem) {
+      if (courseType !== 'monthly' && (remaining < oldRem || saturdayRemaining < oldSatRem)) {
         quotaDeducted = true;
       }
 
@@ -704,8 +735,10 @@ function handleSaveStudent(e) {
       student.phone = phone;
       student.courseType = courseType;
       student.startDate = startDate;
-      student.remaining = remaining;
-      student.saturdayRemaining = saturdayRemaining;
+      if (courseType !== 'monthly') {
+        student.remaining = remaining;
+        student.saturdayRemaining = saturdayRemaining;
+      }
       student.remark = remark;
       student.remarkOat = rOat;
       student.remarkOak = rOak;
@@ -906,15 +939,18 @@ function approveSlip(slipId) {
   const item = pendingSlips[itemIndex];
 
   let existing = students.find(s => s.phone.replace(/[-\s]/g, '') === item.phone.replace(/[-\s]/g, '') || s.name.toLowerCase() === item.studentName.toLowerCase());
-  const quotaAdd = item.courseType === 'saturday' ? 4 : (item.courseType === 'monthly' ? 8 : 10);
+  const isMonthlySlip = item.courseType === 'monthly';
+  const quotaAdd = item.courseType === 'saturday' ? 4 : (isMonthlySlip ? 0 : 10);
 
   if (existing) {
-    existing.remaining = (existing.remaining || 0) + quotaAdd;
+    if (!isMonthlySlip) {
+      existing.remaining = (existing.remaining || 0) + quotaAdd;
+    }
     existing.courseType = item.courseType;
     existing._updatedAt = Date.now();
     existing._lastCoachActionAt = Date.now();
     existing._isCoachAuthoritative = true;
-    if (item.courseType === 'monthly') {
+    if (isMonthlySlip) {
       const effStart = item.startDate || getTodayDateKey();
       existing.startDate = effStart;
       existing.nextRenewal = calculateMonthlyNextRenewal(effStart);
@@ -932,7 +968,7 @@ function approveSlip(slipId) {
       school: item.school || 'โรงเรียนทั่วไป',
       courseType: item.courseType,
       startDate: effStart,
-      nextRenewal: item.courseType === 'monthly' ? calculateMonthlyNextRenewal(effStart) : '-',
+      nextRenewal: isMonthlySlip ? calculateMonthlyNextRenewal(effStart) : '-',
       remaining: quotaAdd,
       records: {},
       remark: `อนุมัติผ่านสลิป ${item.amount} บาท เข้าสู่ระบบอย่างเป็นทางการ`,
@@ -1022,6 +1058,7 @@ function handleSlipSubmit(e) {
     parentName: `ผู้ปกครองน้อง ${sName}`,
     phone: loggedInStudent ? loggedInStudent.phone : '-',
     courseType: pkg.includes('รายเดือน') ? 'monthly' : (pkg.includes('เสาร์') ? 'saturday' : 'regular'),
+    startDate: (typeof getTodayDateKey === 'function') ? getTodayDateKey() : new Date().toISOString().slice(0, 10),
     amount: price,
     slipImage: renewSlipDataUrl || 'assets/images/kbank-qr.jpg',
     date: new Date().toLocaleDateString('th-TH') + ' (ต่อคอร์ส)',

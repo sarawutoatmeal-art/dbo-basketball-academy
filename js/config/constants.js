@@ -75,8 +75,15 @@ function formatThaiDateFull(dateStr) {
 }
 
 function getMonthlyCycleStatus(student, refDateStr = null) {
-  const now = new Date();
-  const todayStr = refDateStr || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  let todayStr = refDateStr;
+  if (!todayStr) {
+    if (typeof getTodayDateKey === 'function') {
+      todayStr = getTodayDateKey();
+    } else {
+      const now = new Date();
+      todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+  }
   const startDateStr = (student && student.startDate && /^\d{4}-\d{2}-\d{2}$/.test(student.startDate))
     ? student.startDate
     : todayStr;
@@ -101,6 +108,46 @@ function getMonthlyCycleStatus(student, refDateStr = null) {
     cutoffThaiFull: formatThaiDateFull(cutoffDateStr),
     daysLeft,
     isDue
+  };
+}
+
+// Count how many times a monthly student has been checked in during their current billing cycle
+// [startDateStr, cutoffDateStr) — no session limit, purely counts coach check-ins.
+function getMonthlyAttendanceCount(student, dailyAttMap = null, teachingRecs = null) {
+  if (!student) return { count: 0, dates: [], startDateStr: '', cutoffDateStr: '' };
+  const mStatus = getMonthlyCycleStatus(student);
+  const startKey = mStatus.startDateStr;
+  const endKey = mStatus.cutoffDateStr;
+  const attMap = dailyAttMap || (typeof dailyAttendance !== 'undefined' ? dailyAttendance : {});
+  const recs = teachingRecs || (typeof teachingRecords !== 'undefined' ? teachingRecords : []);
+  const matchedDates = new Set();
+
+  if (attMap && typeof attMap === 'object') {
+    Object.entries(attMap).forEach(([dateKey, dayObj]) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+      if (dateKey < startKey || dateKey >= endKey) return;
+      const entry = dayObj && (dayObj[student.id] || dayObj[String(student.id)]);
+      if (entry && entry.status === 'attending' && entry.updatedBy && entry.updatedBy !== 'parent') {
+        matchedDates.add(dateKey);
+      }
+    });
+  }
+
+  if (Array.isArray(recs)) {
+    recs.forEach(rec => {
+      if (!rec || !rec.date || !/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) return;
+      if (rec.date < startKey || rec.date >= endKey) return;
+      const attended = Array.isArray(rec.attendingStudents) && rec.attendingStudents.some(a => String(a.id) === String(student.id));
+      if (attended) matchedDates.add(rec.date);
+    });
+  }
+
+  const dates = Array.from(matchedDates).sort();
+  return {
+    count: dates.length,
+    dates,
+    startDateStr: startKey,
+    cutoffDateStr: endKey
   };
 }
 
