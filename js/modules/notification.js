@@ -158,7 +158,7 @@ async function sendCloudWebPush(options = {}) {
   try {
     const payload = {
       action: 'send',
-      title: options.title || '🏀 DBO Basketball Academy',
+      title: options.title || 'DBO Basketball Academy',
       body: options.body || '',
       icon: options.icon || 'assets/images/app-icon-192.png',
       badge: options.badge || 'assets/images/favicon.png',
@@ -208,13 +208,13 @@ async function testLockScreenPushNotification(delaySec = 5) {
   const endpoint = sub ? sub.endpoint : null;
   const childName = (loggedInStudent && loggedInStudent.name) ? loggedInStudent.name : 'นักเรียน';
 
-  showToast(`🔔 กำลังส่ง Push Notification ใน ${delaySec} วินาที! กรุณากดปุ่มล็อกหน้าจอทันทีเพื่อทดสอบ`);
+  showToast(`กำลังส่ง Push Notification ใน ${delaySec} วินาที! กรุณากดปุ่มล็อกหน้าจอทันทีเพื่อทดสอบ`);
 
   // Fire cloud push with delayMs so server triggers it while phone is locked
   sendCloudWebPush({
     targetEndpoint: endpoint,
     delayMs: delaySec * 1000,
-    title: '🏀 DBO Basketball Academy (แจ้งเตือนตอนปิดจอ)',
+    title: 'DBO Basketball Academy (แจ้งเตือนตอนปิดจอ)',
     body: `ทดสอบสำเร็จ! น้อง ${childName} ได้รับแจ้งเตือนนอกแอปแบบเรียลไทม์ พร้อมเสียงเตือนและระบบสั่น`,
     tag: 'test-lockscreen-' + Date.now()
   });
@@ -273,11 +273,25 @@ function updateNotificationPermissionUI() {
   const coachBtn = document.getElementById('staffNotificationBtn');
   const coachTxt = document.getElementById('staffNotificationText');
 
-  if (!('Notification' in window)) {
+  const permission = 'Notification' in window ? Notification.permission : 'unsupported';
+  if (btn) {
+    const labels = {
+      granted: isEn ? 'Alerts enabled' : 'เปิดแจ้งเตือนแล้ว',
+      denied: isEn ? 'Alerts blocked' : 'การแจ้งเตือนถูกปิดกั้น',
+      default: isEn ? 'Enable alerts' : 'เปิดแจ้งเตือน',
+      unsupported: isEn ? 'Alerts unavailable' : 'อุปกรณ์นี้ไม่รองรับการแจ้งเตือน'
+    };
+    btn.dataset.notificationState = permission;
+    btn.title = labels[permission];
+    btn.setAttribute('aria-label', labels[permission]);
+    btn.disabled = permission === 'granted' || permission === 'unsupported';
+  }
+
+  if (permission === 'unsupported') {
     if (btn) {
-      btn.innerHTML = `<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-300"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Alerts Active' : 'แจ้งเตือนเปิด'}</span>`;
-      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[11px] font-bold flex items-center justify-center gap-1 cursor-default';
+      btn.innerHTML = '<i data-lucide="bell-off" aria-hidden="true"></i>';
       btn.onclick = null;
+      lucide.createIcons();
     }
     return;
   }
@@ -338,14 +352,14 @@ async function requestNotificationPermission() {
     updateNotificationPermissionUI();
     if (permission === 'granted') {
       playNotificationChime();
-      showToast('🔔 เปิดการแจ้งเตือนบนอุปกรณ์เรียบร้อยแล้ว');
+      showToast('เปิดการแจ้งเตือนบนอุปกรณ์เรียบร้อยแล้ว');
 
       // Subscribe device to Web Push immediately
       await registerWebPushSubscription(true);
 
       const childName = (loggedInStudent && loggedInStudent.name) ? loggedInStudent.name : '';
       const isCoach = (isCoachAuth && currentStaff);
-      const welcomeTitle = '🏀 DBO Basketball Academy';
+      const welcomeTitle = 'DBO Basketball Academy';
       let welcomeBody = '';
 
       if (isCoach) {
@@ -362,7 +376,7 @@ async function requestNotificationPermission() {
         icon: 'assets/images/app-icon-192.png',
         tag: 'dbo-welcome-' + Date.now()
       });
-      triggerTelegramPush(welcomeBody, '🔔 เปิดการแจ้งเตือนสำเร็จ');
+      triggerTelegramPush(welcomeBody, 'เปิดการแจ้งเตือนสำเร็จ');
       return true;
     } else {
       showToast('คุณยังไม่ได้เปิดการแจ้งเตือน สามารถเปิดได้ที่การตั้งค่าเว็บ');
@@ -488,10 +502,10 @@ async function testRealPushNotification(scenario = 'checkin') {
   let body = `น้อง ${sName} • IN ${timeStr} • สิทธิ์คงเหลือ: ${rem} ครั้ง`;
 
   if (scenario === 'morning') {
-    title = '🏀 วันนี้มีเรียนบาสเกตบอล DBO';
+    title = 'วันนี้มีเรียนบาสเกตบอล DBO';
     body = `วันนี้เป็นวันเรียนของอคาเดมี่ของ น้อง ${sName} เริ่มเรียนเวลา 17:30 ถึง 19:30 น. ณ ยิมเตชะวิทย์`;
   } else if (scenario === 'canceled') {
-    title = '⚠️ วันนี้งดคลาสเรียน DBO Academy';
+    title = 'วันนี้งดคลาสเรียน DBO Academy';
     body = `แจ้งเตือนผู้ปกครองน้อง ${sName}: วันนี้งดคลาสการฝึกซ้อมของอคาเดมี่ (ติดกิจกรรมโรงเรียน) ขอบคุณครับ`;
   } else if (scenario === '15m') {
     title = 'Class starts in 15 mins';
@@ -500,7 +514,7 @@ async function testRealPushNotification(scenario = 'checkin') {
 
   sendSystemLockscreenNotification({ title, subtitle, body, tag: 'real-test-' + Date.now() });
   triggerTelegramPush(body, title);
-  showToast('🔔 เด้งการแจ้งเตือนจริงแล้ว (เสียงเตือน + ล็อกสกรีน + ระบบ Push)');
+  showToast('เด้งการแจ้งเตือนจริงแล้ว (เสียงเตือน + ล็อกสกรีน + ระบบ Push)');
 }
 
 // Telegram / Line Style In-App Floating Push Notification
@@ -587,14 +601,14 @@ function notifyAttendanceCheckIn(studentName, coachName, timeStr, remainingCount
     body: `น้อง ${studentName} • IN ${timeStr || '17:00'} • สิทธิ์คงเหลือ: ${remainingCount} ครั้ง`,
     tag: 'checkin-' + studentName
   });
-  triggerTelegramPush(`น้อง ${studentName} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'} • โควต้าคงเหลือ: ${remainingCount} ครั้ง`, '🏀 เช็คชื่อเข้าเรียนสำเร็จ');
+  triggerTelegramPush(`น้อง ${studentName} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'} • โควต้าคงเหลือ: ${remainingCount} ครั้ง`, 'เช็คชื่อเข้าเรียนสำเร็จ');
 
   // Trigger Real Native Web Push to Parent's Device Outside App
   if (typeof sendCloudWebPush === 'function') {
     sendCloudWebPush({
       targetStudentId: studentId,
       targetStudentName: studentName,
-      title: `🏀 น้อง ${studentName} เช็คชื่อเข้าเรียนแล้ว`,
+      title: `น้อง ${studentName} เช็คชื่อเข้าเรียนแล้ว`,
       body: `น้อง ${studentName} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'} • โควต้าคงเหลือ: ${remainingCount} ครั้ง`,
       tag: `dbo-checkin-${studentId || studentName}-${Date.now()}`
     });
@@ -603,18 +617,18 @@ function notifyAttendanceCheckIn(studentName, coachName, timeStr, remainingCount
 
 function notifyAttendanceLeave(studentName, coachName, timeStr, studentId = null) {
   sendSystemLockscreenNotification({
-    title: '📝 แจ้งลาเรียน',
+    title: 'แจ้งลาเรียน',
     subtitle: 'from DBO Academy',
     body: `น้อง ${studentName} • แจ้งลาเรียน (${timeStr || '17:00 น.'}) บันทึกโดย ${coachName || 'โค้ช'}`,
     tag: 'leave-' + studentName
   });
-  triggerTelegramPush(`น้อง ${studentName} แจ้งลาเรียน (${timeStr || '17:00 น.'}) บันทึกโดย ${coachName || 'โค้ช'}`, '📝 แจ้งลาเรียนสำเร็จ');
+  triggerTelegramPush(`น้อง ${studentName} แจ้งลาเรียน (${timeStr || '17:00 น.'}) บันทึกโดย ${coachName || 'โค้ช'}`, 'แจ้งลาเรียนสำเร็จ');
 
   if (typeof sendCloudWebPush === 'function') {
     sendCloudWebPush({
       targetStudentId: studentId,
       targetStudentName: studentName,
-      title: `📝 แจ้งลาเรียน: น้อง ${studentName}`,
+      title: `แจ้งลาเรียน: น้อง ${studentName}`,
       body: `บันทึกการลาเรียนของน้อง ${studentName} เรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'}`,
       tag: `dbo-leave-${studentId || studentName}-${Date.now()}`
     });
@@ -628,7 +642,7 @@ function notifyClassStartsIn15Mins(studentName = 'อิฐ', startTime = '17:30
     body: `น้อง ${studentName} • IN ${startTime}`,
     tag: 'class-15m-before'
   });
-  triggerTelegramPush(`คลาสกำลังจะเริ่มในอีก 15 นาที (${startTime} น.) • น้อง ${studentName} เตรียมตัวลงสนามได้เลยครับ`, '⏰ Class starts in 15 mins');
+  triggerTelegramPush(`คลาสกำลังจะเริ่มในอีก 15 นาที (${startTime} น.) • น้อง ${studentName} เตรียมตัวลงสนามได้เลยครับ`, 'Class starts in 15 mins');
 }
 
 function notifyClassStartsIn30Mins(studentName = 'อิฐ', startTime = '17:30') {
@@ -638,7 +652,7 @@ function notifyClassStartsIn30Mins(studentName = 'อิฐ', startTime = '17:30
     body: `น้อง ${studentName} • เตรียมตัวเริ่มคลาสเวลา ${startTime} น.`,
     tag: 'class-30m-before'
   });
-  triggerTelegramPush(`คลาสจะเริ่มในอีก 30 นาที (${startTime} น.) • กรุณาเตรียมตัวน้อง ${studentName} ให้พร้อมฝึกซ้อมครับ`, '⏰ Class starts in 30 mins');
+  triggerTelegramPush(`คลาสจะเริ่มในอีก 30 นาที (${startTime} น.) • กรุณาเตรียมตัวน้อง ${studentName} ให้พร้อมฝึกซ้อมครับ`, 'Class starts in 30 mins');
 }
 
 function notifyClassEndsIn15Mins(studentName = 'อิฐ', endTime = '19:30') {
@@ -648,7 +662,7 @@ function notifyClassEndsIn15Mins(studentName = 'อิฐ', endTime = '19:30') {
     body: `เด็กๆ เรียนใกล้เสร็จแล้ว (เลิก ${endTime} น.) • ผู้ปกครองเตรียมมารับน้องได้ครับ`,
     tag: 'class-15m-end'
   });
-  triggerTelegramPush(`เด็กๆ ฝึกซ้อมใกล้เสร็จแล้ว (เหลือ 15 นาทีก่อนเลิกคลาส ${endTime} น.) • ผู้ปกครองสามารถเตรียมตัวมารับน้อง ${studentName} ได้เลยครับ`, '🚗 Class ends in 15 mins');
+  triggerTelegramPush(`เด็กๆ ฝึกซ้อมใกล้เสร็จแล้ว (เหลือ 15 นาทีก่อนเลิกคลาส ${endTime} น.) • ผู้ปกครองสามารถเตรียมตัวมารับน้อง ${studentName} ได้เลยครับ`, 'Class ends in 15 mins');
 }
 
 function testLockscreenNotification(type) {
@@ -708,7 +722,7 @@ function runClassNotificationScheduler() {
     if (isCanceledToday) {
       localStorage.setItem(morningAlertKey, 'canceled');
       const cancelReason = (override && override.reason) ? ` (${override.reason})` : '';
-      const cancelTitle = '⚠️ วันนี้งดคลาสเรียน DBO Academy';
+      const cancelTitle = 'วันนี้งดคลาสเรียน DBO Academy';
       const cancelBody = sName
         ? `แจ้งเตือนผู้ปกครองน้อง ${sName}: วันนี้งดคลาสการฝึกซ้อมของอคาเดมี่${cancelReason} ขอบคุณครับ`
         : `แจ้งเตือนผู้ปกครอง: วันนี้งดคลาสการฝึกซ้อมของอคาเดมี่${cancelReason} ขอบคุณครับ`;
@@ -722,7 +736,7 @@ function runClassNotificationScheduler() {
       triggerTelegramPush(cancelBody, cancelTitle);
     } else if (isClassDay) {
       localStorage.setItem(morningAlertKey, 'class');
-      const classTitle = '🏀 วันนี้มีเรียนบาสเกตบอล DBO';
+      const classTitle = 'วันนี้มีเรียนบาสเกตบอล DBO';
       const classBody = sName
         ? `วันนี้เป็นวันเรียนของอคาเดมี่ของ น้อง ${sName} เริ่มเรียนเวลา ${startTimeStr} ถึงเวลา ${endTimeStr} น. ณ ยิมเตชะวิทย์`
         : `วันนี้เป็นวันเรียนของอคาเดมี่ DBO เริ่มเรียนเวลา ${startTimeStr} ถึงเวลา ${endTimeStr} น. ณ ยิมเตชะวิทย์`;
@@ -746,7 +760,7 @@ function runClassNotificationScheduler() {
       const monthlyAlertKey = `dbo_monthly_cutoff_alert_${loggedInStudent.id}_${mStatus.cutoffDateStr}`;
       if (!localStorage.getItem(monthlyAlertKey)) {
         localStorage.setItem(monthlyAlertKey, 'true');
-        const mTitle = '🔔 ครบกำหนดวันตัดรอบคอร์สรายเดือน DBO';
+        const mTitle = 'ครบกำหนดวันตัดรอบคอร์สรายเดือน DBO';
         const mBody = `แจ้งเตือนผู้ปกครองน้อง ${loggedInStudent.name}: ครบกำหนดตัดรอบรายเดือนวันที่ ${mStatus.cutoffThaiFull} แล้ว กรุณาสมัคร/ต่อคอร์สรายเดือนรอบใหม่ครับ`;
         sendSystemLockscreenNotification({
           title: mTitle,

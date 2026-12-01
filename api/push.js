@@ -266,11 +266,11 @@ module.exports = async (req, res) => {
         const sName = sub.studentName ? `น้อง ${sub.studentName}` : 'นักเรียน';
 
         if (isClassDay || isCanceled) {
-          let title = '🏀 วันนี้มีเรียนบาสเกตบอล DBO';
+          let title = 'วันนี้มีเรียนบาสเกตบอล DBO';
           let body = '';
 
           if (isCanceled) {
-            title = '⚠️ วันนี้งดคลาสเรียน DBO Academy';
+            title = 'วันนี้งดคลาสเรียน DBO Academy';
             body = `แจ้งเตือนผู้ปกครอง ${sName}: วันนี้งดคลาสการฝึกซ้อม (${override.reason || 'พักฟื้นร่างกายหรือติดภารกิจ'}) ขออภัยในความไม่สะดวกครับ`;
           } else {
             const timeStr = dayW === 6 ? '16:00 - 17:30 น.' : '17:30 - 19:30 น.';
@@ -307,7 +307,7 @@ module.exports = async (req, res) => {
 
           if (matchedMonthlyStudent) {
             const mPayload = JSON.stringify({
-              title: '🔔 ครบกำหนดวันตัดรอบคอร์สรายเดือน DBO',
+              title: 'ครบกำหนดวันตัดรอบคอร์สรายเดือน DBO',
               body: `แจ้งเตือนผู้ปกครองน้อง ${matchedMonthlyStudent.name}: ครบกำหนดตัดรอบรายเดือน (${matchedMonthlyStudent.nextRenewal}) แล้ว กรุณาสมัคร/ต่อคอร์สรายเดือนรอบใหม่ครับ`,
               icon: 'assets/images/app-icon-192.png',
               badge: 'assets/images/favicon.png',
@@ -356,7 +356,7 @@ module.exports = async (req, res) => {
 
       const isSaturday = (dayW === 6);
       const startTime = isSaturday ? '16:00 น.' : '17:30 น.';
-      const title = '⏰ Class starts in 30 mins';
+      const title = 'Class starts in 30 mins';
 
       let sentCount = 0;
       const deadEndpoints = new Set();
@@ -409,7 +409,7 @@ module.exports = async (req, res) => {
 
       const isSaturday = (dayW === 6);
       const startTime = isSaturday ? '16:00 น.' : '17:30 น.';
-      const title = '⏰ Class starts in 15 mins';
+      const title = 'Class starts in 15 mins';
 
       let sentCount = 0;
       const deadEndpoints = new Set();
@@ -462,7 +462,7 @@ module.exports = async (req, res) => {
 
       const isSaturday = (dayW === 6);
       const endTime = isSaturday ? '17:30 น.' : '19:30 น.';
-      const title = '🏁 Class ends in 15 mins';
+      const title = 'Class ends in 15 mins';
 
       let sentCount = 0;
       const deadEndpoints = new Set();
@@ -548,7 +548,7 @@ module.exports = async (req, res) => {
         if (webpush && body.sendWelcome !== false) {
           try {
             const welcomePayload = JSON.stringify({
-              title: '🏀 DBO Basketball Academy',
+              title: 'DBO Basketball Academy',
               body: body.studentName
                 ? `เปิดการแจ้งเตือนสำเร็จ: ระบบจะแจ้งเตือนผู้ปกครองน้อง ${body.studentName} ทุกครั้งที่โค้ชเช็คชื่อและแจ้งเตือนคลาสเรียนตรงเวลาผ่าน Supabase`
                 : 'เปิดการแจ้งเตือนบนมือถือสำเร็จ: ระบบจะส่งข้อความแจ้งเตือนเมื่อโค้ชเช็คชื่อและแจ้งเตือนคลาสเรียนตรงเวลาผ่าน Supabase',
@@ -645,7 +645,7 @@ module.exports = async (req, res) => {
         }
 
         const pushPayload = JSON.stringify({
-          title: body.title || '🏀 DBO Basketball Academy',
+          title: body.title || 'DBO Basketball Academy',
           body: body.body || 'มีการแจ้งเตือนใหม่จาก DBO Academy',
           icon: body.icon || 'assets/images/app-icon-192.png',
           badge: body.badge || 'assets/images/favicon.png',

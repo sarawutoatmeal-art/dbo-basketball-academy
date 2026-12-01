@@ -21,7 +21,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 window.addEventListener('appinstalled', () => {
   deferredPWAInstallPrompt = null;
   updateInstallButtonVisibility();
-  showToast('🎉 ติดตั้งแอป DBO Academy เรียบร้อยแล้ว!');
+  showToast('ติดตั้งแอป DBO Academy เรียบร้อยแล้ว!');
 });
 
 function updateInstallButtonVisibility() {

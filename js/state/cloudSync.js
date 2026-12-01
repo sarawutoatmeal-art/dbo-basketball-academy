@@ -591,8 +591,8 @@ function handleIncomingMqttMessage(topic, message) {
         const reason = payload.leaveReason ? ` (${payload.leaveReason})` : '';
 
         const title = isAttending 
-          ? '🏀 แจ้งเตือนโค้ช: มีนักเรียนแจ้งเข้าเรียน' 
-          : '⚠️ แจ้งเตือนโค้ช: มีนักเรียนแจ้งลาหยุด';
+          ? 'แจ้งเตือนโค้ช: มีนักเรียนแจ้งเข้าเรียน'
+          : 'แจ้งเตือนโค้ช: มีนักเรียนแจ้งลาหยุด';
         const bodyText = isAttending
           ? `ผู้ปกครองน้อง ${stName} แจ้งเข้าเรียนวันที่ ${payload.dateKey || getTodayDateKey()} (${nowT})`
           : `ผู้ปกครองน้อง ${stName} แจ้งลาวันที่ ${payload.dateKey || getTodayDateKey()}${reason} (${nowT})`;
@@ -654,7 +654,7 @@ function handleIncomingMqttMessage(topic, message) {
               });
             }
             if (typeof triggerTelegramPush === 'function') {
-              triggerTelegramPush(`น้อง ${leaveMatch.name} บันทึกการลาโดย ${payload.coachName || 'ทีมโค้ช'} ในรอบ ${payload.dateKey}`, '⚠️ บันทึกการลาสำเร็จ');
+              triggerTelegramPush(`น้อง ${leaveMatch.name} บันทึกการลาโดย ${payload.coachName || 'ทีมโค้ช'} ในรอบ ${payload.dateKey}`, 'บันทึกการลาสำเร็จ');
             }
           }
         }
@@ -677,7 +677,7 @@ function handleIncomingMqttMessage(topic, message) {
         const sName = loggedInStudent ? `น้อง ${loggedInStudent.name}` : 'นักเรียน';
 
         if (isCanceled) {
-          const title = '⚠️ แจ้งเตือนงดคลาส DBO Academy';
+          const title = 'แจ้งเตือนงดคลาส DBO Academy';
           const bodyText = `แจ้งผู้ปกครอง${sName}: วันที่ ${payload.dateKey} ทางอคาเดมี่ของดการฝึกซ้อม${reasonText} ขออภัยในความไม่สะดวกครับ`;
           if (typeof playNotificationChime === 'function') playNotificationChime();
           if (typeof sendSystemNotification === 'function') {
@@ -690,7 +690,7 @@ function handleIncomingMqttMessage(topic, message) {
           if (typeof triggerTelegramPush === 'function') triggerTelegramPush(bodyText, title);
           if (typeof showToast === 'function') showToast(bodyText);
         } else {
-          const title = '🏀 แจ้งเตือนคลาสเรียน DBO Academy';
+          const title = 'แจ้งเตือนคลาสเรียน DBO Academy';
           const bodyText = `แจ้งผู้ปกครอง${sName}: ยืนยันมีคลาสตามปกติวันที่ ${payload.dateKey} ณ โรงยิมเตชะวิทย์`;
           if (typeof sendSystemNotification === 'function') {
             sendSystemNotification(title, {
@@ -775,7 +775,7 @@ function initRealtimeEngine() {
       });
 
       window.realtimeMqttClient.on('connect', () => {
-        console.log('⚡ DBO Real-Time Cloud Engine Connected:', window.dboClientId);
+        console.log('DBO Real-Time Cloud Engine Connected:', window.dboClientId);
         updateRealtimeIndicator(true);
         window.realtimeMqttClient.subscribe([CLOUD_STATE_TOPIC, REALTIME_SYNC_TOPIC, CLOUD_EVENT_TOPIC, 'dbo_academy/push_subs'], { qos: 1 });
 

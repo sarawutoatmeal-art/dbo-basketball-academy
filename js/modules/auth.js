@@ -152,7 +152,7 @@ function handleParentPhoneLogin(e, forcedInput = null) {
       <p class="text-xs text-sky-800">ระบบได้รีเซ็ตเบอร์โทรเก่าเพื่อความปลอดภัย ผู้ปกครองสามารถแตะปุ่มด้านล่างเพื่อเลือกชื่อบุตรหลานและส่งขออนุมัติได้ทันทีครับ</p>
       <button type="button" onclick="openParentLinkModal('${cleanPhone}')" class="w-full mt-1 py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
         <i data-lucide="user-plus" class="w-4 h-4"></i>
-        <span>📝 แตะตรงนี้เพื่อลงทะเบียนผูกเบอร์กับน้อง</span>
+        <span>แตะตรงนี้เพื่อลงทะเบียนผูกเบอร์กับน้อง</span>
       </button>
     `;
     feedbackEl.classList.remove('hidden');
@@ -236,8 +236,6 @@ function updateCoachStateUI() {
   const btnCSV = document.getElementById('btnExportCSV');
   const btnAddSt = document.getElementById('btnAddNewStudent');
   const btnEditSch = document.getElementById('btnEditWeeklySchedule');
-  const btnEditTodaySch = document.getElementById('btnEditTodaySchedule');
-  const btnCoachEditDaily = document.getElementById('btnCoachEditCurriculumDaily');
 
   if (isCoachAuth && currentStaff) {
     if (coachTab) coachTab.classList.remove('hidden');
@@ -245,8 +243,6 @@ function updateCoachStateUI() {
     if (boardTab) boardTab.classList.remove('hidden');
     if (boardMTab) boardMTab.classList.remove('hidden');
     if (btnEditSch) btnEditSch.classList.remove('hidden');
-    if (btnEditTodaySch) btnEditTodaySch.classList.remove('hidden');
-    if (btnCoachEditDaily) btnCoachEditDaily.classList.remove('hidden');
     if (staffCard) {
       staffCard.classList.remove('hidden');
       const nameEl = document.getElementById('staffCardName');
@@ -297,8 +293,6 @@ function updateCoachStateUI() {
     if (boardTab) boardTab.classList.remove('hidden');
     if (boardMTab) boardMTab.classList.remove('hidden');
     if (btnEditSch) btnEditSch.classList.add('hidden');
-    if (btnEditTodaySch) btnEditTodaySch.classList.add('hidden');
-    if (btnCoachEditDaily) btnCoachEditDaily.classList.add('hidden');
     if (staffCard) staffCard.classList.add('hidden');
     if (typeof renderParentView === 'function') renderParentView();
   }
@@ -431,7 +425,7 @@ function loginAsStudent(student) {
   }
 
   showToast(`เข้าสู่ระบบสำเร็จ ยินดีต้อนรับผู้ปกครองน้อง ${loggedInStudent.name}`);
-  triggerTelegramPush(`🏀 ยินดีต้อนรับผู้ปกครองน้อง ${loggedInStudent.name} เข้าสู่ระบบ DBO`, 'DBO Basketball Academy');
+  triggerTelegramPush(`ยินดีต้อนรับผู้ปกครองน้อง ${loggedInStudent.name} เข้าสู่ระบบ DBO`, 'DBO Basketball Academy');
 
   if (typeof registerWebPushSubscription === 'function' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
     registerWebPushSubscription(false);

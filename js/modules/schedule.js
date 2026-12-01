@@ -389,7 +389,7 @@ async function syncGoogleCalendarData() {
   } finally {
     renderMasterCalendarGrid();
     if (typeof renderCourtExpenseStatement === 'function') renderCourtExpenseStatement();
-    if (typeof showToast === 'function') showToast('🔄 ซิงค์ข้อมูลกับ Google Calendar เรียบร้อย');
+    if (typeof showToast === 'function') showToast('ซิงค์ข้อมูลกับ Google Calendar เรียบร้อย');
     setTimeout(() => {
       const activeIcon = document.getElementById('iconSyncGCal');
       if (activeIcon) activeIcon.classList.remove('animate-spin');
@@ -542,6 +542,14 @@ function renderMasterCalendarGrid() {
     grid.appendChild(cell);
   }
   if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function openTodayClassEditor() {
+  if (!isCoachAuth) return;
+  const dateKey = getTodayDateKey();
+  const date = new Date(dateKey + 'T12:00:00');
+  const session = getTrainingDay(date);
+  openCalendarDayModal(date.getDate(), session.weekday, session.isSaturday, session.isNormal, dateKey, false);
 }
 
 function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAttendanceActions = true) {
