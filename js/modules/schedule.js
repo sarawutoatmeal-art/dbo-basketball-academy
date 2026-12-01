@@ -213,14 +213,14 @@ function buildWeeklyScheduleCardsHtml(allowCoachEditButton = true) {
             </p>
           </div>
           <div class="flex items-center gap-1.5">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}">${isCanceled ? canceledBadge : d.badge}</span>
-            ${(isCoach && allowCoachEditButton) ? `<button type="button" onclick="openDayScheduleModal('${wInfo ? wInfo.dateKey : ''}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#241044] text-[#DEB95B] border border-[#DEB95B] hover:bg-[#38196B] cursor-pointer flex items-center gap-1"><i data-lucide="edit-3" class="w-3 h-3"></i><span>${editBtnText}</span></button>` : ''}
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}">${isCanceled ? canceledBadge : d.badge}</span>
+            ${(isCoach && allowCoachEditButton) ? `<button type="button" onclick="openDayScheduleModal('${wInfo ? wInfo.dateKey : ''}')" class="hit-44 h-7 px-2.5 rounded-md text-xs font-semibold bg-[#241044] text-white hover:bg-[#38196B] cursor-pointer inline-flex items-center gap-1"><i data-lucide="edit-3" class="w-3 h-3"></i><span>${editBtnText}</span></button>` : ''}
           </div>
         </div>
 
-        <!-- Minimal Toggle Button: Click to reveal topics -->
+        <!-- Minimal Toggle Button: Slim quiet link with 44px hit area -->
         <div class="flex items-center justify-between">
-          <button type="button" onclick="toggleWeeklyCurriculumDetails('${d.key}', this)" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 flex items-center gap-1.5 cursor-pointer transition shadow-2xs">
+          <button type="button" onclick="toggleWeeklyCurriculumDetails('${d.key}', this)" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-medium bg-white/80 hover:bg-white text-slate-700 border border-slate-200/80 inline-flex items-center gap-1.5 cursor-pointer transition-colors">
             <span class="curriculum-toggle-label">${isEn ? 'View Topics ▾' : 'ดูหัวข้อฝึกซ้อม ▾'}</span>
             <i data-lucide="chevron-down" class="curriculum-chevron-icon w-3.5 h-3.5 text-slate-500 transition-transform duration-200"></i>
           </button>

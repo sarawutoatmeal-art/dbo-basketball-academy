@@ -64,7 +64,9 @@ const DBO_I18N_DICT = {
     nav_today_class: 'คลาสวันนี้',
     nav_renew: 'ต่อคอร์ส',
     nav_register: 'สมัครเรียนใหม่',
+    nav_register_short: 'สมัครเรียน',
     nav_coach_board: 'Coach Board',
+    nav_coach_board_short: 'บอร์ดโค้ช',
     nav_coach_panel: 'แผงโค้ช',
 
     // Header & Status
@@ -80,7 +82,7 @@ const DBO_I18N_DICT = {
     login_subtitle: 'กรอกเบอร์โทรศัพท์มือถือที่ผูกกับนักเรียน',
     login_phone_label: 'เบอร์โทรศัพท์มือถือ',
     login_btn: 'เข้าสู่ระบบ',
-    login_link_btn: 'ผูกเบอร์กับนักเรียน (ต้องยืนยันตัวตน/รอโค้ชอนุมัติ)',
+    login_link_btn: 'ผูกเบอร์กับนักเรียน',
     login_today_btn: 'ดูตารางและคลาสวันนี้',
     login_new_prompt: 'สนใจสมัครเรียนบาสเกตบอลใหม่? ',
     login_new_link: 'กดสมัครเรียนที่นี่',
@@ -332,7 +334,9 @@ const DBO_I18N_DICT = {
     nav_today_class: "Today's Class",
     nav_renew: 'Renew Course',
     nav_register: 'Enroll New',
+    nav_register_short: 'Enroll',
     nav_coach_board: 'Coach Board',
+    nav_coach_board_short: 'Board',
     nav_coach_panel: 'Coach Admin',
 
     // Header & Status
@@ -348,7 +352,7 @@ const DBO_I18N_DICT = {
     login_subtitle: 'Enter mobile number linked to athlete account',
     login_phone_label: 'Mobile Phone Number',
     login_btn: 'Sign In',
-    login_link_btn: 'Link Phone to Student (Requires Verification)',
+    login_link_btn: 'Link Phone to Student',
     login_today_btn: "View Today's Class Board",
     login_new_prompt: 'New to DBO Basketball Academy? ',
     login_new_link: 'Enroll New Student Here',
@@ -664,7 +668,9 @@ function applyAppLanguageUI() {
   setSpan('nav-renew-payment', 'nav_renew');
   setSpan('nav-m-renew-payment', 'nav_renew');
   setSpan('nav-register-new', 'nav_register');
-  setSpan('nav-m-register-new', 'nav_register');
+  setSpan('nav-m-register-new', 'nav_register_short');
+  setSpan('nav-coach-board', 'nav_coach_board');
+  setSpan('nav-m-coach-board', 'nav_coach_board_short');
   setSpan('nav-coach-roster', 'nav_coach_panel');
   setSpan('nav-m-coach-roster', 'nav_coach_panel');
   setSpan('pcat-btn-history', 'cat_history');
@@ -685,7 +691,7 @@ function applyAppLanguageUI() {
   if (loginH1) loginH1.textContent = tLang('login_title');
   const loginP = document.querySelector('#parent-login-box .workspace-title p');
   if (loginP) loginP.textContent = tLang('login_subtitle');
-  const loginPhoneLabel = document.querySelector('label[for="loginPhone"]');
+  const loginPhoneLabel = document.querySelector('label[for="parentPhoneInput"], label[for="loginPhone"]');
   if (loginPhoneLabel) loginPhoneLabel.textContent = tLang('login_phone_label');
   const loginBtnSpan = document.querySelector('#btnLoginSubmit span');
   if (loginBtnSpan) loginBtnSpan.textContent = tLang('login_btn');
@@ -847,7 +853,7 @@ function applyAppLanguageUI() {
 // ========================================================
 function calculateAthleteAgeAndUCategory(student) {
   const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
-  if (!student) return { age: null, uCategory: isEn ? 'Birthday Pending' : 'ยังไม่ระบุวันเกิด', birthYear: null };
+  if (!student) return { age: null, ageText: '', uCategory: isEn ? 'Birthday Pending' : 'ยังไม่ระบุวันเกิด', birthYear: null };
   let age = null;
   let birthYear = null;
 
@@ -862,7 +868,7 @@ function calculateAthleteAgeAndUCategory(student) {
   }
 
   if (age === null || isNaN(age) || age <= 0) {
-    return { age: null, uCategory: isEn ? 'Birthday Pending' : 'รอระบุวันเกิด', birthYear: null };
+    return { age: null, ageText: '', uCategory: isEn ? 'Birthday Pending' : 'รอระบุวันเกิด', birthYear: null };
   }
 
   let uCat = 'Open';
@@ -873,7 +879,7 @@ function calculateAthleteAgeAndUCategory(student) {
   else if (age <= 16) uCat = 'U16';
   else if (age <= 18) uCat = 'U18';
 
-  return { age, uCategory: uCat, birthYear };
+  return { age, ageText: isEn ? `${age} yrs` : `${age} ปี`, uCategory: uCat, birthYear };
 }
 
 function maskCitizenId(cid) {

@@ -229,3 +229,104 @@ test('Declining a student rename keeps the original identity and quota', () => {
   assert.deepEqual(student, { id: 12, name: 'Demo One', remaining: 6 });
   assert.deepEqual(other, { id: 18, name: 'Demo Two', remaining: 2 });
 });
+
+test('Athlete age calculation never leaks undefined when birthdate is pending', () => {
+  const app = vm.createContext({ localStorage: { getItem: () => 'th', setItem() {} }, Date });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/i18n.js'), 'utf8'), app);
+  const pending = app.calculateAthleteAgeAndUCategory({ id: 1, name: 'ซับ' });
+  assert.equal(pending.age, null);
+  assert.equal(pending.ageText, '');
+  assert.equal(pending.uCategory, 'รอระบุวันเกิด');
+
+  const dated = app.calculateAthleteAgeAndUCategory({ id: 2, name: 'ไทม์', birthDate: '2015-05-10' });
+  assert.equal(typeof dated.age, 'number');
+  assert.match(dated.ageText, /^\d+ ปี$/);
+  assert.equal(dated.ageText.includes('undefined'), false);
+});
+
+test('Monthly membership counts coach check-ins within cycle without deducting session quota', async () => {
+  const monthlyStudent = {
+    id: 40,
+    name: 'MonthlyKid',
+    courseType: 'monthly',
+    startDate: '2026-11-20',
+    nextRenewal: '2026-12-20',
+    remaining: 0
+  };
+  const regularStudent = {
+    id: 41,
+    name: 'RegularKid',
+    courseType: 'regular',
+    remaining: 5
+  };
+  const rows = [
+    { dataset: { studentId: '40', status: 'attending' } },
+    { dataset: { studentId: '41', status: 'attending' } }
+  ];
+  const fields = {
+    editingRecordId: { value: '' },
+    recordDateInput: { value: '2026-11-26' },
+    recordSlotSelect: { value: 'คลาสปกติ 17:30 - 19:30 น.' },
+    recordCoachSelect: { value: 'โค้ชโอ๊ต (Head Coach)' },
+    recordTopicInput: { value: 'Shooting' },
+    recordSendPushCheckbox: { checked: false },
+    teachingRecordModal: { classList: { contains: () => false, add() {} } }
+  };
+  const app = loadAttendance({
+    window: { location: { hostname: 'localhost', search: '' } },
+    isCoachAuth: true,
+    loggedInStudent: null,
+    students: [monthlyStudent, regularStudent],
+    dailyAttendance: {
+      '2026-11-21': { 40: { status: 'attending', updatedBy: 'parent' } },
+      '2026-12-20': { 40: { status: 'attending', updatedBy: 'โค้ชโอ๊ต' } }
+    },
+    teachingRecords: [],
+    document: { getElementById: id => fields[id], querySelectorAll: () => rows },
+    showToast() {},
+    saveState() {},
+    confirm: () => true
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/config/constants.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
+  app.renderTeachingRecordsList = app.updateSessionDateDisplay = app.renderDailyAttendanceBoard = () => {};
+
+  assert.equal(app.calculateMonthlyNextRenewal('2026-01-31'), '2026-02-28');
+  assert.equal(app.calculateMonthlyNextRenewal('2026-12-15'), '2027-01-15');
+  assert.equal(app.getMonthlyCycleStatus(monthlyStudent, '2026-12-19').isDue, false);
+  assert.equal(app.getMonthlyCycleStatus(monthlyStudent, '2026-12-20').isDue, true);
+
+  await app.saveTeachingRecordFromModal();
+  assert.equal(monthlyStudent.remaining, 0);
+  assert.equal(regularStudent.remaining, 4);
+
+  const cycleCount = app.getMonthlyAttendanceCount(monthlyStudent, app.dailyAttendance, app.teachingRecords);
+  assert.equal(cycleCount.count, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(cycleCount.dates)), ['2026-11-26']);
+
+  app.deleteTeachingRecord(app.teachingRecords[0].id);
+  assert.equal(monthlyStudent.remaining, 0);
+  assert.equal(regularStudent.remaining, 5);
+});
+
+test('Coach Board landscape mode spreads 5v5 tokens across distinct coordinates', () => {
+  const app = vm.createContext({
+    window: {},
+    localStorage: { getItem: () => null, setItem() {} },
+    document: { addEventListener() {} }
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/coachBoard.js'), 'utf8'), app);
+  const tokens = app.getDefaultCoachBoardTokens('landscape');
+  const coords = tokens.map(t => app.toDisplayCoords(t.x, t.y, 'landscape'));
+  for (let i = 0; i < coords.length; i++) {
+    for (let j = i + 1; j < coords.length; j++) {
+      const dist = Math.hypot(coords[i].x - coords[j].x, coords[i].y - coords[j].y);
+      assert.ok(dist >= 10, `Tokens ${tokens[i].id} and ${tokens[j].id} are too close (${dist.toFixed(1)}%)`);
+    }
+  }
+
+  const halfTokens = app.getDefaultCoachBoardTokens('half');
+  assert.equal(halfTokens.filter(t => t.kind === 'offense').length, 3);
+  assert.equal(halfTokens.filter(t => t.kind === 'defense').length, 3);
+  assert.equal(halfTokens.filter(t => t.kind === 'ball').length, 1);
+});

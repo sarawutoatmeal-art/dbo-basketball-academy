@@ -138,79 +138,77 @@ function saveCoachBoardPrefs() {
 }
 
 function getDefaultCoachBoardTokens(mode = 'full', preset = '5out') {
+  const nameOf = (key, fallback) => (coachBoardState.lineupNames && coachBoardState.lineupNames[key]) || fallback;
+
   if (preset === 'cone_drill') {
+    if (mode === 'half') {
+      return [
+        { id: 'O1', kind: 'offense', num: '1', label: nameOf('O1', 'PG (1)'), x: 50, y: 66 },
+        { id: 'O2', kind: 'offense', num: '2', label: nameOf('O2', 'Wing (2)'), x: 22, y: 34 },
+        { id: 'O3', kind: 'offense', num: '3', label: nameOf('O3', 'Post (3)'), x: 78, y: 34 },
+        { id: 'C1', kind: 'cone', num: '', label: 'กรวย 1', x: 50, y: 50 },
+        { id: 'C2', kind: 'cone', num: '', label: 'กรวย 2', x: 36, y: 36 },
+        { id: 'C3', kind: 'cone', num: '', label: 'กรวย 3', x: 64, y: 24 },
+        { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 56, y: 70 }
+      ];
+    }
     return [
-      { id: 'O1', kind: 'offense', num: '57', label: 'Matthew', x: 50, y: 46 },
-      { id: 'O2', kind: 'offense', num: '89', label: 'John', x: 50, y: 54 },
-      { id: 'O3', kind: 'offense', num: '58', label: 'Greg', x: 50, y: 62 },
-      { id: 'O4', kind: 'offense', num: '99', label: 'Peter', x: 82, y: 28 },
-      { id: 'O5', kind: 'offense', num: '74', label: 'Josh', x: 18, y: 28 },
+      { id: 'O1', kind: 'offense', num: '1', label: nameOf('O1', 'PG (1)'), x: 50, y: 48 },
+      { id: 'O2', kind: 'offense', num: '2', label: nameOf('O2', 'SG (2)'), x: 50, y: 58 },
+      { id: 'O3', kind: 'offense', num: '3', label: nameOf('O3', 'SF (3)'), x: 50, y: 68 },
+      { id: 'O4', kind: 'offense', num: '4', label: nameOf('O4', 'PF (4)'), x: 82, y: 28 },
+      { id: 'O5', kind: 'offense', num: '5', label: nameOf('O5', 'C (5)'), x: 18, y: 28 },
       { id: 'C1', kind: 'cone', num: '', label: 'กรวย 1', x: 50, y: 36 },
       { id: 'C2', kind: 'cone', num: '', label: 'กรวย 2', x: 36, y: 28 },
       { id: 'C3', kind: 'cone', num: '', label: 'กรวย 3', x: 64, y: 22 },
       { id: 'C4', kind: 'cone', num: '', label: 'กรวย 4', x: 38, y: 16 },
-      { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 55, y: 45 }
+      { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 56, y: 48 }
     ];
   }
 
-  if (mode === 'full') {
-    // Exact Lineup & Sideline Bench from BLUELINDEN Full Court Screenshot (Photo 2)
-    const tokens = [
-      { id: 'O1', kind: 'offense', num: '57', label: 'Matthew', x: 30, y: 77 },
-      { id: 'O2', kind: 'offense', num: '89', label: 'John', x: 74, y: 77 },
-      { id: 'D1', kind: 'defense', num: '47', label: 'Kevin', x: 30, y: 69 },
-      { id: 'D2', kind: 'defense', num: '97', label: 'Steven', x: 70, y: 67 },
-      { id: 'D3', kind: 'defense', num: '77', label: 'David', x: 71, y: 37 },
-      { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 67, y: 44 },
-      // Bottom bench reserve tokens
-      { id: 'OB0', kind: 'offense', isBench: true, num: '99', label: 'Peter', x: 20, y: 93 },
-      { id: 'DB0', kind: 'defense', isBench: true, num: '68', label: 'Ryan', x: 32, y: 93 }
+  if (mode === 'half') {
+    // True 3x3 Half Court Lineup: 3 Offense (1-3) vs 3 Defense (X1-X3) + 1 Ball
+    return [
+      { id: 'O1', kind: 'offense', num: '1', label: nameOf('O1', 'PG (1)'), x: 50, y: 68 },
+      { id: 'O2', kind: 'offense', num: '2', label: nameOf('O2', 'Wing (2)'), x: 20, y: 50 },
+      { id: 'O3', kind: 'offense', num: '3', label: nameOf('O3', 'Post (3)'), x: 78, y: 48 },
+      { id: 'D1', kind: 'defense', num: 'X1', label: 'X1', x: 50, y: 50 },
+      { id: 'D2', kind: 'defense', num: 'X2', label: 'X2', x: 28, y: 36 },
+      { id: 'D3', kind: 'defense', num: 'X3', label: 'X3', x: 68, y: 34 },
+      { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 57, y: 72 }
     ];
-
-    // Left Sideline Bench Reserves (Team A Blue 12..20)
-    for (let i = 12; i <= 20; i++) {
-      const idx = i - 12;
-      tokens.push({
-        id: `OB_${i}`,
-        kind: 'offense',
-        isBench: true,
-        num: String(i),
-        label: `Player ${i}`,
-        x: 6,
-        y: Math.round(23 + idx * 7)
-      });
-    }
-
-    // Right Sideline Bench Reserves (Team B Red 12..20)
-    for (let i = 12; i <= 20; i++) {
-      const idx = i - 12;
-      tokens.push({
-        id: `DB_${i}`,
-        kind: 'defense',
-        isBench: true,
-        num: String(i),
-        label: `Player ${i}`,
-        x: 94,
-        y: Math.round(23 + idx * 7)
-      });
-    }
-
-    return tokens;
   }
 
-  // Default Wide 3x3 Half Court Lineup
+  if (mode === 'landscape') {
+    // Full Court Landscape 5v5 Spread (Canonical coords map via toDisplayCoords -> dispX=y, dispY=100-x)
+    return [
+      { id: 'O1', kind: 'offense', num: '1', label: nameOf('O1', 'PG (1)'), x: 50, y: 46 },
+      { id: 'O2', kind: 'offense', num: '2', label: nameOf('O2', 'SG (2)'), x: 84, y: 60 },
+      { id: 'O3', kind: 'offense', num: '3', label: nameOf('O3', 'SF (3)'), x: 88, y: 88 },
+      { id: 'O4', kind: 'offense', num: '4', label: nameOf('O4', 'PF (4)'), x: 14, y: 88 },
+      { id: 'O5', kind: 'offense', num: '5', label: nameOf('O5', 'C (5)'), x: 16, y: 60 },
+      { id: 'D1', kind: 'defense', num: 'X1', label: 'X1', x: 50, y: 62 },
+      { id: 'D2', kind: 'defense', num: 'X2', label: 'X2', x: 74, y: 72 },
+      { id: 'D3', kind: 'defense', num: 'X3', label: 'X3', x: 26, y: 72 },
+      { id: 'D4', kind: 'defense', num: 'X4', label: 'X4', x: 64, y: 86 },
+      { id: 'D5', kind: 'defense', num: 'X5', label: 'X5', x: 36, y: 86 },
+      { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 56, y: 38 }
+    ];
+  }
+
+  // Full Court Portrait 5v5 Lineup (5 Offense + 5 Defense + Ball)
   return [
-    { id: 'O1', kind: 'offense', num: '57', label: 'Matthew', x: 50, y: 55 },
-    { id: 'O2', kind: 'offense', num: '89', label: 'John', x: 26, y: 48 },
-    { id: 'O3', kind: 'offense', num: '58', label: 'Greg', x: 18, y: 78 },
-    { id: 'O4', kind: 'offense', num: '99', label: 'Peter', x: 82, y: 78 },
-    { id: 'O5', kind: 'offense', num: '74', label: 'Josh', x: 74, y: 48 },
-    { id: 'D1', kind: 'defense', num: '47', label: 'Kevin', x: 50, y: 44 },
-    { id: 'D2', kind: 'defense', num: '68', label: 'Ryan', x: 38, y: 40 },
-    { id: 'D3', kind: 'defense', num: '97', label: 'Steven', x: 62, y: 40 },
-    { id: 'D4', kind: 'defense', num: '77', label: 'Justin', x: 42, y: 22 },
-    { id: 'D5', kind: 'defense', num: '77', label: 'David', x: 58, y: 22 },
-    { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 50, y: 63 }
+    { id: 'O1', kind: 'offense', num: '1', label: nameOf('O1', 'PG (1)'), x: 50, y: 44 },
+    { id: 'O2', kind: 'offense', num: '2', label: nameOf('O2', 'SG (2)'), x: 18, y: 32 },
+    { id: 'O3', kind: 'offense', num: '3', label: nameOf('O3', 'SF (3)'), x: 82, y: 32 },
+    { id: 'O4', kind: 'offense', num: '4', label: nameOf('O4', 'PF (4)'), x: 26, y: 16 },
+    { id: 'O5', kind: 'offense', num: '5', label: nameOf('O5', 'C (5)'), x: 74, y: 16 },
+    { id: 'D1', kind: 'defense', num: 'X1', label: 'X1', x: 50, y: 32 },
+    { id: 'D2', kind: 'defense', num: 'X2', label: 'X2', x: 26, y: 26 },
+    { id: 'D3', kind: 'defense', num: 'X3', label: 'X3', x: 74, y: 26 },
+    { id: 'D4', kind: 'defense', num: 'X4', label: 'X4', x: 34, y: 14 },
+    { id: 'D5', kind: 'defense', num: 'X5', label: 'X5', x: 66, y: 14 },
+    { id: 'BALL', kind: 'ball', num: '', label: 'บอล', x: 57, y: 46 }
   ];
 }
 
@@ -342,12 +340,21 @@ function renderTokenColorPickers() {
 
   const themes = Object.values(DBO_TOKEN_THEMES);
 
+  const offDot = document.getElementById('boardLiveOffenseDot');
+  const defDot = document.getElementById('boardLiveDefenseDot');
+  if (offDot && DBO_TOKEN_THEMES[coachBoardState.offenseTheme]) {
+    offDot.style.background = DBO_TOKEN_THEMES[coachBoardState.offenseTheme].swatch;
+  }
+  if (defDot && DBO_TOKEN_THEMES[coachBoardState.defenseTheme]) {
+    defDot.style.background = DBO_TOKEN_THEMES[coachBoardState.defenseTheme].swatch;
+  }
+
   if (offContainer) {
     offContainer.innerHTML = themes.map(t => {
       const active = coachBoardState.offenseTheme === t.id;
       return `
-        <button type="button" onclick="setCoachBoardTokenTheme('offense', '${t.id}')" title="${t.name}" aria-label="สีทีมบุก ${t.name}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${active ? 'bg-[#241044] text-[#DEB95B] border-[#DEB95B] ring-2 ring-[#DEB95B]' : 'bg-nike-cloud text-nike-ink border-nike-hairlineSoft hover:bg-purple-100/60'}">
-          <span class="w-4 h-4 rounded-full flex-shrink-0 border border-black/30" style="background:${t.bg};"></span>
+        <button type="button" onclick="setCoachBoardTokenTheme('offense', '${t.id}')" title="${t.name}" aria-label="สีทีมบุก ${t.name}" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${active ? 'bg-[#241044] text-white border-[#241044]' : 'bg-nike-cloud text-nike-ink border-nike-hairlineSoft hover:bg-neutral-200/70'}">
+          <span class="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-black/20" style="background:${t.bg};"></span>
           <span>${t.name}</span>
         </button>
       `;
@@ -358,8 +365,8 @@ function renderTokenColorPickers() {
     defContainer.innerHTML = themes.map(t => {
       const active = coachBoardState.defenseTheme === t.id;
       return `
-        <button type="button" onclick="setCoachBoardTokenTheme('defense', '${t.id}')" title="${t.name}" aria-label="สีทีมรับ ${t.name}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${active ? 'bg-[#241044] text-[#DEB95B] border-[#DEB95B] ring-2 ring-[#DEB95B]' : 'bg-nike-cloud text-nike-ink border-nike-hairlineSoft hover:bg-purple-100/60'}">
-          <span class="w-4 h-4 rounded-full flex-shrink-0 border border-black/30" style="background:${t.bg};"></span>
+        <button type="button" onclick="setCoachBoardTokenTheme('defense', '${t.id}')" title="${t.name}" aria-label="สีทีมรับ ${t.name}" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${active ? 'bg-[#241044] text-white border-[#241044]' : 'bg-nike-cloud text-nike-ink border-nike-hairlineSoft hover:bg-neutral-200/70'}">
+          <span class="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-black/20" style="background:${t.bg};"></span>
           <span>${t.name}</span>
         </button>
       `;
@@ -367,14 +374,7 @@ function renderTokenColorPickers() {
   }
 
   if (defQuickContainer) {
-    defQuickContainer.innerHTML = themes.map(t => {
-      const active = coachBoardState.defenseTheme === t.id;
-      return `
-        <button type="button" onclick="setCoachBoardTokenTheme('defense', '${t.id}')" title="เปลี่ยนสีหมาก X1-X5: ${t.name}" aria-label="เปลี่ยนสีหมาก X1-X5 เป็น ${t.name}" class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-black transition-transform cursor-pointer" style="background:${t.bg}; color:${t.text}; border: 2px solid ${active ? '#DEB95B' : t.border}; transform: ${active ? 'scale(1.22)' : 'scale(1)'}; box-shadow: ${active ? '0 0 0 2px #241044, 0 0 0 4px #DEB95B' : 'none'};">
-          X
-        </button>
-      `;
-    }).join('');
+    defQuickContainer.innerHTML = '';
   }
 }
 
@@ -393,9 +393,11 @@ function toggleCoachBoardDrawer(drawerName) {
     if (btn) {
       btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       if (isOpen) {
-        btn.classList.add('ring-2', 'ring-[#DEB95B]', 'bg-[#241044]', 'text-[#DEB95B]');
+        btn.classList.remove('bg-nike-cloud', 'text-nike-ink', 'border-nike-hairlineSoft');
+        btn.classList.add('bg-[#241044]', 'text-white', 'border-[#241044]');
       } else {
-        btn.classList.remove('ring-2', 'ring-[#DEB95B]', 'bg-[#241044]', 'text-[#DEB95B]');
+        btn.classList.remove('bg-[#241044]', 'text-white', 'border-[#241044]');
+        btn.classList.add('bg-nike-cloud', 'text-nike-ink', 'border-nike-hairlineSoft');
       }
     }
   });
@@ -623,53 +625,68 @@ function renderCoachBoardTokens() {
 }
 
 function updateCoachBoardToolbarUI() {
-  // Court Mode buttons
+  const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
+  // Court Mode buttons (Single-row segmented control)
   ['full', 'landscape', 'half'].forEach(m => {
     const btn = document.getElementById(`btnCourtMode-${m}`);
     if (btn) {
       const active = coachBoardState.courtMode === m;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       btn.className = active
-        ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-[#DEB95B] text-[#241044] border border-[#DEB95B] shadow-2xs cursor-pointer transition-all'
-        : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/20 hover:bg-white/20 cursor-pointer transition-all';
+        ? 'hit-44 h-8 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#241044] cursor-pointer transition-colors'
+        : 'hit-44 h-8 rounded-lg text-xs font-medium text-white/85 hover:text-white cursor-pointer transition-colors';
     }
     const fsBtn = document.getElementById(`btnFsCourt-${m}`);
     if (fsBtn) {
       const active = coachBoardState.courtMode === m;
+      fsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
       fsBtn.className = active
-        ? 'px-2.5 py-1 rounded-full text-[11px] font-black bg-[#DEB95B] text-[#241044] shadow-xs cursor-pointer transition-all'
-        : 'px-2.5 py-1 rounded-full text-[11px] font-bold text-white hover:bg-white/20 cursor-pointer transition-all';
+        ? 'min-h-[38px] min-w-[48px] px-3 py-1.5 rounded-full text-xs font-black bg-[#DEB95B] text-[#241044] shadow-xs cursor-pointer transition-colors'
+        : 'min-h-[38px] min-w-[48px] px-3 py-1.5 rounded-full text-xs font-bold text-white hover:bg-white/20 cursor-pointer transition-colors';
     }
   });
 
-  // Tool Mode buttons
+  // Tool Mode buttons (Monochrome 5-segment track, active = solid ink + white)
   ['move', 'arrow', 'dribble', 'screen', 'pen'].forEach(t => {
     const btn = document.getElementById(`btnBoardTool-${t}`);
     if (btn) {
       const active = coachBoardState.tool === t;
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       btn.className = active
-        ? 'dbo-tool-btn active flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#241044] text-[#DEB95B] ring-2 ring-[#DEB95B] cursor-pointer transition-all'
-        : 'dbo-tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft hover:bg-purple-100/60 cursor-pointer transition-all';
+        ? 'dbo-tool-btn active hit-44 py-1.5 px-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#241044] text-white flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition-colors'
+        : 'dbo-tool-btn hit-44 py-1.5 px-1 rounded-lg text-[11px] sm:text-xs font-medium text-nike-ash hover:text-nike-ink flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition-colors';
     }
   });
+
+  const iconSpan = document.getElementById('floatingToolCycleIcon');
+  if (iconSpan && typeof COACH_BOARD_CYCLE_LABELS !== 'undefined') {
+    iconSpan.innerText = COACH_BOARD_CYCLE_LABELS[coachBoardState.tool] || 'ขยับ';
+  }
 
   // Line Color swatches
   document.querySelectorAll('[data-board-color]').forEach(sw => {
     const c = sw.getAttribute('data-board-color');
     const active = c.toLowerCase() === coachBoardState.strokeColor.toLowerCase();
-    sw.style.transform = active ? 'scale(1.18)' : 'scale(1)';
-    sw.style.boxShadow = active ? '0 0 0 2px #241044, 0 0 0 4px #DEB95B' : 'none';
+    sw.style.transform = active ? 'scale(1.15)' : 'scale(1)';
+    sw.style.boxShadow = active ? '0 0 0 2px #FFFFFF, 0 0 0 4px #241044' : 'none';
   });
 
-  // Defense toggle button
+  // Defense toggle button (Quiet utility pill — never steals primary #241044 fill from Row 1)
   const defBtn = document.getElementById('btnToggleBoardDefense');
   if (defBtn) {
-    const defTheme = DBO_TOKEN_THEMES[coachBoardState.defenseTheme] || DBO_TOKEN_THEMES.gold;
+    defBtn.setAttribute('aria-pressed', coachBoardState.showDefense ? 'true' : 'false');
     defBtn.className = coachBoardState.showDefense
-      ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-[#241044] text-[#DEB95B] border border-[#DEB95B] flex items-center gap-1.5 cursor-pointer transition-all'
-      : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-nike-cloud text-nike-mute border border-nike-hairlineSoft flex items-center gap-1.5 cursor-pointer transition-all';
-    const span = defBtn.querySelector('span');
-    if (span) span.textContent = coachBoardState.showDefense ? `X1-X5 (${defTheme.name})` : 'X1-X5: ปิด';
+      ? 'hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold bg-[#241044]/10 text-nike-ink border border-[#241044]/25 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
+      : 'hit-44 h-8 px-2.5 rounded-lg text-xs font-medium bg-nike-cloud text-nike-mute border border-nike-hairlineSoft flex items-center justify-center gap-1.5 cursor-pointer transition-colors';
+    const dot = document.getElementById('boardDefenseStatusDot');
+    if (dot) dot.className = coachBoardState.showDefense ? 'w-2 h-2 rounded-full bg-[#007D48] flex-shrink-0' : 'w-2 h-2 rounded-full bg-slate-300 flex-shrink-0';
+    const spans = defBtn.querySelectorAll('span');
+    const textSpan = spans[spans.length - 1];
+    if (textSpan) {
+      textSpan.textContent = coachBoardState.showDefense
+        ? (isEn ? 'Def X: On' : 'ทีมรับ X: เปิด')
+        : (isEn ? 'Def X: Off' : 'ทีมรับ X: ปิด');
+    }
   }
 
   // Stage cursor
@@ -1038,7 +1055,7 @@ async function toggleCoachBoardFullscreen() {
   const btn = document.getElementById('btnCoachBoardFullscreen');
   if (btn) {
     const span = btn.querySelector('span');
-    if (span) span.textContent = coachBoardState.isFullscreen ? 'ออกจากเต็มจอ' : 'เต็มจอ iPad / มือถือ';
+    if (span) span.textContent = coachBoardState.isFullscreen ? 'ออกจากเต็มจอ' : 'เต็มจอ';
   }
 
   updateCoachBoardToolbarUI();
@@ -1063,7 +1080,7 @@ document.addEventListener('fullscreenchange', () => {
     const btn = document.getElementById('btnCoachBoardFullscreen');
     if (btn) {
       const span = btn.querySelector('span');
-      if (span) span.textContent = 'เต็มจอ iPad / มือถือ';
+      if (span) span.textContent = 'เต็มจอ';
     }
     updateCoachBoardToolbarUI();
     setTimeout(() => {
