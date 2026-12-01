@@ -349,35 +349,49 @@ function renderParentView(matchedList) {
   const typeBadge = document.getElementById('dash-student-type');
   const maxQuotaEl = document.getElementById('dash-max-quota');
   const periodEl = document.getElementById('dash-course-period');
+  const quotaCardTitleEl = document.getElementById('dash-quota-card-title');
+  const quotaUnitEl = document.getElementById('dash-quota-unit');
+  const heroBadgeStatusEl = document.getElementById('hero-badge-status');
+  const heroBadgeTextEl = document.getElementById('hero-badge-text');
 
   if (loggedInStudent.courseType === 'monthly') {
     const mStatus = getMonthlyCycleStatus(loggedInStudent);
-    typeBadge.innerText = 'แพ็กเกจรายเดือน (2 วัน/สัปดาห์)';
+    typeBadge.innerText = isEn ? 'Monthly Membership' : 'แพ็กเกจรายเดือน';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
-    maxQuotaEl.innerText = `วัน (ตัดรอบ ${mStatus.cutoffThaiShort})`;
-    periodEl.innerText = `เริ่มรอบ ${mStatus.startThaiShort} • ตัดรอบถัดไป ${mStatus.cutoffThaiFull}`;
+    if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Monthly Check-ins' : 'เช็คชื่อเข้าซ้อมรอบเดือนนี้';
+    if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
+    if (maxQuotaEl) maxQuotaEl.innerText = isEn ? '(Monthly · No session limit)' : 'ในรอบเดือนนี้ (ไม่จำกัดครั้ง)';
+    if (periodEl) periodEl.innerText = isEn
+      ? `Cycle: ${mStatus.startDateStr} → ${mStatus.cutoffDateStr}`
+      : `เริ่มรอบ ${mStatus.startThaiShort} • ตัดรอบ ${mStatus.cutoffThaiFull}`;
   } else if (loggedInStudent.courseType === 'saturday') {
-    typeBadge.innerText = 'คอร์สวันเสาร์ 4 ครั้ง (Coach Oat)';
+    typeBadge.innerText = isEn ? 'Saturday Course (4 Sessions)' : 'คอร์สวันเสาร์ 4 ครั้ง (Coach Oat)';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300';
-    maxQuotaEl.innerText = '/ 4 ครั้ง';
-    periodEl.innerText = 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (เสาร์ 16:00-17:30 น.)';
+    if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Remaining Sessions' : 'สิทธิ์คงเหลือ';
+    if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
+    maxQuotaEl.innerText = isEn ? '/ 4 sessions' : '/ 4 ครั้ง';
+    periodEl.innerText = isEn ? 'No expiry • Complete all sessions (Sat 16:00–17:30)' : 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (เสาร์ 16:00-17:30 น.)';
   } else if (loggedInStudent.courseType === 'both') {
-    typeBadge.innerText = 'คอร์สปกติ 10 ครั้ง + วันเสาร์';
+    typeBadge.innerText = isEn ? 'Regular 10 + Saturday 4' : 'คอร์สปกติ 10 ครั้ง + วันเสาร์';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300';
-    maxQuotaEl.innerText = '/ 10 ครั้ง';
-    periodEl.innerText = 'ไม่มีวันตัดรอบ • เรียนให้ครบตามจำนวนครั้ง';
+    if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Remaining Sessions' : 'สิทธิ์คงเหลือ';
+    if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
+    maxQuotaEl.innerText = isEn ? '/ 10 sessions' : '/ 10 ครั้ง';
+    periodEl.innerText = isEn ? 'No expiry • Complete all sessions' : 'ไม่มีวันตัดรอบ • เรียนให้ครบตามจำนวนครั้ง';
   } else {
-    typeBadge.innerText = 'คอร์สปกติ 10 ครั้ง';
+    typeBadge.innerText = isEn ? 'Regular Course (10 Sessions)' : 'คอร์สปกติ 10 ครั้ง';
     typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
-    maxQuotaEl.innerText = '/ 10 ครั้ง';
-    periodEl.innerText = 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (จ./อ./พฤ.)';
+    if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Remaining Sessions' : 'สิทธิ์คงเหลือ';
+    if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
+    maxQuotaEl.innerText = isEn ? '/ 10 sessions' : '/ 10 ครั้ง';
+    periodEl.innerText = isEn ? 'No expiry • Complete all sessions (Mon/Tue/Thu)' : 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (จ./อ./พฤ.)';
   }
 
   document.getElementById('renewingStudentName').innerText = displayName;
   document.getElementById('renewingStudentPhone').innerText = loggedInStudent.phone;
   document.getElementById('slipStudentName').value = loggedInStudent.name;
 
-  // Remaining Quota & Dynamic Progress Percentage (Matches exact student quota or monthly cutoff)
+  // Remaining Quota & Dynamic Progress Percentage (Matches exact student quota or monthly check-in count)
   const isSaturday = loggedInStudent.courseType === 'saturday';
   const rem = isSaturday
     ? (loggedInStudent.saturdayRemaining !== undefined ? loggedInStudent.saturdayRemaining : (loggedInStudent.remaining || 0))
@@ -392,41 +406,56 @@ function renderParentView(matchedList) {
 
   if (loggedInStudent.courseType === 'monthly') {
     const mStatus = getMonthlyCycleStatus(loggedInStudent);
+    const mAtt = (typeof getMonthlyAttendanceCount === 'function')
+      ? getMonthlyAttendanceCount(loggedInStudent)
+      : { count: 0 };
     const daysDisplay = Math.max(0, mStatus.daysLeft);
-    const monthPct = mStatus.isDue ? 0 : Math.max(5, Math.min(100, Math.round((daysDisplay / 30) * 100)));
+    const elapsedPct = mStatus.isDue ? 100 : Math.max(6, Math.min(100, Math.round(((30 - Math.min(30, daysDisplay)) / 30) * 100)));
 
-    if (progPctEl) progPctEl.innerText = `${monthPct}%`;
+    if (remNumEl) {
+      remNumEl.innerText = mAtt.count;
+      remNumEl.className = mStatus.isDue
+        ? 'text-5xl sm:text-6xl font-black text-[#D30005] font-mono tracking-tight'
+        : 'text-5xl sm:text-6xl font-black text-nike-ink font-mono tracking-tight';
+    }
+    if (progPctEl) {
+      progPctEl.innerText = mStatus.isDue
+        ? (isEn ? 'Expired' : 'ครบรอบแล้ว')
+        : (isEn ? `${daysDisplay}d left` : `เหลือ ${daysDisplay} วัน`);
+    }
     if (!mStatus.isDue) {
-      if (remNumEl) {
-        remNumEl.innerText = daysDisplay;
-        remNumEl.className = 'text-4xl sm:text-5xl font-black text-nike-ink font-mono tracking-tight';
-      }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = isEn ? `Monthly · ${daysDisplay}d left` : `รายเดือน • เหลืออีก ${daysDisplay} วัน`;
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#007D48]/10 text-[#007D48] border border-[#007D48]/20 flex items-center gap-1.5';
       if (badgeStatusEl) {
-        badgeStatusEl.innerText = 'อยู่ในรอบรายเดือน';
+        badgeStatusEl.innerText = isEn ? 'Active Monthly' : 'อยู่ในรอบรายเดือน';
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#007D48]/10 text-[#007D48] border border-[#007D48]/20';
       }
       if (progBarEl) {
-        progBarEl.style.width = monthPct + '%';
+        progBarEl.style.width = elapsedPct + '%';
         progBarEl.className = 'h-2 rounded-full bg-[#007D48] transition-all duration-500';
       }
       if (renewNoticeEl) {
-        renewNoticeEl.innerText = `ตัดรอบวันที่ ${mStatus.cutoffThaiFull} (จะแจ้งเตือนเมื่อถึงวันตัดรอบ)`;
+        renewNoticeEl.className = 'text-[#007D48] font-bold';
+        renewNoticeEl.innerText = isEn
+          ? `Cutoff: ${mStatus.cutoffDateStr}`
+          : `หมดคอร์ส/ตัดรอบ ${mStatus.cutoffThaiShort}`;
       }
     } else {
-      if (remNumEl) {
-        remNumEl.innerText = 0;
-        remNumEl.className = 'text-4xl sm:text-5xl font-black text-[#D30005] font-mono tracking-tight';
-      }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = isEn ? 'Cycle Expired' : 'ครบกำหนดตัดรอบแล้ว';
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#D30005]/10 text-[#D30005] border border-[#D30005]/20 flex items-center gap-1.5';
       if (badgeStatusEl) {
-        badgeStatusEl.innerText = 'ครบกำหนดตัดรอบ';
+        badgeStatusEl.innerText = isEn ? 'Cycle Expired' : 'ครบกำหนดตัดรอบ';
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#D30005]/10 text-[#D30005] border border-[#D30005]/20';
       }
       if (progBarEl) {
-        progBarEl.style.width = '0%';
+        progBarEl.style.width = '100%';
         progBarEl.className = 'h-2 rounded-full bg-[#D30005] transition-all duration-500';
       }
       if (renewNoticeEl) {
-        renewNoticeEl.innerText = `ครบรอบตัดยอดวันที่ ${mStatus.cutoffThaiFull} แล้ว กรุณาสมัครต่อรอบใหม่`;
+        renewNoticeEl.className = 'text-[#D30005] font-bold';
+        renewNoticeEl.innerText = isEn
+          ? `Ended on ${mStatus.cutoffDateStr} — Please renew`
+          : `ครบกำหนดตัดรอบ ${mStatus.cutoffThaiShort} แล้ว กรุณาต่อรอบใหม่`;
       }
     }
   } else {
@@ -514,10 +543,19 @@ function renderParentView(matchedList) {
     historyHeadingNameEl.textContent = `${isEn ? 'For ' : 'ของ '}${displayName}`;
   }
 
+  const isMonthlyStudent = student.courseType === 'monthly';
+  const monthlyCycleAtt = isMonthlyStudent && typeof getMonthlyAttendanceCount === 'function'
+    ? getMonthlyAttendanceCount(student)
+    : { count: 0, dates: [] };
+  const monthlyOrdinalByDate = new Map();
+  if (isMonthlyStudent && Array.isArray(monthlyCycleAtt.dates)) {
+    monthlyCycleAtt.dates.forEach((dk, i) => monthlyOrdinalByDate.set(dk, i + 1));
+  }
+
   historyTbody.innerHTML = dates.map((dateKey, idx) => {
     const entry = history.get(dateKey);
     const balanceAfterThisSession = runningBalance;
-    if (entry.deduction) {
+    if (!isMonthlyStudent && entry.deduction) {
       runningBalance += Number(entry.deduction);
     }
 
@@ -540,11 +578,22 @@ function renderParentView(matchedList) {
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span><span>${label}</span></span>`
         : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>✓ ${label}</span></span>`;
 
-    const quotaBadgeHtml = entry.deduction
-      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap">−${entry.deduction} ${tLang('sessions_unit')}</span>`
-      : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">0</span>`;
-
-    const balanceBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-[#241044] text-[#DEB95B] whitespace-nowrap">${tLang('remaining_balance_prefix')}${balanceAfterThisSession} ${tLang('sessions_unit')}</span>`;
+    let quotaBadgeHtml = '';
+    let balanceBadgeHtml = '';
+    if (isMonthlyStudent) {
+      const ord = monthlyOrdinalByDate.get(dateKey);
+      quotaBadgeHtml = !isLeave && !isParentRsvp
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">${isEn ? 'Monthly' : 'รายเดือน'}</span>`
+        : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">-</span>`;
+      balanceBadgeHtml = ord
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-[#241044] text-[#DEB95B] whitespace-nowrap">${isEn ? `Visit #${ord}` : `ครั้งที่ ${ord}`}</span>`
+        : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 whitespace-nowrap">${isEn ? 'Monthly' : 'รอบรายเดือน'}</span>`;
+    } else {
+      quotaBadgeHtml = entry.deduction
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap">−${entry.deduction} ${tLang('sessions_unit')}</span>`
+        : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">0</span>`;
+      balanceBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-[#241044] text-[#DEB95B] whitespace-nowrap">${tLang('remaining_balance_prefix')}${balanceAfterThisSession} ${tLang('sessions_unit')}</span>`;
+    }
 
     const zebraBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F3FA]';
     const rowAccent = isLeave
@@ -1205,11 +1254,15 @@ function handleCourseTypeChange(val) {
     if (privateGroup) privateGroup.classList.add('hidden');
     if (hint) {
       if (val === 'monthly') {
-        const startVal = (startInput && startInput.value) ? startInput.value : '';
+        if (startInput && !startInput.value && typeof getTodayDateKey === 'function') {
+          startInput.value = getTodayDateKey();
+        }
+        const startVal = (startInput && startInput.value) ? startInput.value : (typeof getTodayDateKey === 'function' ? getTodayDateKey() : '');
         const cutoffStr = calculateMonthlyNextRenewal(startVal);
+        const startThai = formatThaiDateFull(startVal);
         const cutoffThai = formatThaiDateFull(cutoffStr);
         hint.className = 'text-[11px] font-semibold text-emerald-700';
-        hint.innerText = `* แพ็กเกจรายเดือน: จะตัดรอบในวันเดียวกันของเดือนถัดไป (${cutoffThai}) และแจ้งเตือนให้สมัครใหม่เมื่อถึงวันตัดรอบ`;
+        hint.innerText = `* แพ็กเกจรายเดือน (ไม่จำกัดครั้ง นับจำนวนวันที่มาซ้อม): เริ่ม ${startThai} ➔ หมดคอร์ส/ตัดรอบ ${cutoffThai}`;
       } else {
         hint.className = 'text-[11px] text-slate-500';
         hint.innerText = '* คอร์สรายครั้ง / วันเสาร์ ไม่มีวันตัดรอบ — เรียนให้ครบตามจำนวนครั้งให้หมดไปก็พอ';
@@ -1349,7 +1402,7 @@ function handleNewStudentRegister(e) {
   const phone = document.getElementById('regParentPhone').value.trim();
   const school = document.getElementById('regSchool').value.trim();
   const courseType = getRegistrationCourseType();
-  const startDate = document.getElementById('regStartDate').value;
+  const startDate = document.getElementById('regStartDate').value || (typeof getTodayDateKey === 'function' ? getTodayDateKey() : '');
   const parentName = document.getElementById('regParentName').value.trim() || `ผู้ปกครองน้อง ${nickName}`;
 
   const amount = calculateFee();

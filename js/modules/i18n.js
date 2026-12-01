@@ -701,9 +701,14 @@ function applyAppLanguageUI() {
   if (athleteModalBtnSpan) athleteModalBtnSpan.textContent = tLang('athlete_modal_btn');
 
   // Quota card labels
-  const quotaHeaderLabel = document.querySelector('.player-quota .text-nike-ink.uppercase');
-  if (quotaHeaderLabel) quotaHeaderLabel.textContent = tLang('remaining_quota_label');
-  const quotaUnitLabel = document.querySelector('.player-quota .text-sm.font-bold.text-nike-mute');
+  const isLoggedMonthly = (typeof loggedInStudent !== 'undefined' && loggedInStudent && loggedInStudent.courseType === 'monthly');
+  const quotaHeaderLabel = document.getElementById('dash-quota-card-title') || document.querySelector('.player-quota .text-nike-ink.uppercase');
+  if (quotaHeaderLabel) {
+    quotaHeaderLabel.textContent = isLoggedMonthly
+      ? (isEn ? 'Monthly Check-ins' : 'เช็คชื่อเข้าซ้อมรอบเดือนนี้')
+      : tLang('remaining_quota_label');
+  }
+  const quotaUnitLabel = document.getElementById('dash-quota-unit') || document.querySelector('.player-quota .text-sm.font-bold.text-nike-mute');
   if (quotaUnitLabel) quotaUnitLabel.textContent = tLang('sessions_unit');
 
   // Attendance history table headers

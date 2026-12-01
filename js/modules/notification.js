@@ -595,13 +595,23 @@ function dismissLockScreenBanner() {
 
 // Specific Alert Helpers
 function notifyAttendanceCheckIn(studentName, coachName, timeStr, remainingCount, studentId = null) {
+  const matchedSt = (typeof students !== 'undefined' && Array.isArray(students))
+    ? students.find(s => (studentId != null && String(s.id) === String(studentId)) || s.name === studentName)
+    : null;
+  let statusSummary = `สิทธิ์คงเหลือ: ${remainingCount} ครั้ง`;
+  if (matchedSt && matchedSt.courseType === 'monthly') {
+    const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(matchedSt) : { count: 1 };
+    const mStatus = (typeof getMonthlyCycleStatus === 'function') ? getMonthlyCycleStatus(matchedSt) : null;
+    statusSummary = `แพ็กเกจรายเดือน • มาซ้อมรอบนี้แล้ว ${mAtt.count} ครั้ง${mStatus ? ` (ตัดรอบ ${mStatus.cutoffThaiShort})` : ''}`;
+  }
+
   sendSystemLockscreenNotification({
     title: 'เช็คชื่อเข้าฝึกซ้อมแล้ว',
     subtitle: 'from DBO Academy',
-    body: `น้อง ${studentName} • IN ${timeStr || '17:00'} • สิทธิ์คงเหลือ: ${remainingCount} ครั้ง`,
+    body: `น้อง ${studentName} • IN ${timeStr || '17:00'} • ${statusSummary}`,
     tag: 'checkin-' + studentName
   });
-  triggerTelegramPush(`น้อง ${studentName} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'} • โควต้าคงเหลือ: ${remainingCount} ครั้ง`, 'เช็คชื่อเข้าเรียนสำเร็จ');
+  triggerTelegramPush(`น้อง ${studentName} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'} • ${statusSummary}`, 'เช็คชื่อเข้าเรียนสำเร็จ');
 
   // Trigger Real Native Web Push to Parent's Device Outside App
   if (typeof sendCloudWebPush === 'function') {
@@ -609,7 +619,7 @@ function notifyAttendanceCheckIn(studentName, coachName, timeStr, remainingCount
       targetStudentId: studentId,
       targetStudentName: studentName,
       title: `น้อง ${studentName} เช็คชื่อเข้าเรียนแล้ว`,
-      body: `น้อง ${studentName} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'} • โควต้าคงเหลือ: ${remainingCount} ครั้ง`,
+      body: `น้อง ${studentName} เข้าฝึกซ้อมเรียบร้อยแล้ว (${timeStr || '17:00 น.'}) โดย ${coachName || 'โค้ช'} • ${statusSummary}`,
       tag: `dbo-checkin-${studentId || studentName}-${Date.now()}`
     });
   }

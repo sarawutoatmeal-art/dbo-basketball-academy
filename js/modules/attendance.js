@@ -788,8 +788,17 @@ function populateRecordChecklist(stateMap = {}) {
 
     const currentStatus = (stateMap[s.id] && stateMap[s.id].status) || 'absent';
     row.dataset.status = ['attending', 'leave'].includes(currentStatus) ? currentStatus : 'absent';
-    const rem = s.remaining !== undefined ? s.remaining : 0;
-    const quotaColor = rem > 3 ? 'text-emerald-700' : (rem >= 1 ? 'text-amber-700' : 'text-rose-700 font-bold');
+    let quotaSubtextHtml = '';
+    if (s.courseType === 'monthly') {
+      const mStatus = (typeof getMonthlyCycleStatus === 'function') ? getMonthlyCycleStatus(s) : null;
+      const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(s) : { count: 0 };
+      const mColor = mStatus && mStatus.isDue ? 'text-rose-700 font-bold' : 'text-emerald-700 font-bold';
+      quotaSubtextHtml = `<span class="${mColor}">รายเดือน • มาซ้อมรอบนี้ ${mAtt.count} ครั้ง</span>${mStatus ? ` • ตัดรอบ ${mStatus.cutoffThaiShort}` : ''}`;
+    } else {
+      const rem = s.remaining !== undefined ? s.remaining : 0;
+      const quotaColor = rem > 3 ? 'text-emerald-700' : (rem >= 1 ? 'text-amber-700' : 'text-rose-700 font-bold');
+      quotaSubtextHtml = `คงเหลือ: <span class="${quotaColor}">${rem} ครั้ง</span> ${s.saturdayRemaining ? `• เสาร์: ${s.saturdayRemaining}` : ''}`;
+    }
 
     row.innerHTML = `
       <div class="flex items-center gap-2.5 min-w-0 pr-2">
@@ -799,7 +808,7 @@ function populateRecordChecklist(stateMap = {}) {
         <div class="min-w-0">
           <strong class="text-xs sm:text-sm font-bold text-slate-900 block truncate">น้อง ${cleanName}</strong>
           <span class="text-[10px] text-slate-500 font-mono">
-            คงเหลือ: <span class="${quotaColor}">${rem} ครั้ง</span> ${s.saturdayRemaining ? `• เสาร์: ${s.saturdayRemaining}` : ''}
+            ${quotaSubtextHtml}
           </span>
         </div>
       </div>
@@ -984,12 +993,15 @@ async function saveTeachingRecordFromModal() {
   for (const change of getRecordQuotaChanges(previousRecord, savedRecord)) {
     const student = studentById.get(change.studentId);
     if (!student) continue;
-    const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
-    student[field] = (Number(student[field]) || 0) + change.delta;
+    // Monthly students have unlimited sessions per billing cycle — count check-ins instead of deducting quota
+    if (student.courseType !== 'monthly') {
+      const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
+      student[field] = (Number(student[field]) || 0) + change.delta;
+      syncSharedSiblingQuota(student, change.course);
+    }
     student._updatedAt = nowTs;
     student._lastCoachActionAt = nowTs;
     student._isCoachAuthoritative = true;
-    syncSharedSiblingQuota(student, change.course);
   }
 
   if (previousRecord) teachingRecords = teachingRecords.map(record => record.id === previousRecord.id ? savedRecord : record);
@@ -1066,12 +1078,14 @@ function deleteTeachingRecord(recordId) {
   for (const change of getRecordQuotaChanges(rec, null)) {
     const student = students.find(item => String(item.id) === change.studentId);
     if (!student) continue;
-    const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
-    student[field] = (Number(student[field]) || 0) + change.delta;
+    if (student.courseType !== 'monthly') {
+      const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
+      student[field] = (Number(student[field]) || 0) + change.delta;
+      syncSharedSiblingQuota(student, change.course);
+    }
     student._updatedAt = nowTs;
     student._lastCoachActionAt = nowTs;
     student._isCoachAuthoritative = true;
-    syncSharedSiblingQuota(student, change.course);
   }
 
   teachingRecords = teachingRecords.filter(r => r.id !== recordId);
