@@ -266,10 +266,15 @@ async function copyTeachingRecordSummary(recordId) {
   const record = teachingRecords.find(item => item.id === recordId);
   if (!record || !isAttendanceDateKey(record.date)) return;
   const date = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'long' }).format(new Date(record.date + 'T12:00:00Z'));
+  const walkInList = record.walkInStudents || [];
+  const asstList = record.assistantCoachesPresent || [];
+  const totalAttending = (record.attendingStudents?.length || 0) + walkInList.length;
   const text = [
     'สรุปหลังซ้อม DBO · ' + date,
     record.slot,
-    'มาเรียน ' + (record.attendingStudents?.length || 0) + ' คน · ลา ' + (record.leaveStudents?.length || 0) + ' คน',
+    'มาเรียน ' + totalAttending + ' คน' + (walkInList.length ? ' (คอร์ส ' + (record.attendingStudents?.length || 0) + ' + รายครั้ง ' + walkInList.length + ')' : '') + ' · ลา ' + (record.leaveStudents?.length || 0) + ' คน',
+    walkInList.length ? 'รายครั้ง (Walk-in): ' + walkInList.map(w => w.name + (w.note ? ` (${w.note})` : '')).join(', ') : '',
+    asstList.length ? 'ผู้ช่วยโค้ชที่เข้าสอน: ' + asstList.map(a => a.name).join(', ') : '',
     record.topic ? 'หัวข้อซ้อม: ' + record.topic : ''
   ].filter(Boolean).join('\n');
   try {
@@ -579,6 +584,8 @@ function renderTeachingRecordsList(filterMonth = null) {
 
     const attendingStudents = rec.attendingStudents || [];
     const leaveStudents = rec.leaveStudents || [];
+    const walkInStudents = rec.walkInStudents || [];
+    const asstPresent = rec.assistantCoachesPresent || [];
 
     const getCleanStudentName = (st) => {
       if (!st) return 'นักเรียน';
@@ -596,7 +603,14 @@ function renderTeachingRecordsList(filterMonth = null) {
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
         <span>น้อง ${escapeHtml(getCleanStudentName(st))}</span>
       </span>
-    `).join('') || '<span class="text-xs text-slate-400 italic">ไม่มีนักเรียนมาเรียน</span>';
+    `).join('') || (walkInStudents.length === 0 ? '<span class="text-xs text-slate-400 italic">ไม่มีนักเรียนมาเรียน</span>' : '');
+
+    const walkInChips = walkInStudents.map(w => `
+      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-900 border border-sky-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+        <span>${escapeHtml(w.name)} (รายครั้ง${w.note ? ' · ' + escapeHtml(w.note) : ''})</span>
+      </span>
+    `).join('');
 
     const leaveChips = leaveStudents.map(st => `
       <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
@@ -605,6 +619,12 @@ function renderTeachingRecordsList(filterMonth = null) {
       </span>
     `).join('');
 
+    const asstSummaryLine = asstPresent.length > 0
+      ? `<div class="flex flex-wrap items-center gap-1.5 mb-2">${asstPresent.map(a => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-900 border border-purple-200"><span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>ผู้ช่วย: ${escapeHtml(a.name)}</span>`).join('')}</div>`
+      : '';
+
+    const totalPresent = attendingStudents.length + walkInStudents.length;
+
     card.innerHTML = `
       <header class="compact-record-heading">
         <strong>${escapeHtml(dateStr || '')}</strong>
@@ -612,11 +632,12 @@ function renderTeachingRecordsList(filterMonth = null) {
       </header>
       <details class="compact-record-detail">
         <summary>
-          <span>มาเรียน <strong>${attendingStudents.length}</strong> · ลา <strong>${leaveStudents.length}</strong></span>
+          <span>มาเรียน <strong>${totalPresent}</strong>${walkInStudents.length ? ` (รายครั้ง <strong>${walkInStudents.length}</strong>)` : ''} · ลา <strong>${leaveStudents.length}</strong>${asstPresent.length ? ` · ผู้ช่วย <strong>${asstPresent.length}</strong>` : ''}</span>
           <i data-lucide="chevron-down" aria-hidden="true"></i>
         </summary>
         <p class="compact-record-note">${escapeHtml(cleanCoach)}${rec.topic ? ' · ' + escapeHtml(rec.topic) : ''}</p>
-        <div class="compact-record-names">${attendingChips} ${leaveChips}</div>
+        ${asstSummaryLine}
+        <div class="compact-record-names">${attendingChips} ${walkInChips} ${leaveChips}</div>
       </details>
 
       <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
@@ -677,6 +698,10 @@ function openNewTeachingRecordModal(dateKey = activeAttendanceDate || getTodayDa
   document.getElementById('recordTopicInput').value = '';
   document.getElementById('recordStudentSearchInput').value = '';
 
+  modalWalkInStudents = [];
+  modalCustomAssistants = [];
+  populateRecordAssistantCoaches([]);
+  renderRecordWalkInList();
   populateRecordChecklist(getPendingAttendanceForSlot(dateKey));
 
   modal.classList.remove('hidden');
@@ -756,11 +781,165 @@ function openEditTeachingRecordModal(recordId) {
     stateMap[st.id] = { status: 'leave' };
   });
 
+  modalWalkInStudents = Array.isArray(rec.walkInStudents) ? rec.walkInStudents.map(w => ({ ...w })) : [];
+  modalCustomAssistants = [];
+  populateRecordAssistantCoaches(rec.assistantCoachesPresent || []);
+  renderRecordWalkInList();
   populateRecordChecklist(stateMap);
 
   modal.classList.remove('hidden');
   modal.firstElementChild.scrollTop = 0;
   lucide.createIcons();
+}
+
+// ========================================================
+// Assistant Coaches Check-in & Walk-in Students inside Teaching Record Modal
+// ========================================================
+let modalWalkInStudents = [];
+let modalSelectedAssistants = [];
+let modalCustomAssistants = [];
+
+function populateRecordAssistantCoaches(selectedList = []) {
+  modalSelectedAssistants = Array.isArray(selectedList) ? selectedList.map(a => ({ id: String(a.id || a.name), name: String(a.name || '') })) : [];
+  const baseList = (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) ? assistantCoaches : [];
+
+  // Preserve any custom assistant names that aren't in baseList
+  modalSelectedAssistants.forEach(sel => {
+    const inBase = baseList.some(b => String(b.id) === sel.id || b.name === sel.name);
+    const inCustom = modalCustomAssistants.some(c => c.id === sel.id || c.name === sel.name);
+    if (!inBase && !inCustom && sel.name) {
+      modalCustomAssistants.push({ id: sel.id, name: sel.name });
+    }
+  });
+
+  renderRecordAssistantCoachesUI();
+}
+
+function renderRecordAssistantCoachesUI() {
+  const container = document.getElementById('recordAssistantCoachesContainer');
+  const countBadge = document.getElementById('recordModalAsstCount');
+  if (countBadge) countBadge.innerText = `${modalSelectedAssistants.length} คน`;
+  if (!container) return;
+
+  const baseList = (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) ? assistantCoaches : [];
+  const combined = [
+    ...baseList.map(a => ({ id: String(a.id), name: a.name })),
+    ...modalCustomAssistants
+  ];
+
+  if (combined.length === 0) {
+    container.innerHTML = '<span class="text-[11px] text-slate-400 italic">ยังไม่มีรายชื่อผู้ช่วยโค้ช (พิมพ์เพิ่มด้านล่างได้)</span>';
+    return;
+  }
+
+  container.innerHTML = combined.map(asst => {
+    const isSelected = modalSelectedAssistants.some(s => String(s.id) === String(asst.id) || s.name === asst.name);
+    const safeName = typeof escapeHtml === 'function' ? escapeHtml(asst.name) : asst.name;
+    const safeId = typeof escapeHtml === 'function' ? escapeHtml(asst.id) : asst.id;
+    return `
+      <button type="button" onclick="toggleRecordAssistantCoach('${safeId.replace(/'/g, "\\'")}', '${safeName.replace(/'/g, "\\'")}')" aria-pressed="${isSelected}" class="hit-44 h-9 px-3 rounded-full text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-[#DEB95B] border-[#DEB95B] shadow-2xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-purple-50'}">
+        <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044]' : 'bg-slate-200 text-slate-500'}">${isSelected ? '✓' : '+'}</span>
+        <span>${safeName}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function toggleRecordAssistantCoach(asstId, asstName) {
+  const idx = modalSelectedAssistants.findIndex(s => String(s.id) === String(asstId) || s.name === asstName);
+  if (idx >= 0) {
+    modalSelectedAssistants.splice(idx, 1);
+  } else {
+    modalSelectedAssistants.push({ id: String(asstId), name: asstName });
+  }
+  renderRecordAssistantCoachesUI();
+}
+
+function addCustomAssistantToRecord() {
+  const input = document.getElementById('recordCustomAsstInput');
+  if (!input) return;
+  const name = input.value.trim().replace(/\s+/g, ' ');
+  if (!name) {
+    input.focus();
+    return;
+  }
+  const customId = 'asst_custom_' + Date.now().toString(36);
+  const existsInCustom = modalCustomAssistants.some(c => c.name.toLowerCase() === name.toLowerCase());
+  const baseList = (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) ? assistantCoaches : [];
+  const existingBase = baseList.find(b => (b.name || '').toLowerCase() === name.toLowerCase());
+  if (existingBase) {
+    if (!modalSelectedAssistants.some(s => String(s.id) === String(existingBase.id))) {
+      modalSelectedAssistants.push({ id: String(existingBase.id), name: existingBase.name });
+    }
+  } else if (!existsInCustom) {
+    modalCustomAssistants.push({ id: customId, name });
+    modalSelectedAssistants.push({ id: customId, name });
+  }
+  input.value = '';
+  renderRecordAssistantCoachesUI();
+}
+
+function renderRecordWalkInList() {
+  const container = document.getElementById('recordWalkInListContainer');
+  const countBadge = document.getElementById('recordModalWalkInCount');
+  const sumBadge = document.getElementById('recordModalWalkInSummaryCount');
+  if (countBadge) countBadge.innerText = `${modalWalkInStudents.length} คน`;
+  if (sumBadge) sumBadge.innerText = modalWalkInStudents.length;
+  if (!container) return;
+
+  if (modalWalkInStudents.length === 0) {
+    container.innerHTML = '<span class="text-[11px] text-amber-800/70 italic">ยังไม่มีนักเรียนรายครั้งในรอบนี้</span>';
+    return;
+  }
+
+  container.innerHTML = modalWalkInStudents.map(w => {
+    const safeName = typeof escapeHtml === 'function' ? escapeHtml(w.name) : w.name;
+    const safeNote = w.note ? (typeof escapeHtml === 'function' ? escapeHtml(w.note) : w.note) : '';
+    const safeId = typeof escapeHtml === 'function' ? escapeHtml(w.id) : w.id;
+    return `
+      <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-bold bg-white text-amber-950 border border-amber-300 shadow-2xs">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        <span>${safeName}${safeNote ? ` <small class="font-normal text-amber-700">(${safeNote})</small>` : ''}</span>
+        <button type="button" onclick="removeWalkInStudentFromRecord('${safeId}')" aria-label="ลบ ${safeName}" class="w-5 h-5 rounded-full hover:bg-rose-100 text-slate-400 hover:text-rose-600 inline-flex items-center justify-center cursor-pointer">✕</button>
+      </span>
+    `;
+  }).join('');
+}
+
+function addWalkInStudentToRecord() {
+  const nameInput = document.getElementById('recordWalkInNameInput');
+  const noteInput = document.getElementById('recordWalkInNoteInput');
+  if (!nameInput) return;
+  const rawName = nameInput.value.trim().replace(/\s+/g, ' ');
+  if (!rawName) {
+    nameInput.focus();
+    if (typeof showToast === 'function') showToast('กรุณาพิมพ์ชื่อนักเรียนรายครั้งก่อนกดเพิ่ม');
+    return;
+  }
+  const note = noteInput ? noteInput.value.trim() : '';
+  modalWalkInStudents.push({
+    id: 'walkin_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+    name: rawName,
+    note
+  });
+  nameInput.value = '';
+  if (noteInput) noteInput.value = '';
+  renderRecordWalkInList();
+  updateRecordModalCounts();
+  nameInput.focus();
+}
+
+function removeWalkInStudentFromRecord(walkInId) {
+  modalWalkInStudents = modalWalkInStudents.filter(w => w.id !== walkInId);
+  renderRecordWalkInList();
+  updateRecordModalCounts();
+}
+
+function openQuickAddStudentFromCheckin() {
+  window.__returnToTeachingRecordModal = true;
+  if (typeof openAddNewStudentModal === 'function') {
+    openAddNewStudentModal();
+  }
 }
 
 function closeTeachingRecordModal() {
@@ -988,13 +1167,44 @@ async function saveTeachingRecordFromModal() {
     leaveCount: leave.length,
     attendingStudents: attending,
     leaveStudents: leave,
+    walkInStudents: Array.isArray(modalWalkInStudents) ? modalWalkInStudents.map(w => ({ ...w })) : [],
+    walkInCount: Array.isArray(modalWalkInStudents) ? modalWalkInStudents.length : 0,
+    assistantCoachesPresent: Array.isArray(modalSelectedAssistants) ? modalSelectedAssistants.map(a => ({ ...a })) : [],
     updatedAt: nowTs
   };
+
+  // Sync checked-in assistant coaches into assistantCoaches[].workLogs (keyed by recordId so edits/deletes stay clean)
+  if (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) {
+    const dateStrThai = (typeof formatThaiDateShort === 'function') ? formatThaiDateShort(dateVal) : dateVal;
+    const slotTimeMatch = (slotVal || '').match(/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/);
+    const startT = slotTimeMatch ? (slotTimeMatch[1] + ' น.') : '17:30 น.';
+    const endT = slotTimeMatch ? (slotTimeMatch[2] + ' น.') : '19:30 น.';
+    assistantCoaches.forEach(asst => {
+      if (!asst) return;
+      if (!Array.isArray(asst.workLogs)) asst.workLogs = [];
+      asst.workLogs = asst.workLogs.filter(l => l.recordId !== savedRecord.id);
+      const isCheckedIn = savedRecord.assistantCoachesPresent.some(p => String(p.id) === String(asst.id) || p.name === asst.name);
+      if (isCheckedIn) {
+        asst.workLogs.unshift({
+          id: 'log_rec_' + savedRecord.id,
+          recordId: savedRecord.id,
+          dateKey: dateVal,
+          dateStr: dateStrThai,
+          startTime: startT,
+          endTime: endT,
+          status: 'completed',
+          checkedByCoach: coachVal
+        });
+        asst.updatedAt = nowTs;
+      }
+    });
+  }
+
   for (const change of getRecordQuotaChanges(previousRecord, savedRecord)) {
     const student = studentById.get(change.studentId);
     if (!student) continue;
-    // Monthly students have unlimited sessions per billing cycle — count check-ins instead of deducting quota
-    if (student.courseType !== 'monthly') {
+    // Monthly and walk-in (single) students do not deduct per-session quota
+    if (student.courseType !== 'monthly' && student.courseType !== 'single') {
       const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
       student[field] = (Number(student[field]) || 0) + change.delta;
       syncSharedSiblingQuota(student, change.course);
@@ -1078,7 +1288,7 @@ function deleteTeachingRecord(recordId) {
   for (const change of getRecordQuotaChanges(rec, null)) {
     const student = students.find(item => String(item.id) === change.studentId);
     if (!student) continue;
-    if (student.courseType !== 'monthly') {
+    if (student.courseType !== 'monthly' && student.courseType !== 'single') {
       const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
       student[field] = (Number(student[field]) || 0) + change.delta;
       syncSharedSiblingQuota(student, change.course);
@@ -1086,6 +1296,15 @@ function deleteTeachingRecord(recordId) {
     student._updatedAt = nowTs;
     student._lastCoachActionAt = nowTs;
     student._isCoachAuthoritative = true;
+  }
+
+  // Clean up any auto-logged assistant coach workLogs linked to this deleted record
+  if (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) {
+    assistantCoaches.forEach(asst => {
+      if (asst && Array.isArray(asst.workLogs)) {
+        asst.workLogs = asst.workLogs.filter(l => l.recordId !== rec.id);
+      }
+    });
   }
 
   teachingRecords = teachingRecords.filter(r => r.id !== recordId);

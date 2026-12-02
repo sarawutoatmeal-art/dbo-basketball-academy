@@ -213,7 +213,95 @@ window.addEventListener('DOMContentLoaded', () => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const remainingSplashTime = reducedMotion ? 0 : Math.max(0, 1500 - performance.now());
   setTimeout(hideSplashScreen, remainingSplashTime);
+
+  initAccessibleModals();
 });
+
+// Accessible Modal Semantics, Focus Management & Escape Key Support
+function initAccessibleModals() {
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+  const modals = Array.from(document.querySelectorAll('[id$="Modal"]'));
+  let lastTriggerEl = null;
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('button, a, summary, [tabindex]') : null;
+    if (btn && !btn.closest('[id$="Modal"]')) {
+      lastTriggerEl = btn;
+    }
+  }, true);
+
+  const getFocusable = (root) => Array.from(
+    root.querySelectorAll('button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+  ).filter(el => el.offsetParent !== null);
+
+  modals.forEach(modal => {
+    const dialog = modal.firstElementChild || modal;
+    if (!dialog.getAttribute('role')) dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const heading = dialog.querySelector('h2[id], h3[id]');
+    if (heading && !dialog.getAttribute('aria-labelledby') && !dialog.getAttribute('aria-label')) {
+      dialog.setAttribute('aria-labelledby', heading.id);
+    }
+    dialog.querySelectorAll('button').forEach(btn => {
+      if (!btn.textContent.trim() && !btn.getAttribute('aria-label')) {
+        btn.setAttribute('aria-label', btn.getAttribute('title') || 'ปิดหน้าต่าง');
+      }
+    });
+
+    const observer = new MutationObserver(() => {
+      const isOpen = !modal.classList.contains('hidden');
+      if (isOpen) {
+        if (!modal.contains(document.activeElement)) {
+          const focusables = getFocusable(dialog);
+          const preferred = dialog.querySelector('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea') || focusables[0];
+          if (preferred && typeof preferred.focus === 'function') {
+            requestAnimationFrame(() => preferred.focus({ preventScroll: true }));
+          }
+        }
+      } else if (lastTriggerEl && document.body.contains(lastTriggerEl) && !modals.some(m => !m.classList.contains('hidden'))) {
+        const restoreTarget = lastTriggerEl;
+        lastTriggerEl = null;
+        requestAnimationFrame(() => {
+          if (restoreTarget && typeof restoreTarget.focus === 'function') {
+            restoreTarget.focus({ preventScroll: true });
+          }
+        });
+      }
+    });
+    observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const openModals = modals.filter(m => !m.classList.contains('hidden'));
+    if (openModals.length === 0) return;
+    const activeModal = openModals[openModals.length - 1];
+    const dialog = activeModal.firstElementChild || activeModal;
+
+    if (e.key === 'Escape') {
+      if (activeModal.id === 'pdpaConsentModal') return;
+      const closeBtn = dialog.querySelector('button[onclick*="close"], button[aria-label*="ปิด"]');
+      if (closeBtn) {
+        e.preventDefault();
+        closeBtn.click();
+      }
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      const focusables = getFocusable(dialog);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+}
 
 // Fallback safety trigger for Splash Screen dismissal (4 seconds maximum)
 setTimeout(hideSplashScreen, 4000);
