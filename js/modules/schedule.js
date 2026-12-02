@@ -406,6 +406,7 @@ function getTrainingDay(date) {
   const isSaturday = weekday === 6;
   const identity = { dateKey, weekday, isNormal, isSaturday };
   if (override?.status === 'canceled') return { ...identity, kind: 'canceled', title: 'งดคลาส' };
+  if (override?.status === 'activity') return { ...identity, isNormal: false, isSaturday: false, kind: 'activity', title: override.title || override.reason || 'กิจกรรมภายในอคาเดมี', time: override.time || '' };
   if (override?.isCustom) return { ...identity, kind: 'special', title: override.title || override.topic || 'คลาสพิเศษ', time: override.time };
   if (isSaturday) return { ...identity, kind: 'saturday', title: 'คลาสวันเสาร์', time: '16:00–17:30 น.' };
   if (isNormal) return { ...identity, kind: 'regular', title: 'คลาสปกติ', time: override?.time || '17:30–19:30 น.' };
@@ -583,6 +584,11 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
 
   const override = (typeof calendarDayOverrides !== 'undefined' && calendarDayOverrides[dKey]) ? calendarDayOverrides[dKey] : null;
   const isCanceled = (override && override.status === 'canceled');
+  const isActivity = (override && override.status === 'activity');
+  const activityAlert = document.getElementById('calModalActivityAlert');
+  const activityTitleText = document.getElementById('calModalActivityTitleText');
+  const activityTitleInput = document.getElementById('calModalActivityTitleInput');
+  const activityTimeInput = document.getElementById('calModalActivityTimeInput');
   const dayCurr = getDayCurriculumDetails(dKey, dayOfWeek);
 
   const safeEscape = (str) => {
@@ -592,6 +598,7 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
 
   if (isCanceled) {
     if (dot) dot.className = 'w-3 h-3 rounded-full bg-rose-500';
+    if (activityAlert) activityAlert.classList.add('hidden');
     if (cancelAlert) {
       cancelAlert.classList.remove('hidden');
       if (cancelReasonText) cancelReasonText.innerText = override.reason ? `เหตุผล: ${override.reason}` : 'ทางอคาเดมี่ของดการฝึกซ้อมในวันนี้ ขอบคุณครับ';
@@ -600,8 +607,20 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
     if (coach) coach.innerText = `แจ้งโดย ${override.updatedBy || 'ทีมโค้ช'}`;
     if (topic) topic.innerHTML = `<span class="text-rose-700 font-bold">งดคลาส:</span> ${safeEscape(override.reason || 'พักฟื้นร่างกายหรือติดภารกิจ')}`;
     if (parentActionBox) parentActionBox.classList.add('hidden');
+  } else if (isActivity) {
+    if (dot) dot.className = 'w-3 h-3 rounded-full bg-teal-600';
+    if (cancelAlert) cancelAlert.classList.add('hidden');
+    if (activityAlert) {
+      activityAlert.classList.remove('hidden');
+      if (activityTitleText) activityTitleText.innerText = override.title || override.reason || 'กิจกรรมภายในอคาเดมี';
+    }
+    if (time) time.innerText = override.time || 'กิจกรรมภายในอคาเดมี (ไม่มีเรียนปกติ)';
+    if (coach) coach.innerText = override.coaches || override.updatedBy || 'ทีมงาน DBO Academy';
+    if (topic) topic.innerHTML = `<span class="text-teal-700 font-bold">กิจกรรมพิเศษ:</span> ${safeEscape(override.topic || override.title || override.reason || 'กิจกรรมภายในอคาเดมี')}`;
+    if (parentActionBox) parentActionBox.classList.add('hidden');
   } else {
     if (cancelAlert) cancelAlert.classList.add('hidden');
+    if (activityAlert) activityAlert.classList.add('hidden');
     if (parentActionBox) parentActionBox.classList.toggle('hidden', !showAttendanceActions || dKey < getTodayDateKey());
 
     if (override?.isCustom) {
@@ -623,7 +642,7 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
       if (dot) dot.className = 'w-3 h-3 rounded-full bg-slate-300';
       if (time) time.innerText = 'ไม่มีรอบฝึกซ้อมประจำวัน';
       if (coach) coach.innerText = (override && override.coaches) ? override.coaches : 'พักการฝึกซ้อม หรือจอง Private Class';
-      if (topic) topic.innerHTML = (override && override.topic) ? safeEscape(override.topic) : 'วันนี้ไม่มีคลาส (โค้ชสามารถเปิดคลาสและกำหนดเนื้อหาการสอนได้)';
+      if (topic) topic.innerHTML = (override && override.topic) ? safeEscape(override.topic) : 'วันนี้ไม่มีคลาส (โค้ชสามารถเปิดคลาสหรือตั้งเป็นวันกิจกรรมได้)';
     }
   }
 
@@ -634,8 +653,10 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
   if (coachPanel) {
     if (isCoach) {
       coachPanel.classList.remove('hidden');
-      const initialChoice = isCanceled ? 'canceled' : 'normal';
-      if (reasonInput) reasonInput.value = (override && override.reason) || '';
+      const initialChoice = isCanceled ? 'canceled' : (isActivity ? 'activity' : 'normal');
+      if (reasonInput) reasonInput.value = (override && override.status === 'canceled' && override.reason) || '';
+      if (activityTitleInput) activityTitleInput.value = (override && override.status === 'activity' && (override.title || override.reason)) || '';
+      if (activityTimeInput) activityTimeInput.value = (override && override.status === 'activity' && override.time) || '';
       if (topicInput) topicInput.value = (override && override.topic) ? override.topic : (dayCurr.topic || '');
       if (coachInput) coachInput.value = (override && override.coaches) ? override.coaches : (dayCurr.coaches || 'โค้ชโอ๊ต & โค้ชโอ๊ค');
       setCalModalStatusChoice(initialChoice);
@@ -652,36 +673,54 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
 function setCalModalStatusChoice(choice) {
   currentCalModalChoice = choice;
   const btnNormal = document.getElementById('btnCalSetNormal');
+  const btnActivity = document.getElementById('btnCalSetActivity');
   const btnCanceled = document.getElementById('btnCalSetCanceled');
   const reasonBox = document.getElementById('calModalReasonBox');
+  const activityBox = document.getElementById('calModalActivityBox');
   const curriculumBox = document.getElementById('calModalCurriculumEditBox');
   const isCanceled = choice === 'canceled';
-  btnNormal?.setAttribute('aria-pressed', String(!isCanceled));
+  const isActivity = choice === 'activity';
+  const isNormal = !isCanceled && !isActivity;
+
+  btnNormal?.setAttribute('aria-pressed', String(isNormal));
+  btnActivity?.setAttribute('aria-pressed', String(isActivity));
   btnCanceled?.setAttribute('aria-pressed', String(isCanceled));
   reasonBox?.classList.toggle('hidden', !isCanceled);
+  activityBox?.classList.toggle('hidden', !isActivity);
   curriculumBox?.classList.toggle('hidden', isCanceled);
 }
 
 function saveCalModalClassOverride() {
   if (!currentCalModalDateKey) return;
   const reasonInput = document.getElementById('calModalReasonInput');
+  const activityTitleInput = document.getElementById('calModalActivityTitleInput');
+  const activityTimeInput = document.getElementById('calModalActivityTimeInput');
   const topicInput = document.getElementById('calModalTopicInput');
   const coachInput = document.getElementById('calModalCoachInput');
   const reason = reasonInput ? reasonInput.value.trim() : '';
+  const activityTitle = activityTitleInput ? activityTitleInput.value.trim() : '';
+  const activityTime = activityTimeInput ? activityTimeInput.value.trim() : '';
   const customTopic = topicInput ? topicInput.value.trim() : '';
   const customCoaches = coachInput ? coachInput.value.trim() : '';
   const status = currentCalModalChoice || 'normal';
   const staffName = (typeof currentStaff !== 'undefined' && currentStaff) ? currentStaff.name : 'ทีมโค้ช';
+
+  if (status === 'activity' && !activityTitle) {
+    if (activityTitleInput) activityTitleInput.focus();
+    showToast('กรุณาระบุชื่อกิจกรรม เช่น กิจกรรมคริสต์มาส DBO');
+    return;
+  }
 
   if (!calendarDayOverrides) calendarDayOverrides = {};
   const prev = calendarDayOverrides[currentCalModalDateKey] || {};
   calendarDayOverrides[currentCalModalDateKey] = {
     ...prev,
     status,
-    reason: status === 'canceled' ? reason : '',
-    topic: status === 'canceled' ? (prev.topic || '') : customTopic,
+    title: status === 'activity' ? activityTitle : (prev.isCustom ? prev.title : ''),
+    reason: status === 'canceled' ? reason : (status === 'activity' ? activityTitle : ''),
+    topic: status === 'canceled' ? (prev.topic || '') : (status === 'activity' ? (customTopic || activityTitle) : customTopic),
     coaches: status === 'canceled' ? (prev.coaches || '') : customCoaches,
-    time: status === 'canceled' ? '' : (prev.time && prev.time !== 'ปกติ' ? prev.time : '17:30 - 19:30 น.'),
+    time: status === 'canceled' ? '' : (status === 'activity' ? (activityTime || 'กิจกรรมภายในอคาเดมี') : (prev.time && prev.time !== 'ปกติ' ? prev.time : '17:30 - 19:30 น.')),
     updatedBy: staffName,
     updatedAt: Date.now()
   };
@@ -690,15 +729,19 @@ function saveCalModalClassOverride() {
 
   const actionText = status === 'canceled'
     ? `โค้ช${staffName} สั่งงดคลาสวันที่ ${currentCalModalDateKey}`
-    : `โค้ช${staffName} อัปเดตเนื้อหาการสอนวันที่ ${currentCalModalDateKey}`;
+    : status === 'activity'
+      ? `โค้ช${staffName} ตั้งวันกิจกรรม "${activityTitle}" วันที่ ${currentCalModalDateKey}`
+      : `โค้ช${staffName} อัปเดตเนื้อหาการสอนวันที่ ${currentCalModalDateKey}`;
   if (typeof saveState === 'function') {
     saveState(true, actionText);
   }
   if (typeof broadcastCoachClassStatus === 'function') {
-    broadcastCoachClassStatus(currentCalModalDateKey, status, reason);
+    broadcastCoachClassStatus(currentCalModalDateKey, status, status === 'activity' ? activityTitle : reason);
   }
 
-  showToast(`บันทึกเนื้อหาการสอนและสถานะคลาสวันที่ ${currentCalModalDateKey} เรียบร้อย`);
+  showToast(status === 'activity'
+    ? `บันทึกกิจกรรม "${activityTitle}" วันที่ ${currentCalModalDateKey} เรียบร้อย`
+    : `บันทึกเนื้อหาการสอนและสถานะคลาสวันที่ ${currentCalModalDateKey} เรียบร้อย`);
   renderMasterCalendarGrid();
   renderWeeklyScheduleView();
   if (typeof renderNextTraining === 'function') renderNextTraining();

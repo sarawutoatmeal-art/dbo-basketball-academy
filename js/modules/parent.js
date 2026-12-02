@@ -252,23 +252,33 @@ function renderParentView(matchedList) {
   const session = getTrainingDay(today);
   const override = calendarDayOverrides[todayKey];
   const canceled = session.kind === 'canceled';
-  const hasClass = Boolean(session.kind && !canceled);
+  const isActivity = session.kind === 'activity';
+  const hasClass = Boolean(session.kind && !canceled && !isActivity);
   const heading = document.getElementById('parentClassStatusHeading');
   const dateLabel = document.getElementById('parentTodayDateLabel');
   const notice = document.getElementById('noClassNoticeBox');
   const studentLabel = document.getElementById('parentTodayStudent');
   if (heading) heading.textContent = canceled ? (isEn ? 'Class canceled' : 'วันนี้งดสอน')
+    : isActivity ? (isEn ? 'Academy Activity Today' : 'วันนี้มีกิจกรรมอคาเดมี')
     : hasClass ? (isEn ? 'Class today' : 'วันนี้มีสอน') : (isEn ? 'No class today' : 'วันนี้ไม่มีสอน');
   const dateText = new Intl.DateTimeFormat(isEn ? 'en-GB' : 'th-TH', { dateStyle: 'long' }).format(today);
   const venue = override?.location || (isEn ? 'Techawit Gym' : 'ยิมเตชะวิทย์');
-  if (dateLabel) dateLabel.textContent = [dateText, hasClass && session.time, hasClass && venue].filter(Boolean).join(' · ');
+  if (dateLabel) dateLabel.textContent = [dateText, (hasClass || isActivity) && session.time, (hasClass || isActivity) && venue].filter(Boolean).join(' · ');
   if (studentLabel) studentLabel.textContent = hasClass && familySiblings.length > 1 ? displayName : '';
   document.getElementById('parentClassDot')?.classList.toggle('hidden', true);
   document.getElementById('hasNormalClassActions')?.classList.toggle('hidden', !hasClass);
   document.getElementById('parentTodayStatusBadge')?.toggleAttribute('hidden', !hasClass);
   if (notice) {
-    notice.classList.toggle('hidden', !canceled);
-    notice.textContent = canceled ? override?.reason || (isEn ? 'No absence report needed.' : 'ไม่ต้องแจ้งลา') : '';
+    notice.classList.toggle('hidden', !canceled && !isActivity);
+    if (isActivity) {
+      notice.className = 'p-3.5 rounded-[14px] bg-teal-50 border border-teal-300 text-center text-xs font-bold text-teal-900';
+      notice.textContent = `${session.title} · ${isEn ? 'Academy event (no regular class)' : 'ไม่มีเรียนตามปกติ · กิจกรรมภายในอคาเดมี'}`;
+    } else if (canceled) {
+      notice.className = 'p-3.5 rounded-[14px] bg-nike-cloud border border-nike-hairlineSoft text-center text-xs font-bold text-nike-ink';
+      notice.textContent = override?.reason || (isEn ? 'No absence report needed.' : 'ไม่ต้องแจ้งลา');
+    } else {
+      notice.textContent = '';
+    }
   }
 
   // Next Class Highlights (Dynamic from Coach's Daily & Weekly Teaching Content)

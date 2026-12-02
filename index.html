@@ -1378,6 +1378,7 @@
                 <li><span class="calendar-date-dot" data-class-status="saturday" aria-hidden="true"></span><div><strong data-i18n="cal_legend_saturday">คลาสวันเสาร์</strong><small data-i18n="cal_legend_saturday_hours">16:00–17:30</small></div></li>
                 <li><span class="calendar-date-dot" data-class-status="canceled" aria-hidden="true"></span><strong data-i18n="cal_legend_canceled">งดคลาส</strong></li>
                 <li><span class="calendar-date-dot" data-class-status="special" aria-hidden="true"></span><strong data-i18n="cal_legend_private">คลาสส่วนตัว</strong></li>
+                <li><span class="calendar-date-dot" data-class-status="activity" aria-hidden="true"></span><div><strong data-i18n="cal_legend_activity">กิจกรรมอคาเดมี</strong><small data-i18n="cal_legend_activity_desc">ไม่มีเรียน · กิจกรรมพิเศษ</small></div></li>
               </ul>
             </div>
           </div>
@@ -2312,6 +2313,15 @@
           <p id="calModalCancelReasonText" class="text-xs text-rose-700 font-medium pl-5 leading-relaxed">-</p>
         </div>
 
+        <!-- Academy Activity Alert Banner -->
+        <div id="calModalActivityAlert" class="hidden p-3 rounded-xl bg-teal-50 border border-teal-300 space-y-1">
+          <div class="flex items-center gap-1.5 text-teal-800 font-bold text-xs">
+            <i data-lucide="sparkles" class="w-4 h-4 text-teal-600"></i>
+            <span id="calModalActivityTitleText">กิจกรรมภายในอคาเดมี</span>
+          </div>
+          <p id="calModalActivitySubtitleText" class="text-xs text-teal-700 font-medium pl-5 leading-relaxed">ไม่มีคลาสเรียนปกติ (ไม่ได้งดคลาส) • เป็นวันจัดกิจกรรมพิเศษภายในอคาเดมี</p>
+        </div>
+
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
           <div class="flex items-center justify-between text-xs">
             <span class="text-slate-500 font-medium">เวลา</span>
@@ -2343,15 +2353,30 @@
             </span>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-3 gap-1.5">
             <button type="button" id="btnCalSetNormal" onclick="setCalModalStatusChoice('normal')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 text-white flex items-center justify-center gap-1 shadow-xs border border-emerald-500">
               <i data-lucide="check" class="w-3.5 h-3.5"></i>
               <span>มีคลาสปกติ</span>
+            </button>
+            <button type="button" id="btnCalSetActivity" onclick="setCalModalStatusChoice('activity')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-bold bg-white text-teal-800 flex items-center justify-center gap-1 border border-teal-300">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>จัดกิจกรรม</span>
             </button>
             <button type="button" id="btnCalSetCanceled" onclick="setCalModalStatusChoice('canceled')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-400 hover:text-rose-300 flex items-center justify-center gap-1 border border-slate-700">
               <i data-lucide="ban" class="w-3.5 h-3.5"></i>
               <span>งดคลาส</span>
             </button>
+          </div>
+
+          <div id="calModalActivityBox" class="hidden space-y-2 pt-1 p-2.5 rounded-xl bg-teal-50/80 border border-teal-200">
+            <div>
+              <label for="calModalActivityTitleInput" class="block text-[11px] font-bold text-teal-900 mb-0.5">ชื่อกิจกรรมภายในอคาเดมี *</label>
+              <input type="text" id="calModalActivityTitleInput" placeholder="เช่น กิจกรรมคริสต์มาส DBO, แข่งบาสภายใน..." class="w-full px-3 py-1.5 text-xs font-semibold rounded-xl bg-white border border-teal-300 text-slate-900 placeholder-slate-400 focus:outline-hidden focus:border-teal-600" />
+            </div>
+            <div>
+              <label for="calModalActivityTimeInput" class="block text-[11px] font-semibold text-teal-800 mb-0.5">เวลาจัดกิจกรรม (ไม่บังคับ)</label>
+              <input type="text" id="calModalActivityTimeInput" placeholder="เช่น 16:00 - 19:00 น." class="w-full px-3 py-1.5 text-xs rounded-xl bg-white border border-teal-300 text-slate-900 placeholder-slate-400 focus:outline-hidden focus:border-teal-600" />
+            </div>
           </div>
 
           <div id="calModalReasonBox" class="hidden space-y-1 pt-1">

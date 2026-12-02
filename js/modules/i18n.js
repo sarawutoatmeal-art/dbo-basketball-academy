@@ -201,6 +201,8 @@ const DBO_I18N_DICT = {
     cal_legend_saturday_hours: '16:00–17:30',
     cal_legend_canceled: 'งดคลาส',
     cal_legend_private: 'ไพรเวท/พิเศษ',
+    cal_legend_activity: 'กิจกรรมอคาเดมี',
+    cal_legend_activity_desc: 'ไม่มีเรียน · กิจกรรมพิเศษ',
 
     // Coach Board
     board_mode_full: 'เต็มสนาม (Full Court)',
@@ -471,6 +473,8 @@ const DBO_I18N_DICT = {
     cal_legend_saturday_hours: '16:00–17:30',
     cal_legend_canceled: 'Canceled',
     cal_legend_private: 'Private/Special',
+    cal_legend_activity: 'Academy Activity',
+    cal_legend_activity_desc: 'No class · Special Event',
 
     // Coach Board
     board_mode_full: 'Full Court',

@@ -1200,7 +1200,7 @@ header.dbo-slim-header .app-header-identity {
 }
 @media screen and (min-width: 1024px) {
   .calendar-toolbar { grid-template-columns: minmax(240px, 1fr) auto; align-items: center; }
-  .calendar-legend { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .calendar-legend { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 @media screen and (max-width: 639px) {
@@ -1451,12 +1451,12 @@ header.dbo-slim-header .app-header-identity {
   }
   #calendarDayModal button.btn-touch,
   #attendanceHistoryModal button.btn-touch { border-radius: 8px; }
-  #calendarDayModal :is(#btnCalSetNormal, #btnCalSetCanceled) {
+  #calendarDayModal :is(#btnCalSetNormal, #btnCalSetCanceled, #btnCalSetActivity) {
     background: white;
     border-color: var(--nike-hairline);
     color: var(--nike-ash);
   }
-  #calendarDayModal :is(#btnCalSetNormal, #btnCalSetCanceled)[aria-pressed="true"] {
+  #calendarDayModal :is(#btnCalSetNormal, #btnCalSetCanceled, #btnCalSetActivity)[aria-pressed="true"] {
     background: var(--dbo-purple);
     border-color: var(--dbo-purple);
     color: white;
@@ -1464,6 +1464,11 @@ header.dbo-slim-header .app-header-identity {
   #calendarDayModal #btnCalSetCanceled[aria-pressed="true"] {
     background: #a12139;
     border-color: #a12139;
+  }
+  #calendarDayModal #btnCalSetActivity[aria-pressed="true"] {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: white;
   }
   #calendarDayModal .class-status-panel label { color: var(--nike-ash); }
   #calendarDayModal .class-status-panel > button {
@@ -1617,6 +1622,7 @@ header.dbo-slim-header .app-header-identity {
   [data-class-status="saturday"] { --class-color: #6855ce; }
   [data-class-status="canceled"] { --class-color: #d43e65; }
   [data-class-status="special"] { --class-color: #a151c2; }
+  [data-class-status="activity"] { --class-color: #0d9488; }
   .calendar-date-dot[data-class-status] { background: var(--class-color); }
   .training-week button { grid-template-rows: auto auto 5px; }
   .training-week button[data-class-status]::after {
