@@ -208,6 +208,7 @@ function renderCoachRosterTable() {
     if (s.courseType === 'both') typeBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-200">ปกติ + เสาร์</span>`;
     else if (s.courseType === 'monthly') typeBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">รายเดือน</span>`;
     else if (s.courseType === 'saturday') typeBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">วันเสาร์ (4 ครั้ง)</span>`;
+    else if (s.courseType === 'single') typeBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">รายครั้ง (Walk-in)</span>`;
     else typeBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">ปกติ 10 ครั้ง</span>`;
 
     const dateCycleColHtml = s.courseType === 'monthly'
@@ -872,6 +873,28 @@ function handleSaveStudent(e) {
 
   closeStudentModal();
   renderCoachRosterTable();
+
+  // If coach added a new student directly from inside the Teaching Record Check-in Modal,
+  // refresh the checklist while preserving all current selections and auto-mark the new student as attending!
+  if (window.__returnToTeachingRecordModal) {
+    window.__returnToTeachingRecordModal = false;
+    const trModal = document.getElementById('teachingRecordModal');
+    if (trModal && !trModal.classList.contains('hidden') && typeof populateRecordChecklist === 'function') {
+      const preserved = {};
+      document.querySelectorAll('.record-student-row').forEach(r => {
+        if (r.dataset.studentId && r.dataset.status && r.dataset.status !== 'absent') {
+          preserved[r.dataset.studentId] = { status: r.dataset.status };
+        }
+      });
+      if (!idVal && students.length > 0) {
+        preserved[students[0].id] = { status: 'attending' };
+      }
+      populateRecordChecklist(preserved);
+      const q = document.getElementById('recordStudentSearchInput')?.value || '';
+      if (q && typeof filterRecordStudents === 'function') filterRecordStudents(q);
+      lucide.createIcons();
+    }
+  }
   if (loggedInStudent && loggedInStudent.id === parseInt(idVal, 10)) {
     loggedInStudent = students.find(s => s.id === loggedInStudent.id);
     if (typeof ensureHistoricalDatesSeeded === 'function') ensureHistoricalDatesSeeded();
