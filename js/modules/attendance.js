@@ -337,6 +337,19 @@ function buildAttendanceWeeks(recordsByDate, today) {
   const shortDate = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
   const anchor = new Date(getTodayDateKey(today) + 'T12:00:00Z');
   const dateAt = offset => new Date(anchor.valueOf() + offset * 86400000);
+  const trByDate = new Map();
+  if (typeof teachingRecords !== 'undefined' && Array.isArray(teachingRecords)) {
+    for (const rec of teachingRecords) {
+      if (!isAttendanceDateKey(rec?.date)) continue;
+      const prev = trByDate.get(rec.date) || { att: 0, has: false };
+      const attCount = (rec.attendingStudents?.length || 0) + (rec.walkInStudents?.length || 0);
+      const leaveCount = (rec.leaveStudents?.length || 0);
+      trByDate.set(rec.date, {
+        att: Math.max(prev.att, attCount),
+        has: prev.has || attCount > 0 || leaveCount > 0
+      });
+    }
+  }
   return Array.from({ length: 4 }, (_, index) => {
     const firstDay = -27 + index * 7;
     const start = dateAt(firstDay);
@@ -347,8 +360,11 @@ function buildAttendanceWeeks(recordsByDate, today) {
       const date = dateAt(firstDay + offset);
       const key = getTodayDateKey(date);
       const entries = Object.values(recordsByDate[key] || {});
-      recorded ||= entries.some(entry => entry?.status === 'attending' || entry?.status === 'leave');
-      attendance += entries.filter(entry => entry?.status === 'attending').length;
+      const dailyAtt = entries.filter(entry => entry?.status === 'attending').length;
+      const dailyHas = entries.some(entry => entry?.status === 'attending' || entry?.status === 'leave');
+      const trInfo = trByDate.get(key);
+      recorded ||= dailyHas || Boolean(trInfo?.has);
+      attendance += Math.max(dailyAtt, trInfo?.att || 0);
     }
     return { label: shortDate.format(start), period: shortDate.format(start) + ' – ' + shortDate.format(end), attendance, recorded };
   });
@@ -620,7 +636,7 @@ function renderTeachingRecordsList(filterMonth = null) {
     `).join('');
 
     const asstSummaryLine = asstPresent.length > 0
-      ? `<div class="flex flex-wrap items-center gap-1.5 mb-2">${asstPresent.map(a => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-900 border border-purple-200"><span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>ผู้ช่วย: ${escapeHtml(a.name)}</span>`).join('')}</div>`
+      ? `<div class="flex flex-wrap items-center gap-1.5 mb-2">${asstPresent.map(a => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft"><span class="w-1.5 h-1.5 rounded-full bg-[#241044]"></span>ผู้ช่วย: ${escapeHtml(a.name)}</span>`).join('')}</div>`
       : '';
 
     const totalPresent = attendingStudents.length + walkInStudents.length;
@@ -837,8 +853,8 @@ function renderRecordAssistantCoachesUI() {
     const safeName = typeof escapeHtml === 'function' ? escapeHtml(asst.name) : asst.name;
     const safeId = typeof escapeHtml === 'function' ? escapeHtml(asst.id) : asst.id;
     return `
-      <button type="button" onclick="toggleRecordAssistantCoach('${safeId.replace(/'/g, "\\'")}', '${safeName.replace(/'/g, "\\'")}')" aria-pressed="${isSelected}" class="hit-44 h-9 px-3 rounded-full text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-[#DEB95B] border-[#DEB95B] shadow-2xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-purple-50'}">
-        <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044]' : 'bg-slate-200 text-slate-500'}">${isSelected ? '✓' : '+'}</span>
+      <button type="button" onclick="toggleRecordAssistantCoach('${safeId.replace(/'/g, "\\'")}', '${safeName.replace(/'/g, "\\'")}')" aria-pressed="${isSelected}" class="hit-44 h-9 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-white border-[#241044]' : 'bg-white text-nike-ink border-nike-hairlineSoft hover:bg-nike-cloud'}">
+        <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044] font-bold' : 'bg-nike-cloud text-nike-mute'}">${isSelected ? '✓' : '+'}</span>
         <span>${safeName}</span>
       </button>
     `;
@@ -888,7 +904,7 @@ function renderRecordWalkInList() {
   if (!container) return;
 
   if (modalWalkInStudents.length === 0) {
-    container.innerHTML = '<span class="text-[11px] text-amber-800/70 italic">ยังไม่มีนักเรียนรายครั้งในรอบนี้</span>';
+    container.innerHTML = '<span class="text-[11px] text-nike-mute italic">ยังไม่มีนักเรียนรายครั้งในรอบนี้</span>';
     return;
   }
 
@@ -897,10 +913,10 @@ function renderRecordWalkInList() {
     const safeNote = w.note ? (typeof escapeHtml === 'function' ? escapeHtml(w.note) : w.note) : '';
     const safeId = typeof escapeHtml === 'function' ? escapeHtml(w.id) : w.id;
     return `
-      <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-bold bg-white text-amber-950 border border-amber-300 shadow-2xs">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-        <span>${safeName}${safeNote ? ` <small class="font-normal text-amber-700">(${safeNote})</small>` : ''}</span>
-        <button type="button" onclick="removeWalkInStudentFromRecord('${safeId}')" aria-label="ลบ ${safeName}" class="w-5 h-5 rounded-full hover:bg-rose-100 text-slate-400 hover:text-rose-600 inline-flex items-center justify-center cursor-pointer">✕</button>
+      <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-semibold bg-white text-nike-ink border border-nike-hairlineSoft">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#241044]"></span>
+        <span>${safeName}${safeNote ? ` <small class="font-normal text-nike-mute">(${safeNote})</small>` : ''}</span>
+        <button type="button" onclick="removeWalkInStudentFromRecord('${safeId}')" aria-label="ลบ ${safeName}" class="hit-44 w-6 h-6 rounded-full hover:bg-rose-100 text-nike-mute hover:text-rose-600 inline-flex items-center justify-center cursor-pointer">✕</button>
       </span>
     `;
   }).join('');

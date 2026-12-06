@@ -546,7 +546,11 @@ function handleModalCourseTypeChange(isUserSwitch = false) {
   const noticeBox = document.getElementById('modalCourseCycleNoticeBox');
   const startContainer = document.getElementById('modalStartDateContainer');
   const quotaControlBox = document.getElementById('modalQuotaControlBox');
+  const quotaGrid = document.getElementById('modalQuotaGrid');
+  const regQuotaBox = document.getElementById('modalRegularQuotaBox');
+  const satQuotaBox = document.getElementById('modalSaturdayQuotaBox');
   const remInput = document.getElementById('modalStudentRemaining');
+  const satInput = document.getElementById('modalStudentSaturdayRemaining');
   if (!courseTypeEl || !noticeBox) return;
 
   const courseType = courseTypeEl.value;
@@ -556,7 +560,9 @@ function handleModalCourseTypeChange(isUserSwitch = false) {
     : (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; })();
 
   if (courseType === 'monthly') {
-    if (startContainer) startContainer.classList.remove('opacity-60');
+    if (startContainer) {
+      startContainer.classList.remove('hidden', 'opacity-60');
+    }
     // If coach switches a student from non-monthly -> monthly (or startDate empty), anchor to today's date!
     if (startDateEl && (!startDateEl.value || (isUserSwitch && origType !== 'monthly'))) {
       startDateEl.value = todayStr;
@@ -582,7 +588,7 @@ function handleModalCourseTypeChange(isUserSwitch = false) {
     noticeBox.innerHTML = `
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="font-bold text-emerald-900">แพ็กเกจรายเดือน (ไม่จำกัดครั้ง • นับจำนวนเช็คชื่อในรอบนี้)</span>
-        <button type="button" onclick="setModalMonthlyStartToday()" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer">
+        <button type="button" onclick="setModalMonthlyStartToday()" class="hit-44 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer">
           ตั้งเริ่มรอบวันนี้
         </button>
       </div>
@@ -596,12 +602,39 @@ function handleModalCourseTypeChange(isUserSwitch = false) {
         * ไม่หักจำนวนครั้งคงเหลือ ระบบจะตัดรอบวันเดียวกันของเดือนถัดไป (${cutoffThai}) อัตโนมัติ
       </div>
     `;
+  } else if (courseType === 'single') {
+    if (startContainer) startContainer.classList.add('hidden');
+    if (quotaControlBox) quotaControlBox.classList.add('hidden');
+    if (remInput) remInput.removeAttribute('required');
+    noticeBox.className = 'p-2.5 rounded-xl border border-nike-hairlineSoft bg-nike-cloud text-xs text-nike-ink flex items-center justify-between gap-2';
+    noticeBox.innerHTML = `
+      <span><strong>นักเรียนรายครั้ง (Walk-in)</strong> — ไม่หักโควตารายคอร์ส สามารถเช็กชื่อเข้าซ้อมในแต่ละรอบได้ทันที</span>
+    `;
   } else {
+    if (startContainer) startContainer.classList.add('hidden');
     if (quotaControlBox) quotaControlBox.classList.remove('hidden');
-    if (remInput) remInput.setAttribute('required', 'required');
+    const showReg = (courseType === 'regular' || courseType === 'both' || !courseType);
+    const showSat = (courseType === 'saturday' || courseType === 'both');
+    if (regQuotaBox) regQuotaBox.classList.toggle('hidden', !showReg);
+    if (satQuotaBox) satQuotaBox.classList.toggle('hidden', !showSat);
+    if (quotaGrid) {
+      quotaGrid.className = (showReg && showSat)
+        ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'
+        : 'grid grid-cols-1 gap-2.5';
+    }
+    if (remInput) {
+      if (showReg) remInput.setAttribute('required', 'required');
+      else remInput.removeAttribute('required');
+    }
+    if (isUserSwitch && courseType === 'saturday' && satInput && (parseInt(satInput.value, 10) || 0) === 0 && origType !== 'saturday') {
+      satInput.value = 4;
+    }
+    if (isUserSwitch && courseType === 'both' && satInput && (parseInt(satInput.value, 10) || 0) === 0 && origType !== 'both') {
+      satInput.value = 4;
+    }
     noticeBox.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 flex items-center justify-between gap-2';
     noticeBox.innerHTML = `
-      <span><strong>คอร์สรายครั้ง / วันเสาร์ ไม่มีวันตัดรอบ</strong> — เรียนให้ครบตามจำนวนครั้งคงเหลือให้หมดไปก็พอ</span>
+      <span><strong>ไม่มีวันตัดรอบ</strong> — เรียนให้ครบตามจำนวนครั้งคงเหลือ</span>
     `;
   }
 }
@@ -689,7 +722,7 @@ function handleSaveStudent(e) {
   e.preventDefault();
   const idVal = document.getElementById('modalStudentId').value;
   const nameInput = document.getElementById('modalStudentName');
-  const name = nameInput.value.trim().replace(/\s+/g, ' ');
+  const name = nameInput.value.trim().replace(/^น้อง\s*/, '').replace(/\s+/g, ' ').trim();
   if (!name) {
     nameInput.focus();
     showToast('กรอกชื่อนักเรียนก่อนบันทึก');

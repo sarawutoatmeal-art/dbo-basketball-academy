@@ -265,6 +265,8 @@ function updateCoachStateUI() {
         asstDutyCard.classList.remove('hidden');
         if (typeof updateAssistantDutyUI === 'function') updateAssistantDutyUI();
       }
+      const staffCalDesc = document.getElementById('staffHomeCalendarDesc');
+      if (staffCalDesc) staffCalDesc.textContent = 'ดูตารางฝึกซ้อมและหัวข้อประจำสัปดาห์';
     } else {
       if (parentApprovalSec) parentApprovalSec.classList.remove('hidden');
       if (pendingSlipSec) pendingSlipSec.classList.remove('hidden');
@@ -272,6 +274,8 @@ function updateCoachStateUI() {
       if (btnCSV) btnCSV.classList.remove('hidden');
       if (btnAddSt) btnAddSt.classList.remove('hidden');
       if (asstDutyCard) asstDutyCard.classList.add('hidden');
+      const staffCalDesc = document.getElementById('staffHomeCalendarDesc');
+      if (staffCalDesc) staffCalDesc.textContent = 'ดูตารางฝึกซ้อมและสรุปค่าสนาม';
     }
 
     const mPortalLabel = document.querySelector('#nav-m-parent-portal span');
@@ -286,6 +290,8 @@ function updateCoachStateUI() {
     if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
     if (typeof renderPendingSlips === 'function') renderPendingSlips();
     if (typeof renderParentRegistrations === 'function') renderParentRegistrations();
+    if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
+    if (typeof renderAttendanceTrend === 'function') renderAttendanceTrend();
     if (typeof renderParentView === 'function') renderParentView();
   } else {
     if (coachTab) coachTab.classList.add('hidden');
@@ -355,30 +361,33 @@ function openSiblingSelectModal(matchedStudents = null, phone = '') {
         })()
       : s.courseType === 'saturday' ? (isEn ? 'Saturday 4' : 'คอร์สวันเสาร์ 4 ครั้ง') : (isEn ? 'Regular 10' : 'คอร์สปกติ 10 ครั้ง');
 
+    const cleanNick = String(s.name || '').replace(/^น้อง\s*/, '').trim();
+    const rawFull = String(s.fullName || '').trim();
+    const hasDistinctFullName = Boolean(rawFull && rawFull !== cleanNick && rawFull !== `น้อง ${cleanNick}` && rawFull !== s.name);
+
     return `
-      <button type="button" onclick="selectLoginStudent(${s.id})" class="w-full p-4 rounded-2xl transition-all cursor-pointer text-left border-2 flex items-center justify-between gap-3 group active:scale-[0.98] ${isCur ? 'bg-[#241044] text-white border-[#DEB95B] shadow-md ring-2 ring-[#DEB95B]' : 'bg-white hover:bg-purple-50 text-[#241044] border-nike-hairlineSoft hover:border-[#241044] shadow-sm'}">
+      <button type="button" onclick="selectLoginStudent(${s.id})" class="w-full p-4 rounded-2xl transition-all cursor-pointer text-left border flex items-center justify-between gap-3 group active:scale-[0.98] ${isCur ? 'bg-[#241044] text-white border-[#241044]' : 'bg-white hover:bg-nike-cloud text-[#241044] border-nike-hairlineSoft hover:border-[#241044]'}">
         <div class="flex items-center gap-3.5 min-w-0">
-          <div class="w-12 h-12 rounded-full flex items-center justify-center text-lg font-black font-mono flex-shrink-0 transition-transform group-hover:scale-105 ${isCur ? 'bg-[#DEB95B] text-[#241044]' : 'bg-[#241044] text-[#DEB95B]'}">
-            ${typeof escapeHtml === 'function' ? escapeHtml(s.name.charAt(0)) : s.name.charAt(0)}
+          <div class="w-11 h-11 rounded-full flex items-center justify-center text-base font-black font-mono flex-shrink-0 ${isCur ? 'bg-[#DEB95B] text-[#241044]' : 'bg-[#241044] text-[#DEB95B]'}">
+            ${typeof escapeHtml === 'function' ? escapeHtml(cleanNick.charAt(0)) : cleanNick.charAt(0)}
           </div>
           <div class="min-w-0 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-base sm:text-lg font-black ${isCur ? 'text-white' : 'text-[#241044]'}">${typeof escapeHtml === 'function' ? escapeHtml(sName) : sName}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isCur ? 'bg-white/20 text-[#DEB95B]' : 'bg-[#FBF4DD] text-[#241044] border border-[#DEB95B]'}">${typeof escapeHtml === 'function' ? escapeHtml(cTypeLabel) : cTypeLabel}</span>
+              <span class="text-base font-extrabold ${isCur ? 'text-white' : 'text-[#241044]'}">${typeof escapeHtml === 'function' ? escapeHtml(sName) : sName}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isCur ? 'bg-white/15 text-[#DEB95B]' : 'bg-nike-cloud text-[#241044] border border-nike-hairlineSoft'}">${typeof escapeHtml === 'function' ? escapeHtml(cTypeLabel) : cTypeLabel}</span>
             </div>
-            <div class="text-xs ${isCur ? 'text-white/80' : 'text-slate-500'} flex items-center gap-2 flex-wrap">
-              <span>${typeof escapeHtml === 'function' ? escapeHtml(s.fullName || s.name) : (s.fullName || s.name)}</span>
-              <span>•</span>
+            <div class="text-xs ${isCur ? 'text-white/80' : 'text-nike-mute'} flex items-center gap-2 flex-wrap">
+              ${hasDistinctFullName ? `<span>${typeof escapeHtml === 'function' ? escapeHtml(rawFull) : rawFull}</span><span>•</span>` : ''}
               <span class="font-mono">ID: #${s.id}</span>
               <span>•</span>
-              <span class="font-bold ${isCur ? 'text-[#DEB95B]' : 'text-[#241044]'}">${typeof escapeHtml === 'function' ? escapeHtml(uInfo.uCategory) : uInfo.uCategory}</span>
+              <span class="font-semibold ${isCur ? 'text-[#DEB95B]' : 'text-[#241044]'}">${typeof escapeHtml === 'function' ? escapeHtml(uInfo.uCategory) : uInfo.uCategory}</span>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <span class="text-xs font-extrabold ${isCur ? 'text-[#DEB95B]' : 'text-[#241044] group-hover:text-[#DEB95B]'}">${isCur ? (isEn ? 'Viewing' : 'กำลังดูคนนี้') : (isEn ? 'Select' : 'เลือกคนนี้')}</span>
-          <i data-lucide="chevron-right" class="w-4 h-4 ${isCur ? 'text-[#DEB95B]' : 'text-slate-400 group-hover:text-[#DEB95B]'}"></i>
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <span class="text-xs font-bold ${isCur ? 'text-[#DEB95B]' : 'text-[#241044]'}">${isCur ? (isEn ? 'Viewing' : 'กำลังดู') : (isEn ? 'Select' : 'เลือก')}</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}"></i>
         </div>
       </button>
     `;
@@ -410,7 +419,7 @@ function selectLoginStudent(studentId) {
   loginAsStudent(target);
 }
 
-function loginAsStudent(student) {
+function loginAsStudent(student, options = {}) {
   if (!student) return;
 
   isCoachAuth = false;
@@ -426,14 +435,19 @@ function loginAsStudent(student) {
   updateCoachStateUI();
   updateHeaderProfileUI();
   if (typeof renderParentView === 'function') renderParentView();
-  switchTab('parent-portal');
-
-  if (typeof checkAndPromptPdpaConsent === 'function') {
-    setTimeout(checkAndPromptPdpaConsent, 350);
+  if (!options.keepTab) {
+    switchTab('parent-portal');
   }
 
-  showToast(`เข้าสู่ระบบสำเร็จ ยินดีต้อนรับผู้ปกครองน้อง ${loggedInStudent.name}`);
-  triggerTelegramPush(`ยินดีต้อนรับผู้ปกครองน้อง ${loggedInStudent.name} เข้าสู่ระบบ DBO`, 'DBO Basketball Academy');
+  const family = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
+  const needsPdpa = !family.some(s => s && s.pdpaConsentAcceptedAt);
+
+  if (!options.silent && typeof checkAndPromptPdpaConsent === 'function' && needsPdpa) {
+    setTimeout(checkAndPromptPdpaConsent, 200);
+  } else if (!options.silent) {
+    const cleanName = String(loggedInStudent.name || '').replace(/^น้อง\s*/, '').trim();
+    showToast(`เข้าสู่ระบบสำเร็จ ยินดีต้อนรับผู้ปกครองน้อง ${cleanName}`);
+  }
 
   if (typeof registerWebPushSubscription === 'function' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
     registerWebPushSubscription(false);

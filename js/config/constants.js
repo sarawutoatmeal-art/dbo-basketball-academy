@@ -2,7 +2,7 @@
 // DBO Basketball Academy - Configuration & Constants
 // ========================================================
 
-const APP_VERSION = 'v22.0';
+const APP_VERSION = 'v22.2';
 
 function escapeHtml(str) {
   if (!str) return '';

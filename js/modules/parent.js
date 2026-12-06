@@ -62,7 +62,9 @@ function renderParentView(matchedList) {
       coachPortalBox.classList.remove('hidden');
       document.getElementById('staffHomeDate').textContent = new Intl.DateTimeFormat('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
       const nameEl = document.getElementById('coachPortalStaffName');
-      if (nameEl) nameEl.innerText = `${currentStaff.fullName} (${currentStaff.role})`;
+      const baseTitle = (currentStaff.fullName || currentStaff.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+      const cleanRole = currentStaff.role || '';
+      if (nameEl) nameEl.innerText = cleanRole && !baseTitle.includes(cleanRole) ? `${baseTitle} · ${cleanRole}` : baseTitle;
     }
 
     if (mPortalLabel) mPortalLabel.innerText = typeof tLang === 'function' ? tLang('nav_home_coach') : 'หน้าหลัก';
@@ -78,6 +80,7 @@ function renderParentView(matchedList) {
     if (regMNav) regMNav.classList.add('hidden');
     if (boardNav) boardNav.classList.remove('hidden');
     if (boardMNav) boardMNav.classList.remove('hidden');
+    if (typeof renderAttendanceTrend === 'function') renderAttendanceTrend();
 
     lucide.createIcons();
     return;
@@ -180,20 +183,28 @@ function renderParentView(matchedList) {
       sibBadge.innerHTML = '';
     }
 
+    const getSiblingQuotaShort = (s) => {
+      if (s.courseType === 'monthly') return isEn ? 'Monthly' : 'รายเดือน';
+      if (s.courseType === 'saturday') return `${s.saturdayRemaining ?? 0} ${tLang('sessions_unit')}`;
+      if (s.courseType === 'both') return `${s.remaining ?? 0}+${s.saturdayRemaining ?? 0} ${tLang('sessions_unit')}`;
+      return `${s.remaining ?? 0} ${tLang('sessions_unit')}`;
+    };
+
     if (sibSharedDesc) sibSharedDesc.textContent = tLang('family_separate_desc');
     if (sibQuickPills) {
       sibQuickPills.innerHTML = familySiblings.map(s => {
         const isCurrent = Number(s.id) === Number(loggedInStudent.id);
-        const remCount = s.remaining !== undefined ? s.remaining : 0;
+        const remLabel = getSiblingQuotaShort(s);
+        const cleanCh = String(s.name || '').replace(/^น้อง\s*/, '').trim().charAt(0);
         const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
         return `
-          <button type="button" onclick="switchSibling(${s.id})" aria-pressed="${isCurrent}" class="flex flex-col items-start justify-between gap-1.5 p-2.5 sm:p-3 rounded-xl text-left transition-all cursor-pointer ${isCurrent ? 'bg-[#241044] text-white ring-2 ring-[#DEB95B] shadow-sm' : 'bg-nike-cloud border border-nike-hairlineSoft text-nike-ink hover:bg-purple-100/70'}">
+          <button type="button" onclick="switchSibling(${s.id})" aria-pressed="${isCurrent}" class="flex flex-col items-start justify-between gap-1.5 p-2.5 sm:p-3 rounded-xl text-left transition-colors cursor-pointer ${isCurrent ? 'bg-[#241044] text-white border border-[#241044]' : 'bg-nike-cloud border border-nike-hairlineSoft text-nike-ink hover:bg-neutral-200/60'}">
             <div class="w-full flex items-center justify-between gap-1.5">
-              <span class="w-6 h-6 rounded-full ${isCurrent ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-ink border border-nike-hairlineSoft'} flex items-center justify-center text-xs font-black flex-shrink-0">${escapeHtml(s.name.charAt(0))}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isCurrent ? 'bg-white/15 text-[#DEB95B]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'} flex-shrink-0">${remCount} ${tLang('sessions_unit')}</span>
+              <span class="w-6 h-6 rounded-full ${isCurrent ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-ink border border-nike-hairlineSoft'} flex items-center justify-center text-xs font-black flex-shrink-0">${escapeHtml(cleanCh)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isCurrent ? 'bg-white/15 text-[#DEB95B]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'} flex-shrink-0">${escapeHtml(remLabel)}</span>
             </div>
-            <div class="w-full font-extrabold text-xs sm:text-sm leading-snug break-words ${isCurrent ? 'text-[#DEB95B]' : 'text-nike-ink'}">
-              ${escapeHtml(sName)} ${isCurrent ? `<span class="text-[10px] text-white/90 font-normal ml-1">(${isEn ? 'Active' : 'กำลังดู'})</span>` : ''}
+            <div class="w-full font-extrabold text-xs sm:text-sm leading-snug break-words ${isCurrent ? 'text-white' : 'text-nike-ink'}">
+              ${escapeHtml(sName)} ${isCurrent ? `<span class="text-[10px] text-[#DEB95B] font-medium ml-1">(${isEn ? 'Active' : 'กำลังดู'})</span>` : ''}
             </div>
           </button>
         `;
@@ -214,23 +225,23 @@ function renderParentView(matchedList) {
     if (renewSiblingPicker) {
       renewSiblingPicker.classList.remove('hidden');
       renewSiblingPicker.innerHTML = `
-        <div class="space-y-1.5">
+        <div class="space-y-2">
           <div class="text-xs font-bold text-[#241044] flex items-center gap-1.5" id="renewSiblingPickerTitle">
-            <i data-lucide="users" class="w-3.5 h-3.5 text-[#DEB95B]"></i>
+            <i data-lucide="users" class="w-3.5 h-3.5 text-nike-ash"></i>
             <span>${tLang('renew_sibling_picker_title')}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             ${familySiblings.map(s => {
               const isCur = Number(s.id) === Number(loggedInStudent.id);
-              const r = s.remaining ?? 0;
+              const remLabel = getSiblingQuotaShort(s);
               const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
               return `
-                <button type="button" onclick="switchSibling(${s.id}); switchTab('renew-payment')" aria-pressed="${isCur}" class="p-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#DEB95B] shadow-xs' : 'bg-white text-[#241044] border-nike-hairlineSoft hover:bg-purple-50'}">
-                  <div>
-                    <div class="text-xs font-extrabold">${escapeHtml(sName)}</div>
-                    <div class="text-[10px] ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}">${tLang('quota_remaining_label')}: ${r} ${tLang('sessions_unit')}</div>
+                <button type="button" onclick="switchSibling(${s.id}, true)" aria-pressed="${isCur}" class="p-2.5 rounded-xl text-left border transition-colors cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#241044]' : 'bg-nike-cloud text-[#241044] border-nike-hairlineSoft hover:bg-neutral-200/60'}">
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold truncate">${escapeHtml(sName)}</div>
+                    <div class="text-[10px] ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}">${tLang('quota_remaining_label')}: ${escapeHtml(remLabel)}</div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isCur ? 'bg-[#DEB95B] text-[#241044]' : 'bg-nike-cloud text-nike-mute'}">${isCur ? tLang('selected_badge') : tLang('select_btn')}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${isCur ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'}">${isCur ? tLang('selected_badge') : tLang('select_btn')}</span>
                 </button>
               `;
             }).join('')}
@@ -413,6 +424,13 @@ function renderParentView(matchedList) {
   const progBarEl = document.getElementById('dash-progress-bar');
   const progPctEl = document.getElementById('dash-progress-pct');
   const renewNoticeEl = document.getElementById('dash-renew-notice');
+  const heroSatRowEl = document.getElementById('heroSaturdayRow');
+  const heroSatRemEl = document.getElementById('hero-saturday-remaining');
+  const showDualSaturday = loggedInStudent.courseType === 'both' || (loggedInStudent.courseType !== 'saturday' && loggedInStudent.courseType !== 'monthly' && Number(loggedInStudent.saturdayRemaining || 0) > 0);
+  if (heroSatRowEl) {
+    heroSatRowEl.classList.toggle('hidden', !showDualSaturday);
+    if (heroSatRemEl) heroSatRemEl.innerText = loggedInStudent.saturdayRemaining !== undefined ? loggedInStudent.saturdayRemaining : 0;
+  }
 
   if (loggedInStudent.courseType === 'monthly') {
     const mStatus = getMonthlyCycleStatus(loggedInStudent);
@@ -480,6 +498,8 @@ function renderParentView(matchedList) {
         remNumEl.innerText = rem;
         remNumEl.className = 'text-4xl sm:text-5xl font-black text-nike-ink font-mono tracking-tight';
       }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = isEn ? 'Ready for Practice' : 'พร้อมเข้าฝึกซ้อม';
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#007D48]/10 text-[#007D48] border border-[#007D48]/20 flex items-center gap-1.5';
       if (badgeStatusEl) {
         badgeStatusEl.innerText = 'พร้อมเรียน';
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#007D48]/10 text-[#007D48] border border-[#007D48]/20';
@@ -488,12 +508,17 @@ function renderParentView(matchedList) {
         progBarEl.style.width = calcPct + '%';
         progBarEl.className = 'h-2 rounded-full bg-[#007D48] transition-all duration-500';
       }
-      if (renewNoticeEl) renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง (ไม่มีวันตัดรอบ)`;
+      if (renewNoticeEl) {
+        renewNoticeEl.className = 'text-[#007D48] font-bold';
+        renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง (ไม่มีวันตัดรอบ)`;
+      }
     } else if (rem >= 1 && rem <= 3) {
       if (remNumEl) {
         remNumEl.innerText = rem;
         remNumEl.className = 'text-4xl sm:text-5xl font-black text-amber-700 font-mono tracking-tight';
       }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = rem === 1 ? (isEn ? '1 Session Left' : 'เหลือ 1 ครั้ง') : (isEn ? 'Low Quota' : 'ใกล้ครบคอร์ส');
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 flex items-center gap-1.5';
       if (badgeStatusEl) {
         badgeStatusEl.innerText = rem === 1 ? 'เหลือ 1 ครั้ง' : 'ใกล้หมด';
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300';
@@ -502,12 +527,17 @@ function renderParentView(matchedList) {
         progBarEl.style.width = calcPct + '%';
         progBarEl.className = 'h-2 rounded-full bg-amber-500 transition-all duration-500';
       }
-      if (renewNoticeEl) renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง แนะนำต่อคอร์สใหม่เมื่อเรียนครบ`;
+      if (renewNoticeEl) {
+        renewNoticeEl.className = 'text-amber-700 font-bold';
+        renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง แนะนำต่อคอร์สเมื่อเรียนครบ`;
+      }
     } else {
       if (remNumEl) {
         remNumEl.innerText = rem;
         remNumEl.className = 'text-4xl sm:text-5xl font-black text-[#D30005] font-mono tracking-tight';
       }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = rem === 0 ? (isEn ? 'Quota Completed' : 'ครบจำนวนครั้งแล้ว') : (isEn ? `Overdue (${Math.abs(rem)})` : `เกินสิทธิ์ (${Math.abs(rem)} ครั้ง)`);
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#D30005]/10 text-[#D30005] border border-[#D30005]/20 flex items-center gap-1.5';
       if (badgeStatusEl) {
         badgeStatusEl.innerText = rem === 0 ? 'หมดสิทธิ์' : `เกินสิทธิ์ (${Math.abs(rem)} ครั้ง)`;
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#D30005]/10 text-[#D30005] border border-[#D30005]/20';
@@ -519,7 +549,10 @@ function renderParentView(matchedList) {
       if (progPctEl) {
         progPctEl.innerText = '0%';
       }
-      if (renewNoticeEl) renewNoticeEl.innerText = 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่';
+      if (renewNoticeEl) {
+        renewNoticeEl.className = 'text-[#D30005] font-bold';
+        renewNoticeEl.innerText = 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่';
+      }
     }
   }
 
@@ -625,36 +658,38 @@ function renderParentView(matchedList) {
     const uInfo = calculateAthleteAgeAndUCategory(student);
     const pdpaOk = Boolean(student.pdpaConsentAcceptedAt);
     athleteSummaryBox.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
-        <div>
-          <h4 class="text-xs font-extrabold text-[#241044] flex items-center gap-1.5">
-            <i data-lucide="id-card" class="w-4 h-4 text-[#DEB95B]"></i>
-            <span>${tLang('athlete_info_heading')} (${displayName})</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241044] text-[#DEB95B]">${escapeHtml(uInfo.uCategory)}</span>
-          </h4>
-          <p class="text-[11px] text-slate-500 mt-0.5">${isEn ? 'Used for age category verification (U8–U18) and tournament registration roster.' : 'ใช้ตรวจสอบรุ่นอายุแข่งขัน (U8–U18) และจัดเตรียมรายชื่อส่งรายการแข่งขัน'}</p>
+      <div class="card-clean p-4 rounded-xl border border-nike-hairlineSoft bg-white space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-nike-hairlineSoft">
+          <div>
+            <h4 class="text-xs font-extrabold text-[#241044] flex items-center gap-1.5 flex-wrap">
+              <i data-lucide="id-card" class="w-4 h-4 text-nike-ash"></i>
+              <span>${tLang('athlete_info_heading')} (${displayName})</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241044] text-[#DEB95B]">${escapeHtml(uInfo.uCategory)}</span>
+            </h4>
+            <p class="text-[11px] text-nike-mute mt-0.5">${isEn ? 'Used for age category verification (U8–U18) and tournament registration roster.' : 'ใช้ตรวจสอบรุ่นอายุแข่งขัน (U8–U18) และจัดเตรียมรายชื่อส่งรายการแข่งขัน'}</p>
+          </div>
+          <button type="button" onclick="openAthleteProfileModal(${student.id})" class="hit-44 h-8 px-3 rounded-full text-xs font-semibold bg-nike-cloud hover:bg-neutral-200/80 text-nike-ink border border-nike-hairlineSoft cursor-pointer self-start sm:self-auto inline-flex items-center gap-1.5 transition-colors">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5 text-nike-ash"></i>
+            <span>${tLang('athlete_edit_btn')}</span>
+          </button>
         </div>
-        <button type="button" onclick="openAthleteProfileModal(${student.id})" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#241044] text-[#DEB95B] border border-[#DEB95B] hover:bg-[#38196B] cursor-pointer self-start sm:self-auto flex items-center gap-1.5">
-          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-          <span>${tLang('athlete_edit_btn')}</span>
-        </button>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs pt-1">
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] text-slate-500 block">${tLang('real_name_label')}</span>
-          <strong class="text-slate-900 font-bold">${escapeHtml(student.fullName || (isEn ? 'Pending full name' : 'รอระบุชื่อ-นามสกุลจริง'))}</strong>
-        </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] text-slate-500 block">${tLang('birthdate_label')}</span>
-          <strong class="text-slate-900 font-bold">${student.birthDate ? `${escapeHtml(student.birthDate)} (${uInfo.age} ${isEn ? 'yrs' : 'ปี'} • ${uInfo.uCategory})` : (isEn ? 'Pending birthdate' : 'รอระบุวันเกิด')}</strong>
-        </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] text-slate-500 block">${tLang('citizen_id_label')}</span>
-          <strong class="font-mono text-slate-900 font-bold">${typeof maskCitizenId === 'function' ? maskCitizenId(student.citizenId) : (student.citizenId || (isEn ? 'Pending' : 'รอระบุ'))}</strong>
-        </div>
-        <div class="p-2.5 rounded-xl ${pdpaOk ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border">
-          <span class="text-[10px] text-slate-500 block">${tLang('pdpa_status_label')}</span>
-          <strong class="${pdpaOk ? 'text-emerald-800' : 'text-amber-800'} font-bold">${pdpaOk ? tLang('pdpa_accepted') : tLang('pdpa_pending')}</strong>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-2.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft">
+            <span class="text-[11px] text-nike-mute block">${tLang('real_name_label')}</span>
+            <strong class="text-nike-ink font-bold">${escapeHtml(student.fullName || (isEn ? 'Pending full name' : 'รอระบุชื่อ-นามสกุลจริง'))}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft">
+            <span class="text-[11px] text-nike-mute block">${tLang('birthdate_label')}</span>
+            <strong class="text-nike-ink font-bold">${student.birthDate ? `${escapeHtml(student.birthDate)} (${uInfo.age} ${isEn ? 'yrs' : 'ปี'} • ${uInfo.uCategory})` : (isEn ? 'Pending birthdate' : 'รอระบุวันเกิด')}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft">
+            <span class="text-[11px] text-nike-mute block">${tLang('citizen_id_label')}</span>
+            <strong class="font-mono text-nike-ink font-bold">${typeof maskCitizenId === 'function' ? maskCitizenId(student.citizenId) : (student.citizenId || (isEn ? 'Pending' : 'รอระบุ'))}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl ${pdpaOk ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border">
+            <span class="text-[11px] text-nike-mute block">${tLang('pdpa_status_label')}</span>
+            <strong class="${pdpaOk ? 'text-emerald-800' : 'text-amber-800'} font-bold">${pdpaOk ? tLang('pdpa_accepted') : tLang('pdpa_pending')}</strong>
+          </div>
         </div>
       </div>
     `;
@@ -682,7 +717,9 @@ function switchParentCategory(category) {
   categories.forEach(cat => {
     const btn = document.getElementById(`pcat-btn-${cat}`);
     const panel = document.getElementById(`parentCatPanel-${cat}`);
-    if (cat === activeParentCategory) {
+    const isActive = cat === activeParentCategory;
+    if (btn) btn.setAttribute('aria-pressed', String(isActive));
+    if (isActive) {
       if (btn) {
         btn.className = 'pcat-pill active flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-nike-ink text-white transition-all cursor-pointer flex-shrink-0 active:scale-95 shadow-none';
       }

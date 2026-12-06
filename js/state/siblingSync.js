@@ -49,15 +49,14 @@ function getLinkedStudents(student) {
   });
 }
 
-function switchSibling(studentId) {
+function switchSibling(studentId, keepTab = false) {
   const target = getLinkedStudents(loggedInStudent).find(student => String(student.id) === String(studentId));
   if (!target) return;
   if (typeof loginAsStudent === 'function') {
-    loginAsStudent(target);
+    loginAsStudent(target, { silent: true, keepTab: Boolean(keepTab) });
   } else {
     loggedInStudent = target;
     localStorage.setItem('dbo_parent_logged_v14', JSON.stringify(loggedInStudent));
     renderParentView();
-    showToast(`สลับดูข้อมูลน้อง ${target.name} แล้ว`);
   }
 }

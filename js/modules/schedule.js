@@ -174,11 +174,11 @@ function buildWeeklyScheduleCardsHtml(allowCoachEditButton = true) {
     const isIndigo = d.color === 'indigo';
     const borderClass = isCanceled
       ? 'border-rose-200 bg-rose-50/50 opacity-75'
-      : (isIndigo ? 'border-indigo-200 bg-indigo-50/40' : 'border-[#DEB95B] bg-[#FBF4DD]/40');
-    const textClass = isCanceled ? 'text-rose-800 line-through' : (isIndigo ? 'text-indigo-950' : 'text-[#241044]');
+      : 'border-nike-hairlineSoft bg-white';
+    const textClass = isCanceled ? 'text-rose-800 line-through' : 'text-[#241044]';
     const badgeClass = isCanceled
       ? 'bg-rose-100 text-rose-800 border-rose-300'
-      : (isIndigo ? 'bg-indigo-100 text-indigo-800 border-indigo-200' : 'bg-[#FBF4DD] text-[#241044] border-[#DEB95B]');
+      : 'bg-nike-cloud text-nike-ink border-nike-hairlineSoft';
     
     let dateStr = '';
     if (wInfo) {
@@ -596,8 +596,9 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
     return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
   };
 
+  const isCoach = Boolean((typeof isCoachAuth !== 'undefined' && isCoachAuth) || (typeof currentStaff !== 'undefined' && currentStaff));
   if (isCanceled) {
-    if (dot) dot.className = 'w-3 h-3 rounded-full bg-rose-500';
+    if (dot) dot.className = 'w-3 h-3 rounded-full bg-rose-500 flex-shrink-0';
     if (activityAlert) activityAlert.classList.add('hidden');
     if (cancelAlert) {
       cancelAlert.classList.remove('hidden');
@@ -608,7 +609,7 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
     if (topic) topic.innerHTML = `<span class="text-rose-700 font-bold">งดคลาส:</span> ${safeEscape(override.reason || 'พักฟื้นร่างกายหรือติดภารกิจ')}`;
     if (parentActionBox) parentActionBox.classList.add('hidden');
   } else if (isActivity) {
-    if (dot) dot.className = 'w-3 h-3 rounded-full bg-teal-600';
+    if (dot) dot.className = 'w-3 h-3 rounded-full bg-teal-600 flex-shrink-0';
     if (cancelAlert) cancelAlert.classList.add('hidden');
     if (activityAlert) {
       activityAlert.classList.remove('hidden');
@@ -621,7 +622,7 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
   } else {
     if (cancelAlert) cancelAlert.classList.add('hidden');
     if (activityAlert) activityAlert.classList.add('hidden');
-    if (parentActionBox) parentActionBox.classList.toggle('hidden', !showAttendanceActions || dKey < getTodayDateKey());
+    if (parentActionBox) parentActionBox.classList.toggle('hidden', isCoach || !showAttendanceActions || dKey < getTodayDateKey());
 
     if (override?.isCustom) {
       if (dot) dot.className = 'w-3 h-3 rounded-full bg-purple-600';
@@ -647,7 +648,6 @@ function openCalendarDayModal(day, dayOfWeek, isSat, isNormal, dateKey, showAtte
   }
 
   // Coach Controls Setup (Edit Daily Teaching Content + Class Status)
-  const isCoach = (typeof isCoachAuth !== 'undefined' && isCoachAuth) || (typeof currentStaff !== 'undefined' && currentStaff);
   const topicInput = document.getElementById('calModalTopicInput');
   const coachInput = document.getElementById('calModalCoachInput');
   if (coachPanel) {

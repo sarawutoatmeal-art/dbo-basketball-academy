@@ -431,17 +431,26 @@ function setCourtModalChoice(choice) {
   const hoursBox = document.getElementById('courtModalHoursBox');
   const previewAmount = document.getElementById('courtModalPreviewAmount');
 
-  if (btnNorm) btnNorm.className = (choice === 'normal') 
-    ? 'py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 text-white flex items-center justify-center gap-1 shadow-xs border border-emerald-500'
-    : 'py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200';
+  if (btnNorm) {
+    btnNorm.setAttribute('aria-pressed', String(choice === 'normal'));
+    btnNorm.className = (choice === 'normal') 
+      ? 'min-h-[44px] py-2 px-2.5 rounded-xl text-xs font-bold bg-dbo-navy text-white flex items-center justify-center gap-1 border border-dbo-navy cursor-pointer'
+      : 'min-h-[44px] py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200 cursor-pointer';
+  }
 
-  if (btnCanc) btnCanc.className = (choice === 'canceled')
-    ? 'py-2 px-3 rounded-xl text-xs font-bold bg-rose-600 text-white flex items-center justify-center gap-1 shadow-xs border border-rose-500'
-    : 'py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200';
+  if (btnCanc) {
+    btnCanc.setAttribute('aria-pressed', String(choice === 'canceled'));
+    btnCanc.className = (choice === 'canceled')
+      ? 'min-h-[44px] py-2 px-2.5 rounded-xl text-xs font-bold bg-rose-700 text-white flex items-center justify-center gap-1 border border-rose-700 cursor-pointer'
+      : 'min-h-[44px] py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200 cursor-pointer';
+  }
 
-  if (btnPriv) btnPriv.className = (choice === 'private')
-    ? 'py-2 px-3 rounded-xl text-xs font-bold bg-purple-600 text-white flex items-center justify-center gap-1 shadow-xs border border-purple-500'
-    : 'py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200';
+  if (btnPriv) {
+    btnPriv.setAttribute('aria-pressed', String(choice === 'private'));
+    btnPriv.className = (choice === 'private')
+      ? 'min-h-[44px] py-2 px-2.5 rounded-xl text-xs font-bold bg-[#38196B] text-white flex items-center justify-center gap-1 border border-[#38196B] cursor-pointer'
+      : 'min-h-[44px] py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200 cursor-pointer';
+  }
 
   if (reasonBox) {
     if (choice === 'canceled') reasonBox.classList.remove('hidden');

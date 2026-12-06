@@ -307,9 +307,9 @@ function updateNotificationPermissionUI() {
       btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[11px] font-bold flex items-center justify-center gap-1 cursor-default';
       btn.onclick = null;
     }
-    if (coachBtn && coachTxt) {
-      coachBtn.className = 'px-2.5 py-0.5 rounded-md text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5 cursor-default';
-      coachBtn.innerHTML = '<i data-lucide="bell-ring" class="w-3 h-3 text-emerald-400"></i><span>เปิดรับแจ้งเตือนโค้ชแล้ว</span>';
+    if (coachBtn) {
+      coachBtn.className = 'hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 inline-flex items-center gap-1.5 cursor-default';
+      coachBtn.innerHTML = '<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i><span id="staffNotificationText">เปิดรับแจ้งเตือนแล้ว</span>';
       coachBtn.onclick = null;
     }
   } else if (Notification.permission === 'denied') {
@@ -320,9 +320,9 @@ function updateNotificationPermissionUI() {
         showToast('กรุณาเปิดสิทธิ์การแจ้งเตือนในการตั้งค่าเบราว์เซอร์ของคุณ');
       };
     }
-    if (coachBtn && coachTxt) {
-      coachBtn.className = 'px-2.5 py-0.5 rounded-md text-[10px] font-medium bg-rose-500/20 text-rose-300 border border-rose-400/30 flex items-center gap-1.5 cursor-pointer';
-      coachBtn.innerHTML = '<i data-lucide="bell-off" class="w-3 h-3 text-rose-400"></i><span>การแจ้งเตือนถูกปิดกั้น (คลิกเพื่อดูวิธีเปิด)</span>';
+    if (coachBtn) {
+      coachBtn.className = 'hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-rose-500/20 text-rose-200 border border-rose-400/30 inline-flex items-center gap-1.5 cursor-pointer';
+      coachBtn.innerHTML = '<i data-lucide="bell-off" class="w-3.5 h-3.5 text-rose-400 flex-shrink-0"></i><span id="staffNotificationText">การแจ้งเตือนถูกปิดกั้น</span>';
       coachBtn.onclick = () => showToast('กรุณาเปิดสิทธิ์การแจ้งเตือนในการตั้งค่าเบราว์เซอร์ของคุณ');
     }
   } else {
@@ -331,9 +331,9 @@ function updateNotificationPermissionUI() {
       btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-[#DEB95B] hover:bg-[#CAA044] text-[#241044] text-[11px] font-bold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer';
       btn.onclick = requestNotificationPermission;
     }
-    if (coachBtn && coachTxt) {
-      coachBtn.className = 'px-2.5 py-0.5 rounded-md text-[10px] font-medium bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 flex items-center gap-1.5 hover:bg-indigo-500/50 transition cursor-pointer';
-      coachBtn.innerHTML = '<i data-lucide="bell" class="w-3 h-3 text-emerald-400"></i><span>เปิดรับแจ้งเตือนเมื่อ ผปค. แจ้งเข้าเรียน/ลา</span>';
+    if (coachBtn) {
+      coachBtn.className = 'hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 inline-flex items-center gap-1.5 transition-colors cursor-pointer';
+      coachBtn.innerHTML = '<i data-lucide="bell" class="w-3.5 h-3.5 text-dbo-gold flex-shrink-0"></i><span id="staffNotificationText">แจ้งเตือนเมื่อ ผปค. แจ้งมา/ลา</span>';
       coachBtn.onclick = requestNotificationPermission;
     }
   }

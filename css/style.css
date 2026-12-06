@@ -287,16 +287,16 @@ button, input, select, textarea {
   font-weight: 700;
 }
 
-/* Telegram Style Toast */
+/* Telegram Style Toast (Positioned cleanly below sticky slim header) */
 .telegram-toast {
   position: fixed;
-  top: 16px;
+  top: calc(56px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 100;
+  z-index: 60;
   width: calc(100% - 24px);
-  max-width: 440px;
-  animation: dropDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 420px;
+  animation: dropDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes dropDown {
   from { opacity: 0; transform: translate(-50%, -20px); }
@@ -751,11 +751,35 @@ header.dbo-slim-header .app-header-identity {
     padding-block: 8px 16px;
   }
   #tab-coach-roster .staff-account {
-    font-size: 14px;
-    color: var(--nike-ash);
+    font-size: 13px;
+    color: var(--nike-ink);
+    background: var(--nike-canvas);
+    border: 1px solid var(--nike-hairline-soft);
+    border-radius: 12px;
+    padding: 0 14px;
   }
-  .staff-account summary { width: fit-content; padding: 10px 0; cursor: pointer; }
-  .staff-account[open] summary { margin-bottom: 8px; }
+  .staff-account summary {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 0;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .staff-account summary::-webkit-details-marker { display: none; }
+  .staff-account summary::after {
+    content: "▾";
+    font-size: 13px;
+    color: var(--nike-mute);
+    transition: transform 0.15s ease;
+  }
+  .staff-account[open] summary::after { transform: rotate(180deg); }
+  .staff-account[open] { padding-bottom: 12px; }
+  .staff-account[open] summary { margin-bottom: 8px; border-bottom: 1px solid var(--nike-hairline-soft); }
   #tab-daily-attendance > .team-scoreboard { border-radius: 16px; }
   #tab-daily-attendance > .team-scoreboard p { margin-top: 8px; font-size: 14px; }
   #tab-register-new > .card-clean { max-width: 44rem; }
@@ -1099,8 +1123,20 @@ header.dbo-slim-header .app-header-identity {
     box-shadow: inset 0 -3px var(--dbo-gold);
   }
   .roster-filters .filter-chip[aria-pressed="true"] {
-    color: var(--dbo-purple);
-    border-color: var(--dbo-purple);
+    background: var(--dbo-purple-deep);
+    color: #FFFFFF;
+    border-color: var(--dbo-purple-deep);
+  }
+  .roster-filters .filter-chip[aria-pressed="true"] .roster-count {
+    color: var(--dbo-gold);
+  }
+  :is(.pcat-pill, #calendarSubViewNav > button, .coach-tabs > button) :is(svg.lucide, i) {
+    color: currentColor !important;
+    stroke: currentColor !important;
+  }
+  .coach-tabs button[aria-pressed="true"] .coach-tab-badge {
+    background: var(--dbo-purple-deep);
+    color: var(--dbo-gold);
   }
   header nav .pill-tab svg { color: inherit; }
   .calendar-date[aria-current="date"] .calendar-date-number {
@@ -2505,12 +2541,44 @@ header.dbo-slim-header .app-header-actions :is(#pushStatusBadge, #btnInstallAppH
 }
 #btnFloatingToolCycle { min-width: 64px; }
 
+/* Strict mobile viewport width containment + accessible focus + reduced motion */
+#app-viewport-scaler,
+#app-viewport-scaler > main,
+main > section,
+main .card-clean,
+.training-week,
+.calendar-weekdays,
+#masterCalendarGrid,
+.compact-calendar-month {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.training-week > button {
+  min-width: 0;
+  padding-inline: 2px;
+}
+
+.compact-calendar-month > div {
+  min-width: 0;
+}
+
+.compact-calendar-month #btnCalCurrentMonth {
+  min-height: 36px;
+  padding-inline: 10px;
+}
+
+#globalToast {
+  pointer-events: none;
+  z-index: 70;
+}
+
 /* Mobile Bottom Nav single-line & touch ergonomics + focus visibility + reduced motion */
 .mobile-bottom-nav .mobile-tab-btn {
   min-height: 52px;
-  min-width: 44px;
+  min-width: 0;
   padding: 6px 2px;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.2;
 }
 .mobile-bottom-nav .mobile-tab-btn > span {
@@ -2526,15 +2594,9 @@ header.dbo-slim-header .app-header-actions :is(#pushStatusBadge, #btnInstallAppH
 }
 
 @media screen and (max-width: 639px) {
-  :is(#studentFormModal, #teachingRecordModal, #calendarDayModal, #leaveModal, #parentLinkModal, #athleteProfileModal) :is(input:not([type="radio"], [type="checkbox"], [type="file"], [type="hidden"]), select, textarea) {
+  body [id$="Modal"] :is(input:not([type="radio"], [type="checkbox"], [type="file"], [type="hidden"]), select, textarea) {
     font-size: 16px;
     min-height: 44px;
-  }
-  .staff-account summary {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    padding: 8px 12px;
   }
 }
 

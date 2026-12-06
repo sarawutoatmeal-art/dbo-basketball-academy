@@ -62,6 +62,7 @@ const DBO_I18N_DICT = {
     nav_calendar: 'ปฏิทิน',
     nav_calendar_full: 'ปฏิทิน & ตารางซ้อม',
     nav_today_class: 'คลาสวันนี้',
+    nav_today_class_short: 'คลาสวันนี้',
     nav_renew: 'ต่อคอร์ส',
     nav_register: 'สมัครเรียนใหม่',
     nav_register_short: 'สมัครเรียน',
@@ -89,7 +90,7 @@ const DBO_I18N_DICT = {
 
     // Student Dashboard & Quota
     student_info_heading: 'ข้อมูลนักเรียน',
-    athlete_modal_btn: 'ข้อมูลนักกีฬา / รุ่นอายุแข่งขัน (U)',
+    athlete_modal_btn: 'ข้อมูลนักกีฬา / รุ่น (U)',
     remaining_quota_label: 'สิทธิ์คงเหลือ',
     ready_for_practice: 'พร้อมเข้าฝึกซ้อม',
     quota_exhausted: 'เรียนครบจำนวนครั้งแล้ว',
@@ -234,7 +235,7 @@ const DBO_I18N_DICT = {
 
     // Auth & Logout
     logout_this_device: 'ออกจากระบบเครื่องนี้',
-    logout_all_devices: 'ออกจากระบบทุกเครื่อง (Logout All Devices)',
+    logout_all_devices: 'ออกจากระบบทุกอุปกรณ์',
 
     // Bank & Payment Details
     bank_account_holder: 'นายศราวุธ สระแกทอง',
@@ -334,6 +335,7 @@ const DBO_I18N_DICT = {
     nav_calendar: 'Calendar',
     nav_calendar_full: 'Calendar & Schedule',
     nav_today_class: "Today's Class",
+    nav_today_class_short: 'Today',
     nav_renew: 'Renew Course',
     nav_register: 'Enroll New',
     nav_register_short: 'Enroll',
@@ -668,7 +670,7 @@ function applyAppLanguageUI() {
   setSpan('nav-calendar', 'nav_calendar');
   setSpan('nav-m-calendar', 'nav_calendar');
   setSpan('nav-daily-attendance', 'nav_today_class');
-  setSpan('nav-m-daily-attendance', 'nav_today_class');
+  setSpan('nav-m-daily-attendance', 'nav_today_class_short');
   setSpan('nav-renew-payment', 'nav_renew');
   setSpan('nav-m-renew-payment', 'nav_renew');
   setSpan('nav-register-new', 'nav_register');
@@ -687,6 +689,8 @@ function applyAppLanguageUI() {
   // Top Bar elements
   const demoBadge = document.querySelector('.demo-banner span');
   if (demoBadge) demoBadge.textContent = tLang('header_demo_badge');
+  const testDemoBanner = document.getElementById('testDemoModeBanner');
+  if (testDemoBanner) testDemoBanner.textContent = isEn ? 'Test Mode · Isolated from live production data' : 'โหมดทดสอบ · ใช้ข้อมูลแยกจากระบบจริง';
   const installAppBtn = document.querySelector('#btnOpenInstallModal span');
   if (installAppBtn) installAppBtn.textContent = tLang('header_install');
 
