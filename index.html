@@ -79,7 +79,7 @@
   </script>
 
   <!-- Stylesheet categorized into css/style.css -->
-  <link rel="stylesheet" href="css/style.css?v=22.5">
+  <link rel="stylesheet" href="css/style.css?v=22.6">
 </head>
 <body data-auth-state="guest" class="min-h-screen flex flex-col pb-24 xl:pb-12">
 
@@ -3280,31 +3280,25 @@
           >
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label for="linkRelation" class="block font-medium text-slate-700 mb-1">ความสัมพันธ์ <span class="text-rose-500">*</span></label>
-            <select id="linkRelation" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium focus:outline-none focus:border-dbo-navy focus:bg-white">
+            <select id="linkRelation" class="w-full min-h-[42px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium focus:outline-none focus:border-dbo-navy focus:bg-white">
               <option value="คุณแม่">คุณแม่</option>
               <option value="คุณพ่อ">คุณพ่อ</option>
               <option value="ผู้ปกครอง">ผู้ปกครอง / ญาติ</option>
             </select>
           </div>
           <div>
-            <label for="linkStudentSelect" class="block font-medium text-slate-700 mb-1">เลือกลูกหลานในอคาเดมี่ <span class="text-rose-500">*</span></label>
-            <select id="linkStudentSelect" onchange="handleLinkStudentChange(this.value)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold focus:outline-none focus:border-dbo-navy focus:bg-white">
-              <!-- Injected student options sorted by name -->
-            </select>
+            <label for="linkStudentNameInput" class="block font-medium text-slate-700 mb-1">ชื่อเล่นของนักเรียน <span class="text-rose-500">*</span></label>
+            <input
+              type="text"
+              id="linkStudentNameInput"
+              placeholder="เช่น ต้นพุด, บอสตัน"
+              required
+              class="w-full min-h-[42px] px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold text-dbo-navy focus:outline-none focus:border-dbo-navy focus:bg-white"
+            >
           </div>
-        </div>
-
-        <div id="linkOtherStudentBox" class="hidden">
-          <label for="linkOtherStudentName" class="block font-medium text-slate-700 mb-1">ชื่อ-นามสกุล หรือชื่อเล่นของน้อง (กรณีไม่มีในรายชื่อ)</label>
-          <input 
-            type="text" 
-            id="linkOtherStudentName" 
-            placeholder="ระบุชื่อน้อง..." 
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-dbo-navy focus:bg-white"
-          >
         </div>
 
         <div>
@@ -3320,9 +3314,9 @@
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-[11px] space-y-1">
           <div class="font-semibold flex items-center gap-1.5 text-slate-900">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-nike-ash"></i>
-            <span>การเชื่อมต่อและซิงค์ข้อมูลเรียลไทม์:</span>
+            <span>คุ้มครองข้อมูลส่วนบุคคล (PDPA):</span>
           </div>
-          <p>เมื่อเลือกชื่อบุตรหลานและกดยืนยัน ระบบจะผูกเบอร์โทรศัพท์และอัปเดตข้อมูลจำนวนครั้งคงเหลือให้ตรงกันทุกเครื่องทั้งผู้ปกครองและทีมโค้ชทันที</p>
+          <p>ระบบไม่แสดงรายชื่อนักเรียนทั้งหมดต่อสาธารณะ เมื่อกรอกชื่อเล่นน้องและกดส่งคำขอ ทีมโค้ชจะตรวจสอบและอนุมัติผูกเบอร์ให้ตรงกับบัญชีน้องทันที</p>
         </div>
 
         <div class="flex items-center gap-2 pt-2">
@@ -3331,7 +3325,7 @@
           </button>
           <button type="submit" class="btn-touch flex-1 py-2.5 rounded-lg text-xs font-semibold bg-dbo-navy hover:bg-black text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
             <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-            <span>ยืนยันผูกเบอร์ & ดูข้อมูลน้อง</span>
+            <span>ส่งคำขอผูกเบอร์</span>
           </button>
         </div>
       </form>
@@ -3646,21 +3640,21 @@
   <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT APPLICATION CORE (Node.js & Modules)  -->
   <!-- ======================================================== -->
-  <script src="js/config/constants.js?v=22.5"></script>
-  <script src="js/config/initialData.js?v=22.5"></script>
-  <script src="js/state/siblingSync.js?v=22.5"></script>
-  <script src="js/state/store.js?v=22.5"></script>
-  <script src="js/state/cloudSync.js?v=22.5"></script>
-  <script src="js/modules/notification.js?v=22.5"></script>
-  <script src="js/modules/i18n.js?v=22.5"></script>
-  <script src="js/modules/auth.js?v=22.5"></script>
-  <script src="js/modules/parent.js?v=22.5"></script>
-  <script src="js/modules/coach.js?v=22.5"></script>
-  <script src="js/modules/attendance.js?v=22.5"></script>
-  <script src="js/modules/courtExpenses.js?v=22.5"></script>
-  <script src="js/modules/schedule.js?v=22.5"></script>
-  <script src="js/modules/coachBoard.js?v=22.5"></script>
-  <script src="js/modules/pwa.js?v=22.5"></script>
-  <script src="js/app.js?v=22.5"></script>
+  <script src="js/config/constants.js?v=22.6"></script>
+  <script src="js/config/initialData.js?v=22.6"></script>
+  <script src="js/state/siblingSync.js?v=22.6"></script>
+  <script src="js/state/store.js?v=22.6"></script>
+  <script src="js/state/cloudSync.js?v=22.6"></script>
+  <script src="js/modules/notification.js?v=22.6"></script>
+  <script src="js/modules/i18n.js?v=22.6"></script>
+  <script src="js/modules/auth.js?v=22.6"></script>
+  <script src="js/modules/parent.js?v=22.6"></script>
+  <script src="js/modules/coach.js?v=22.6"></script>
+  <script src="js/modules/attendance.js?v=22.6"></script>
+  <script src="js/modules/courtExpenses.js?v=22.6"></script>
+  <script src="js/modules/schedule.js?v=22.6"></script>
+  <script src="js/modules/coachBoard.js?v=22.6"></script>
+  <script src="js/modules/pwa.js?v=22.6"></script>
+  <script src="js/app.js?v=22.6"></script>
 </body>
 </html>

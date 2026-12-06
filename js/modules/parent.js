@@ -1038,10 +1038,13 @@ function renderParentClassmatesList() {
 }
 
 function openParentLinkModal(prefilledPhone = '') {
-  populateLinkStudentDropdown();
   const phoneInput = document.getElementById('linkParentPhone');
+  const studentInput = document.getElementById('linkStudentNameInput');
   if (prefilledPhone && phoneInput) {
     phoneInput.value = prefilledPhone;
+  }
+  if (studentInput && !prefilledPhone) {
+    studentInput.value = '';
   }
   document.getElementById('parentLinkModal').classList.remove('hidden');
   lucide.createIcons();
@@ -1051,79 +1054,54 @@ function closeParentLinkModal() {
   document.getElementById('parentLinkModal').classList.add('hidden');
 }
 
-function populateLinkStudentDropdown() {
-  const select = document.getElementById('linkStudentSelect');
-  if (!select) return;
-  select.innerHTML = '<option value="">-- แตะเพื่อเลือกชื่อน้อง --</option>';
+// Privacy-safe no-op: student roster is never rendered into public/guest dropdowns
+function populateLinkStudentDropdown() {}
+function handleLinkStudentChange() {}
 
-  const sorted = [...students].sort((a, b) => a.name.localeCompare(b.name, 'th'));
-  sorted.forEach(s => {
-    const opt = document.createElement('option');
-    opt.value = s.id;
-    const phoneLabel = s.phone ? '(ผูกเบอร์แล้ว)' : '(รอผูกเบอร์)';
-    opt.innerText = `น้อง ${s.name} ${phoneLabel}`;
-    select.appendChild(opt);
-  });
-
-  const otherOpt = document.createElement('option');
-  otherOpt.value = 'other';
-  otherOpt.innerText = '+ น้องยังไม่มีในรายชื่อ (พิมพ์ระบุเอง)';
-  select.appendChild(otherOpt);
-}
-
-function handleLinkStudentChange(val) {
-  const otherBox = document.getElementById('linkOtherStudentBox');
-  const otherInput = document.getElementById('linkOtherStudentName');
-  if (!otherBox || !otherInput) return;
-  if (val === 'other') {
-    otherBox.classList.remove('hidden');
-    otherInput.required = true;
-  } else {
-    otherBox.classList.add('hidden');
-    otherInput.required = false;
-  }
+function findMatchingStudentByTypedName(typedName) {
+  const clean = String(typedName || '').replace(/^น้อง\s*/, '').trim().toLowerCase();
+  if (!clean || !Array.isArray(students)) return null;
+  return students.find(s => {
+    const sNick = String(s.name || '').replace(/^น้อง\s*/, '').trim().toLowerCase();
+    return sNick === clean;
+  }) || students.find(s => {
+    const sFull = String(s.fullName || '').trim().toLowerCase();
+    return sFull && sFull.includes(clean);
+  }) || null;
 }
 
 function handleParentLinkSubmit(e) {
   e.preventDefault();
-  const rawPhone = document.getElementById('linkParentPhone').value.replace(/[-\s]/g, '').trim();
-  const parentName = document.getElementById('linkParentName').value.trim();
-  const relation = document.getElementById('linkRelation').value;
-  const selectVal = document.getElementById('linkStudentSelect').value;
-  const otherName = document.getElementById('linkOtherStudentName').value.trim();
-  const note = document.getElementById('linkNote').value.trim();
+  let rawPhone = (document.getElementById('linkParentPhone')?.value || '').replace(/[^\d+]/g, '').trim();
+  if (rawPhone.startsWith('+66')) rawPhone = '0' + rawPhone.slice(3);
+  if (rawPhone.startsWith('66') && rawPhone.length === 11) rawPhone = '0' + rawPhone.slice(2);
+
+  const parentName = (document.getElementById('linkParentName')?.value || '').trim();
+  const relation = document.getElementById('linkRelation')?.value || 'ผู้ปกครอง';
+  const typedStudentInput = document.getElementById('linkStudentNameInput');
+  const rawStudentName = (typedStudentInput ? typedStudentInput.value : '').trim();
+  const cleanStudentName = rawStudentName.replace(/^น้อง\s*/, '').trim();
+  const note = (document.getElementById('linkNote')?.value || '').trim();
 
   if (!rawPhone || rawPhone.length < 9) {
     showToast('กรุณาระบุเบอร์โทรศัพท์มือถือที่ถูกต้อง (9-10 หลัก)');
     return;
   }
 
-  if (AUTHORIZED_STAFF[rawPhone]) {
+  if (typeof AUTHORIZED_STAFF !== 'undefined' && AUTHORIZED_STAFF[rawPhone]) {
     showToast('เบอร์นี้เป็นเบอร์สำหรับทีมโค้ช/แอดมิน กรุณาล็อกอินที่หน้าหลักโดยตรง');
     closeParentLinkModal();
     return;
   }
 
-  let studentId = null;
-  let studentName = '';
-  let matchedStudent = null;
-
-  if (selectVal === 'other') {
-    if (!otherName) {
-      showToast('กรุณาระบุชื่อของน้องด้วยครับ');
-      return;
-    }
-    studentName = otherName;
-  } else {
-    studentId = parseInt(selectVal, 10);
-    const st = students.find(s => s.id === studentId);
-    if (!st) {
-      showToast('กรุณาเลือกชื่อน้องในรายชื่อครับ');
-      return;
-    }
-    matchedStudent = st;
-    studentName = st.name;
+  if (!cleanStudentName) {
+    showToast('กรุณาพิมพ์ชื่อเล่นของน้องด้วยครับ');
+    return;
   }
+
+  const matchedStudent = findMatchingStudentByTypedName(cleanStudentName);
+  const studentId = matchedStudent ? matchedStudent.id : null;
+  const studentName = matchedStudent ? matchedStudent.name.replace(/^น้อง\s*/, '').trim() : cleanStudentName;
 
   const nowTs = Date.now();
   // SECURITY FIX: Only auto-bind if the student record ALREADY has this exact phone pre-registered by Coach Oat.
@@ -1159,6 +1137,7 @@ function handleParentLinkSubmit(e) {
   parentRegistrations.unshift(newReg);
   saveState(true, `ขอลงทะเบียนผูกเบอร์: ${parentName} -> น้อง ${studentName}`);
   closeParentLinkModal();
+  if (typedStudentInput) typedStudentInput.value = '';
   renderParentRegistrations();
 
   playNotificationChime();
@@ -1176,37 +1155,64 @@ function renderParentRegistrations() {
   const countEl = document.getElementById('parentPendingCount');
   if (!container || !countEl) return;
 
+  if (typeof isCoachAuth === 'undefined' || !isCoachAuth) {
+    if (sec) sec.classList.add('hidden');
+    container.innerHTML = '';
+    countEl.innerText = '0';
+    return;
+  }
+
   const pending = parentRegistrations.filter(r => r.status === 'pending');
   countEl.innerText = pending.length;
 
   if (pending.length === 0) {
     if (sec) sec.classList.add('hidden');
+    container.innerHTML = '';
     return;
   }
   if (sec) sec.classList.remove('hidden');
 
+  const sortedStudents = [...students].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'));
   container.innerHTML = '';
   pending.forEach(reg => {
+    const cleanReqName = String(reg.studentName || '').replace(/^น้อง\s*/, '').trim();
+    const autoMatched = (reg.studentId ? students.find(s => Number(s.id) === Number(reg.studentId)) : null) || findMatchingStudentByTypedName(cleanReqName);
+    const selectedId = autoMatched ? String(autoMatched.id) : 'new';
+    const optionsHtml = [
+      `<option value="new" ${selectedId === 'new' ? 'selected' : ''}>+ สร้างประวัตินักเรียนใหม่: น้อง ${escapeHtml(cleanReqName)}</option>`,
+      ...sortedStudents.map(s => {
+        const sClean = String(s.name || '').replace(/^น้อง\s*/, '').trim();
+        const isSel = String(s.id) === selectedId ? 'selected' : '';
+        return `<option value="${s.id}" ${isSel}>ผูกกับบัญชีเดิม: น้อง ${escapeHtml(sClean)} (#${s.id})</option>`;
+      })
+    ].join('');
+
     const div = document.createElement('div');
-    div.className = "p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3";
+    div.className = "p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3";
     div.innerHTML = `
-      <div class="space-y-1 min-w-0">
+      <div class="space-y-1.5 min-w-0 flex-1">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">รออนุมัติ</span>
-          <strong class="text-xs sm:text-sm font-semibold text-slate-900">${reg.parentName} (${reg.relation})</strong>
-          <span class="text-xs font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md inline-flex items-center gap-1"><i data-lucide="phone" class="w-3 h-3 text-slate-400"></i> ${reg.phone}</span>
+          <strong class="text-xs sm:text-sm font-semibold text-slate-900">${escapeHtml(reg.parentName)} (${escapeHtml(reg.relation)})</strong>
+          <span class="text-xs font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md inline-flex items-center gap-1"><i data-lucide="phone" class="w-3 h-3 text-slate-400"></i> ${escapeHtml(reg.phone)}</span>
         </div>
         <p class="text-xs text-slate-600">
-          ขอนำเบอร์ผูกกับ: <strong class="text-slate-900 font-semibold">น้อง ${reg.studentName}</strong> ${reg.note ? `• หมายเหตุ: ${reg.note}` : ''}
+          ชื่อที่ผู้ปกครองแจ้ง: <strong class="text-slate-900 font-semibold">น้อง ${escapeHtml(cleanReqName)}</strong> ${reg.note ? `• หมายเหตุ: ${escapeHtml(reg.note)}` : ''}
         </p>
-        <span class="text-[10px] text-slate-400 font-mono">ลงทะเบียน: ${reg.createdDateStr}</span>
+        <div class="pt-0.5 max-w-sm">
+          <label for="approveTargetStudent-${escapeHtml(reg.id)}" class="sr-only">เลือกบัญชีนักเรียนที่ต้องการผูกเบอร์</label>
+          <select id="approveTargetStudent-${escapeHtml(reg.id)}" class="w-full min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 text-xs font-semibold text-dbo-navy">
+            ${optionsHtml}
+          </select>
+        </div>
+        <span class="text-[10px] text-slate-400 font-mono block">ลงทะเบียน: ${escapeHtml(reg.createdDateStr || '')}</span>
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-2 max-w-full">
-        <button onclick="rejectParentRegistration('${reg.id}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+        <button type="button" onclick="rejectParentRegistration('${escapeHtml(reg.id)}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer">
           ปฏิเสธ
         </button>
-        <button onclick="approveParentRegistration('${reg.id}')" class="btn-touch px-3.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs flex items-center gap-1.5 transition-colors">
+        <button type="button" onclick="approveParentRegistration('${escapeHtml(reg.id)}')" class="btn-touch px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-nike-ink hover:bg-black text-white flex items-center gap-1.5 transition-colors cursor-pointer">
           <i data-lucide="check" class="w-3.5 h-3.5"></i>
           <span>อนุมัติและผูกเบอร์</span>
         </button>
@@ -1222,16 +1228,19 @@ function approveParentRegistration(regId) {
   if (!reg) return;
   const nowTs = Date.now();
   const cleanStudentName = (reg.studentName || '').replace(/^น้อง\s*/, '').trim();
+  const targetSelect = document.getElementById(`approveTargetStudent-${reg.id}`);
+  const explicitTargetVal = targetSelect ? targetSelect.value : null;
 
   let st = null;
-  if (reg.studentId) {
-    st = students.find(s => Number(s.id) === Number(reg.studentId));
-  }
-  if (!st && cleanStudentName) {
-    st = students.find(s => {
-      const sName = (s.name || '').replace(/^น้อง\s*/, '').trim().toLowerCase();
-      return sName === cleanStudentName.toLowerCase() || (s.fullName || '').toLowerCase().includes(cleanStudentName.toLowerCase());
-    });
+  if (explicitTargetVal && explicitTargetVal !== 'new') {
+    st = students.find(s => Number(s.id) === Number(explicitTargetVal)) || null;
+  } else if (!explicitTargetVal) {
+    if (reg.studentId) {
+      st = students.find(s => Number(s.id) === Number(reg.studentId)) || null;
+    }
+    if (!st && cleanStudentName) {
+      st = findMatchingStudentByTypedName(cleanStudentName);
+    }
   }
 
   if (st) {
@@ -1267,6 +1276,7 @@ function approveParentRegistration(regId) {
     st = newSt;
     reg.studentId = newId;
   }
+  if (typeof syncSiblingState === 'function') syncSiblingState(students);
 
   reg.status = 'approved';
   reg.approvedBy = currentStaff ? currentStaff.title : 'โค้ช';

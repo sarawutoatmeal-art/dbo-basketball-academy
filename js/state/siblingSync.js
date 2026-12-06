@@ -4,7 +4,7 @@
 
 function syncSiblingState(stList) {
   if (!stList || !Array.isArray(stList)) return;
-  SIBLING_DEFINITIONS.forEach(def => {
+  (typeof SIBLING_DEFINITIONS !== 'undefined' && Array.isArray(SIBLING_DEFINITIONS) ? SIBLING_DEFINITIONS : []).forEach(def => {
     const members = stList.filter(s => def.names.includes(s.name));
     if (members.length >= 2) {
       // If any member has phone, copy to all siblings

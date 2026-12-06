@@ -691,3 +691,76 @@ test('Daily Attendance Board hides other students names and leave reasons from p
   assert.equal(els.boardUnconfirmedList.children.length, 1);
   assert.match(els.boardUnconfirmedList.children[0].innerText, /มีน/);
 });
+
+test('Parent link modal uses typed student nickname without exposing student roster dropdown to guests', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.doesNotMatch(html, /id="linkStudentSelect"/);
+  assert.match(html, /id="linkStudentNameInput"/);
+
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      contains: c => set.has(c)
+    };
+  };
+  const els = {
+    linkParentPhone: { value: '081-555-7777' },
+    linkParentName: { value: 'คุณแม่สมศรี' },
+    linkRelation: { value: 'คุณแม่' },
+    linkStudentNameInput: { value: '  น้อง ต้นพุด  ' },
+    linkNote: { value: '' },
+    parentPhoneInput: { value: '' },
+    parentLinkModal: { classList: mkClassList() },
+    parentApprovalSection: { classList: mkClassList('hidden') },
+    parentPendingList: { innerHTML: '', children: [], appendChild(c) { this.children.push(c); } },
+    parentPendingCount: { innerText: '0' }
+  };
+
+  const targetStudent = { id: 21, name: 'ต้นพุด', phone: '', remaining: 8 };
+  const otherStudent = { id: 22, name: 'บอสตัน', phone: '0902672805', remaining: 5 };
+  const parentRegistrations = [];
+
+  const app = loadAttendance({
+    AUTHORIZED_STAFF: {},
+    isCoachAuth: false,
+    currentStaff: null,
+    students: [targetStudent, otherStudent],
+    dailyAttendance: {},
+    parentRegistrations,
+    document: {
+      getElementById: id => els[id] || null,
+      createElement: tag => ({ tag, className: '', innerHTML: '' })
+    },
+    lucide: { createIcons() {} },
+    saveState() {},
+    showToast() {},
+    playNotificationChime() {},
+    triggerTelegramPush() {},
+    handleParentPhoneLogin() {}
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
+
+  app.openParentLinkModal('0815557777');
+  app.handleParentLinkSubmit({ preventDefault() {} });
+
+  // Guest state: pending request created cleanly, and #parentPendingList stays empty when !isCoachAuth
+  assert.equal(parentRegistrations.length, 1);
+  assert.equal(parentRegistrations[0].status, 'pending');
+  assert.equal(parentRegistrations[0].studentName, 'ต้นพุด');
+  assert.equal(parentRegistrations[0].studentId, 21);
+  assert.equal(els.parentPendingList.children.length, 0);
+
+  // Staff state: Admin sees the pending request with auto-matched student #21 and approves it cleanly
+  app.isCoachAuth = true;
+  app.currentStaff = { title: 'คุณไอริส' };
+  app.renderParentRegistrations();
+  assert.equal(els.parentPendingList.children.length, 1);
+  assert.match(els.parentPendingList.children[0].innerHTML, /ผูกกับบัญชีเดิม: น้อง ต้นพุด \(#21\)/);
+
+  els[`approveTargetStudent-${parentRegistrations[0].id}`] = { value: '21' };
+  app.approveParentRegistration(parentRegistrations[0].id);
+  assert.equal(targetStudent.phone, '0815557777');
+  assert.equal(parentRegistrations[0].status, 'approved');
+});
