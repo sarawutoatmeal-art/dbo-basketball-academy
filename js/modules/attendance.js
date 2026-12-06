@@ -463,10 +463,77 @@ function renderDailyAttendanceBoard() {
   if (attendingCountEl) attendingCountEl.innerText = attending.length;
   if (leaveCountEl) leaveCountEl.innerText = leave.length;
   if (unconfirmedCountEl) unconfirmedCountEl.innerText = unconfirmed.length;
-  document.getElementById('homeAttendingCount').textContent = attending.length;
-  document.getElementById('homeLeaveCount').textContent = leave.length;
-  document.getElementById('homeUnconfirmedCount').textContent = unconfirmed.length;
-  if (isCoachAuth) renderAttendanceTrend();
+  const homeAttEl = document.getElementById('homeAttendingCount');
+  const homeLeaveEl = document.getElementById('homeLeaveCount');
+  const homeUnconfEl = document.getElementById('homeUnconfirmedCount');
+  if (homeAttEl) homeAttEl.textContent = attending.length;
+  if (homeLeaveEl) homeLeaveEl.textContent = leave.length;
+  if (homeUnconfEl) homeUnconfEl.textContent = unconfirmed.length;
+
+  const showFullRoster = Boolean(typeof isCoachAuth !== 'undefined' && isCoachAuth);
+  if (showFullRoster) renderAttendanceTrend();
+
+  document.getElementById('dailyStatLeaveBox')?.classList.toggle('hidden', !showFullRoster);
+  document.getElementById('dailyStatUnconfirmedBox')?.classList.toggle('hidden', !showFullRoster);
+  document.getElementById('dailyRosterStaffSection')?.classList.toggle('hidden', !showFullRoster);
+  const ownCardEl = document.getElementById('dailyParentOwnSummaryCard');
+
+  if (!showFullRoster) {
+    attendingListEl.innerHTML = '';
+    leaveListEl.innerHTML = '';
+    unconfirmedListEl.innerHTML = '';
+    if (ownCardEl && typeof loggedInStudent !== 'undefined' && loggedInStudent) {
+      const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
+      const myStudents = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
+      const rowsHtml = myStudents.map(child => {
+        const rec = records[child.id];
+        const cleanNick = String(child.name || '').replace(/^น้อง\s*/, '').trim();
+        const dispName = (typeof getStudentDisplayName === 'function')
+          ? getStudentDisplayName(child.name, isEn)
+          : (isEn ? cleanNick : `น้อง ${cleanNick}`);
+        const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s));
+        let badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-nike-cloud text-nike-ash border border-nike-hairlineSoft">${isEn ? 'Not responded yet' : 'ยังไม่แจ้งสถานะ'}</span>`;
+        if (rec && rec.status === 'attending') {
+          badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">${isEn ? 'Confirmed attending' : 'ยืนยันเข้าเรียนแล้ว'}${rec.time ? ` · ${esc(rec.time)}` : ''}</span>`;
+        } else if (rec && rec.status === 'leave') {
+          badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">${isEn ? 'On leave' : 'แจ้งลาแล้ว'}${rec.leaveReason ? ` · ${esc(rec.leaveReason)}` : ''}</span>`;
+        }
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-nike-cloud/60 border border-nike-hairlineSoft">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-full bg-nike-ink text-white text-xs font-bold flex items-center justify-center flex-shrink-0">${esc(cleanNick.charAt(0) || 'D')}</span>
+              <strong class="text-xs sm:text-sm font-bold text-nike-ink truncate">${esc(dispName)}</strong>
+            </div>
+            <div class="flex-shrink-0">${badgeHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      ownCardEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-nike-hairlineSoft">
+          <h3 class="text-xs sm:text-sm font-bold text-nike-ink">${isEn ? "Your Student's Status Today" : 'สถานะบุตรหลานของคุณวันนี้'}</h3>
+          <span class="text-[11px] text-nike-mute">${isEn ? 'Private view' : 'ข้อมูลส่วนตัว'}</span>
+        </div>
+        <div class="space-y-2">${rowsHtml}</div>
+        <p class="text-[11px] text-nike-mute leading-relaxed pt-1">
+          ${isEn
+            ? 'For student privacy (PDPA), other students’ names and leave details are visible only to coaching staff.'
+            : 'สงวนรายชื่อนักเรียนท่านอื่นและรายละเอียดการลาเฉพาะทีมโค้ชผู้สอน เพื่อคุ้มครองความเป็นส่วนตัวของนักเรียนทุกคน'}
+        </p>
+      `;
+      ownCardEl.classList.remove('hidden');
+    } else if (ownCardEl) {
+      ownCardEl.classList.add('hidden');
+      ownCardEl.innerHTML = '';
+    }
+    lucide.createIcons();
+    return;
+  }
+
+  if (ownCardEl) {
+    ownCardEl.classList.add('hidden');
+    ownCardEl.innerHTML = '';
+  }
 
   if (attendingBadge) attendingBadge.innerText = attending.length;
   if (leaveBadge) leaveBadge.innerText = leave.length;

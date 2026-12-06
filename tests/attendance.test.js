@@ -586,3 +586,108 @@ test('Strict Login-only gate locks unauthenticated navigation and clears zombie 
   assert.equal(els['tab-register-new'].classList.contains('hidden'), false);
   assert.equal(els.mobileBottomNav.classList.contains('hidden'), true);
 });
+
+test('Daily Attendance Board hides other students names and leave reasons from parents while keeping full roster for staff', () => {
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const mkContainer = () => ({
+    innerHTML: '',
+    innerText: '',
+    textContent: '',
+    children: [],
+    classList: mkClassList(),
+    appendChild(child) { this.children.push(child); }
+  });
+
+  const els = {
+    dailyBoardDateLabel: mkContainer(),
+    dailyBoardSessionLabel: mkContainer(),
+    dailyBoardTopic: mkContainer(),
+    dailyBoardTopicText: mkContainer(),
+    dailyBoardCoachActions: mkContainer(),
+    dailyBoardParentActions: mkContainer(),
+    dailyBoardFamilyActions: mkContainer(),
+    dailyStatLeaveBox: mkContainer(),
+    dailyStatUnconfirmedBox: mkContainer(),
+    dailyRosterStaffSection: mkContainer(),
+    dailyParentOwnSummaryCard: mkContainer(),
+    boardAttendingList: mkContainer(),
+    boardLeaveList: mkContainer(),
+    boardUnconfirmedList: mkContainer(),
+    boardAttendingCount: mkContainer(),
+    boardLeaveCount: mkContainer(),
+    boardUnconfirmedCount: mkContainer(),
+    boardAttendingBadge: mkContainer(),
+    boardLeaveBadge: mkContainer(),
+    boardUnconfirmedBadge: mkContainer(),
+    homeAttendingCount: mkContainer(),
+    homeLeaveCount: mkContainer(),
+    homeUnconfirmedCount: mkContainer()
+  };
+
+  const ownChild = { id: 15, name: 'ฮาเด้น', phone: '0902672805', courseType: 'regular' };
+  const otherAttending = { id: 21, name: 'ต้นพุด', phone: '0899999999', courseType: 'regular' };
+  const otherLeave = { id: 22, name: 'ภูมิ', phone: '0811111111', courseType: 'regular' };
+  const otherUnconfirmed = { id: 23, name: 'มีน', phone: '0822222222', courseType: 'regular' };
+
+  const app = loadAttendance({
+    isCoachAuth: false,
+    loggedInStudent: ownChild,
+    students: [ownChild, otherAttending, otherLeave, otherUnconfirmed],
+    calendarDayOverrides: {},
+    dailyAttendance: {
+      '2026-12-07': {
+        15: { status: 'attending', time: '16:10 น.' },
+        21: { status: 'attending', time: '16:15 น.' },
+        22: { status: 'leave', leaveReason: 'ลาป่วยไข้หวัด', time: '15:00 น.' }
+      }
+    },
+    document: {
+      getElementById: id => els[id] || null,
+      createElement: tag => ({ tag, className: '', innerHTML: '', innerText: '' })
+    },
+    lucide: { createIcons() {} },
+    getTrainingDay: () => ({ kind: 'regular', title: 'คลาสปกติ', time: '17:30 - 19:30 น.', weekday: 1 }),
+    getDayCurriculumDetails: () => ({ topic: 'Ball Handling' })
+  });
+  app.getTodayDateKey = () => '2026-12-07';
+  app.renderAttendanceTrend = () => {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
+
+  // 1. Parent view: sees headcount (2) + ONLY own child status; zero other children's names or leave reasons
+  app.renderDailyAttendanceBoard();
+  assert.equal(String(els.boardAttendingCount.innerText), '2');
+  assert.equal(els.dailyRosterStaffSection.classList.contains('hidden'), true);
+  assert.equal(els.dailyStatLeaveBox.classList.contains('hidden'), true);
+  assert.equal(els.dailyStatUnconfirmedBox.classList.contains('hidden'), true);
+  assert.equal(els.dailyParentOwnSummaryCard.classList.contains('hidden'), false);
+  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /ฮาเด้น/);
+  assert.doesNotMatch(els.dailyParentOwnSummaryCard.innerHTML, /ต้นพุด|ภูมิ|มีน|ลาป่วยไข้หวัด/);
+  assert.equal(els.boardAttendingList.children.length, 0);
+  assert.equal(els.boardLeaveList.children.length, 0);
+  assert.equal(els.boardUnconfirmedList.children.length, 0);
+
+  // 2. Staff/Admin view: sees full roster of attending, leave (with reason), and unconfirmed students
+  app.isCoachAuth = true;
+  app.loggedInStudent = null;
+  app.renderDailyAttendanceBoard();
+  assert.equal(els.dailyRosterStaffSection.classList.contains('hidden'), false);
+  assert.equal(els.dailyParentOwnSummaryCard.classList.contains('hidden'), true);
+  assert.equal(els.boardAttendingList.children.length, 2);
+  assert.equal(els.boardLeaveList.children.length, 1);
+  assert.match(els.boardLeaveList.children[0].innerHTML, /ภูมิ/);
+  assert.match(els.boardLeaveList.children[0].innerHTML, /ลาป่วยไข้หวัด/);
+  assert.equal(els.boardUnconfirmedList.children.length, 1);
+  assert.match(els.boardUnconfirmedList.children[0].innerText, /มีน/);
+});

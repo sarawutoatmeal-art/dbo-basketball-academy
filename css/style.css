@@ -2563,6 +2563,30 @@ html body[data-auth-state="guest"] main #parent-login-box {
   margin: clamp(8px, 3vh, 32px) auto;
 }
 
+/* Parent Privacy Gate: Hide other students' names, leave reasons, and full roster from non-staff accounts */
+body:not([data-auth-state="staff"]) :is(
+  #dailyRosterStaffSection,
+  #dailyStatLeaveBox,
+  #dailyStatUnconfirmedBox,
+  #pcat-btn-classmates,
+  #parentCatPanel-classmates,
+  #btnBoardDrawer-lineup,
+  #coachBoardDrawer-lineup
+) {
+  display: none !important;
+}
+body:not([data-auth-state="staff"]) #tab-daily-attendance .scoreboard-stats {
+  grid-template-columns: minmax(0, 1fr);
+}
+body[data-auth-state="staff"] #dailyParentOwnSummaryCard {
+  display: none !important;
+}
+@media screen and (max-width: 480px) {
+  .compact-parent-tabs > #pcat-btn-schedule {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Strict mobile viewport width containment + accessible focus + reduced motion */
 #app-viewport-scaler,
 #app-viewport-scaler > main,

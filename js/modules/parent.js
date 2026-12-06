@@ -713,8 +713,11 @@ function renderParentView(matchedList) {
 let activeParentCategory = 'history';
 
 function switchParentCategory(category) {
-  activeParentCategory = category || 'history';
-  const categories = ['history', 'growth', 'classmates', 'schedule'];
+  if (!category || category === 'classmates') category = 'history';
+  activeParentCategory = category;
+  const categories = ['history', 'growth', 'schedule'];
+  document.getElementById('pcat-btn-classmates')?.classList.add('hidden');
+  document.getElementById('parentCatPanel-classmates')?.classList.add('hidden');
   categories.forEach(cat => {
     const btn = document.getElementById(`pcat-btn-${cat}`);
     const panel = document.getElementById(`parentCatPanel-${cat}`);
@@ -764,6 +767,7 @@ function renderLivePeers() {
   const peerContainer = document.getElementById('todayPeerList');
   if (!peerContainer) return;
   peerContainer.innerHTML = '';
+  if (typeof isCoachAuth === 'undefined' || !isCoachAuth) return;
 
   const todayKey = getTodayDateKey();
   const records = dailyAttendance[todayKey] || {};
@@ -951,11 +955,16 @@ function updateParentTodayStatusUI() {
 }
 
 function renderParentClassmatesList() {
+  const attendingListEl = document.getElementById('parentAttendingList');
+  const leaveListEl = document.getElementById('parentLeaveList');
+  if (!isCoachAuth) {
+    if (attendingListEl) attendingListEl.innerHTML = '';
+    if (leaveListEl) leaveListEl.innerHTML = '';
+    return;
+  }
   const todayKey = getTodayDateKey();
   const records = dailyAttendance[todayKey] || {};
 
-  const attendingListEl = document.getElementById('parentAttendingList');
-  const leaveListEl = document.getElementById('parentLeaveList');
   const attendingCountEl = document.getElementById('parentAttendingCount');
   const leaveCountEl = document.getElementById('parentLeaveCount');
 

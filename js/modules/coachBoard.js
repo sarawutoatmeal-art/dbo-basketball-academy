@@ -547,6 +547,13 @@ function assignStudentToBoardPosition(posKey, studentName) {
 function populateCoachBoardStudentAssigners() {
   const container = document.getElementById('coachBoardLineupSelectors');
   if (!container) return;
+  const isStaff = Boolean(typeof isCoachAuth !== 'undefined' && isCoachAuth);
+  document.getElementById('btnBoardDrawer-lineup')?.classList.toggle('hidden', !isStaff);
+  if (!isStaff) {
+    container.innerHTML = '';
+    document.getElementById('coachBoardDrawer-lineup')?.classList.add('hidden');
+    return;
+  }
 
   const sortedStudents = (typeof students !== 'undefined' && Array.isArray(students))
     ? [...students].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'))
