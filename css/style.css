@@ -2541,6 +2541,28 @@ header.dbo-slim-header .app-header-actions :is(#pushStatusBadge, #btnInstallAppH
 }
 #btnFloatingToolCycle { min-width: 64px; }
 
+/* Strict Login-Only Gate: Unauthenticated visitors see ONLY the Login screen (zero nav bars, zero extra chrome) */
+body[data-auth-state="guest"] {
+  padding-bottom: 0 !important;
+}
+html body[data-auth-state="guest"] :is(#desktopTopNav, #mobileBottomNav, #userHeaderArea, #testDemoModeBanner),
+html body[data-auth-state="guest"] header.dbo-slim-header .app-header-actions > :is(#btnEnableNotifications, #btnHeaderManualRefresh, #btnInstallAppHeader):not([hidden]) {
+  display: none !important;
+}
+body:not([data-auth-state="guest"]) :is(#guestRegisterBackRow, #btnBackToLoginFromRegister) {
+  display: none !important;
+}
+body[data-auth-state="guest"] #app-viewport-scaler > main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+html body[data-auth-state="guest"] main #parent-login-box {
+  width: 100%;
+  max-width: min(25rem, 100%);
+  margin: clamp(8px, 3vh, 32px) auto;
+}
+
 /* Strict mobile viewport width containment + accessible focus + reduced motion */
 #app-viewport-scaler,
 #app-viewport-scaler > main,

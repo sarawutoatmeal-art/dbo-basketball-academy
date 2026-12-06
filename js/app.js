@@ -2,9 +2,18 @@
 // DBO Basketball Academy - Application Main Entry Point & Router
 // ========================================================
 
-// Tab Navigation Switcher
-function switchTab(tabName) {
-  if (tabName === 'coach-roster' && !isCoachAuth) {
+// Tab Navigation Switcher (Strictly gated to Login screen when unauthenticated)
+function switchTab(tabName, options = {}) {
+  const authed = Boolean((typeof isCoachAuth !== 'undefined' && isCoachAuth && typeof currentStaff !== 'undefined' && currentStaff) || (typeof loggedInStudent !== 'undefined' && loggedInStudent));
+  if (typeof syncAuthGateState === 'function') syncAuthGateState();
+
+  if (!authed) {
+    const canOpenGuestRegister = Boolean(tabName === 'register-new' && options && options.allowGuestRegister);
+    if (!canOpenGuestRegister) {
+      tabName = 'parent-portal';
+    }
+    sessionStorage.removeItem('dbo_active_tab');
+  } else if (tabName === 'coach-roster' && !isCoachAuth) {
     showToast('เฉพาะโค้ชและทีมงานเท่านั้นที่มีสิทธิ์เข้าใช้งานหน้านี้');
     switchTab('parent-portal');
     return;
@@ -13,7 +22,9 @@ function switchTab(tabName) {
   const tabs = ['parent-portal', 'daily-attendance', 'renew-payment', 'register-new', 'calendar', 'coach-board', 'coach-roster'];
   
   if (!tabs.includes(tabName)) tabName = 'parent-portal';
-  sessionStorage.setItem('dbo_active_tab', tabName);
+  if (authed) {
+    sessionStorage.setItem('dbo_active_tab', tabName);
+  }
 
   tabs.forEach(t => {
     const sec = document.getElementById(`tab-${t}`);
@@ -190,7 +201,8 @@ window.addEventListener('DOMContentLoaded', () => {
     setInterval(runClassNotificationScheduler, 30000);
   }
 
-  switchTab(sessionStorage.getItem('dbo_active_tab') || 'parent-portal');
+  const initialAuthed = Boolean((typeof isCoachAuth !== 'undefined' && isCoachAuth && typeof currentStaff !== 'undefined' && currentStaff) || (typeof loggedInStudent !== 'undefined' && loggedInStudent));
+  switchTab(initialAuthed ? (sessionStorage.getItem('dbo_active_tab') || 'parent-portal') : 'parent-portal');
 
   // Support direct link triggers (e.g. ?action=register-parent)
   try {
@@ -198,7 +210,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const action = urlParams.get('action');
     if (action === 'register-parent') {
       setTimeout(() => openParentLinkModal(), 300);
-    } else if (action === 'daily-attendance') {
+    } else if (action === 'daily-attendance' && initialAuthed) {
       setTimeout(() => switchTab('daily-attendance'), 200);
     }
   } catch (e) {

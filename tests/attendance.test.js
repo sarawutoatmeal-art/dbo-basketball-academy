@@ -483,4 +483,106 @@ test('HTML labels and CSS active contrast / viewport containment invariants hold
   // Active filter chip must not override text color back to dark purple on dark background
   assert.doesNotMatch(css, /\.roster-filters\s+\.filter-chip\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--dbo-purple\)/);
   assert.match(css, /#app-viewport-scaler[\s\S]*?min-width:\s*0/);
+  assert.match(html, /<body[^>]*data-auth-state="guest"/);
+  assert.match(css, /body\[data-auth-state="guest"\][\s\S]*?#mobileBottomNav[\s\S]*?display:\s*none\s*!important/);
+});
+
+test('Strict Login-only gate locks unauthenticated navigation and clears zombie tab session on logout', () => {
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const local = new Map([['dbo_parent_logged_v14', JSON.stringify({ id: 15, name: 'ฮาเด้น' })]]);
+  const session = new Map([
+    ['dbo_tab_parent_logged', JSON.stringify({ id: 15, name: 'ฮาเด้น' })],
+    ['dbo_active_tab', 'calendar']
+  ]);
+  const storageApi = map => ({
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: k => map.delete(k)
+  });
+
+  const tabs = ['parent-portal', 'daily-attendance', 'renew-payment', 'register-new', 'calendar', 'coach-board', 'coach-roster'];
+  const els = {
+    desktopTopNav: { classList: mkClassList('hidden', 'lg:flex') },
+    mobileBottomNav: { classList: mkClassList('hidden') }
+  };
+  tabs.forEach(t => {
+    els[`tab-${t}`] = { classList: mkClassList(t === 'parent-portal' ? undefined : 'hidden') };
+    els[`nav-${t}`] = { classList: mkClassList('inactive') };
+    els[`nav-m-${t}`] = { classList: mkClassList() };
+  });
+
+  const body = { dataset: { authState: 'parent' } };
+  const app = vm.createContext({
+    APP_VERSION: 'v22.3',
+    isCoachAuth: false,
+    currentStaff: null,
+    loggedInStudent: { id: 15, name: 'ฮาเด้น', phone: '0902672805' },
+    students: [{ id: 15, name: 'ฮาเด้น', phone: '0902672805' }],
+    localStorage: storageApi(local),
+    sessionStorage: storageApi(session),
+    navigator: {},
+    window: { innerWidth: 393, scrollTo() {}, addEventListener() {} },
+    document: {
+      readyState: 'loading',
+      body,
+      getElementById: id => els[id] || null,
+      querySelector: () => null,
+      addEventListener() {}
+    },
+    lucide: { createIcons() {} },
+    setTimeout() {},
+    clearTimeout() {},
+    renderNextTraining() {},
+    renderTrainingWeek() {},
+    renderDailyAttendanceBoard() {},
+    renderMasterCalendar() {},
+    initCoachBoard() {},
+    showToast() {},
+    confirm: () => true
+  });
+
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8'), app);
+
+  // While logged in, parent can open calendar and nav bars are unlocked
+  app.switchTab('calendar');
+  assert.equal(body.dataset.authState, 'parent');
+  assert.equal(els.mobileBottomNav.classList.contains('hidden'), false);
+  assert.equal(els['tab-calendar'].classList.contains('hidden'), false);
+
+  // Logout clears BOTH localStorage and sessionStorage and returns to guest login screen
+  app.appLogout();
+  assert.equal(app.loggedInStudent, null);
+  assert.equal(local.has('dbo_parent_logged_v14'), false);
+  assert.equal(session.has('dbo_tab_parent_logged'), false);
+  assert.equal(session.has('dbo_active_tab'), false);
+  assert.equal(body.dataset.authState, 'guest');
+  assert.equal(els.mobileBottomNav.classList.contains('hidden'), true);
+  assert.equal(els.desktopTopNav.classList.contains('lg:flex'), false);
+  assert.equal(els['tab-parent-portal'].classList.contains('hidden'), false);
+  assert.equal(els['tab-calendar'].classList.contains('hidden'), true);
+
+  // Unauthenticated attempts to open other tabs stay strictly locked on parent-portal (Login)
+  for (const blockedTab of ['calendar', 'daily-attendance', 'renew-payment', 'coach-board', 'coach-roster', 'register-new']) {
+    app.switchTab(blockedTab);
+    assert.equal(els['tab-parent-portal'].classList.contains('hidden'), false, `${blockedTab} should redirect to login`);
+    assert.equal(els[`tab-${blockedTab}`].classList.contains('hidden'), true, `${blockedTab} should remain hidden`);
+  }
+
+  // Explicit inline enrollment CTA on the login card is permitted without exposing nav bars
+  app.switchTab('register-new', { allowGuestRegister: true });
+  assert.equal(els['tab-register-new'].classList.contains('hidden'), false);
+  assert.equal(els.mobileBottomNav.classList.contains('hidden'), true);
 });

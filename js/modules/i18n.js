@@ -87,6 +87,7 @@ const DBO_I18N_DICT = {
     login_today_btn: 'ดูตารางและคลาสวันนี้',
     login_new_prompt: 'สนใจสมัครเรียนบาสเกตบอลใหม่? ',
     login_new_link: 'กดสมัครเรียนที่นี่',
+    back_to_login_btn: 'กลับหน้าเข้าสู่ระบบ',
 
     // Student Dashboard & Quota
     student_info_heading: 'ข้อมูลนักเรียน',
@@ -360,6 +361,7 @@ const DBO_I18N_DICT = {
     login_today_btn: "View Today's Class Board",
     login_new_prompt: 'New to DBO Basketball Academy? ',
     login_new_link: 'Enroll New Student Here',
+    back_to_login_btn: 'Back to Sign In',
 
     // Student Dashboard & Quota
     student_info_heading: 'Athlete Profile & Dashboard',

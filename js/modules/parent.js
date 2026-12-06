@@ -34,6 +34,7 @@ function renderMeasurementHistory(history, currentValue, element) {
 }
 
 function renderParentView(matchedList) {
+  if (typeof syncAuthGateState === 'function') syncAuthGateState();
   const loginBox = document.getElementById('parent-login-box');
   const dashBox = document.getElementById('parent-dashboard');
   const coachPortalBox = document.getElementById('coach-active-portal-box');
@@ -86,7 +87,7 @@ function renderParentView(matchedList) {
     return;
   }
 
-  // State 2: Not Logged In (Public View: Shows Sign In, Calendar, Today's Class, Register New — NO Coach Board)
+  // State 2: Not Logged In (Strict Login-Only Gate: Hides all navigation tabs until signed in)
   if (!loggedInStudent) {
     if (loginBox) loginBox.classList.remove('hidden');
     if (dashBox) dashBox.classList.add('hidden');
@@ -97,14 +98,14 @@ function renderParentView(matchedList) {
 
     if (renewNav) renewNav.classList.add('hidden');
     if (renewMNav) renewMNav.classList.add('hidden');
-    if (dailyNav) dailyNav.classList.remove('hidden');
-    if (dailyMNav) dailyMNav.classList.remove('hidden');
-    if (calNav) calNav.classList.remove('hidden');
-    if (calMNav) calMNav.classList.remove('hidden');
-    if (regNav) regNav.classList.remove('hidden');
-    if (regMNav) regMNav.classList.remove('hidden');
-    if (boardNav) boardNav.classList.remove('hidden');
-    if (boardMNav) boardMNav.classList.remove('hidden');
+    if (dailyNav) dailyNav.classList.add('hidden');
+    if (dailyMNav) dailyMNav.classList.add('hidden');
+    if (calNav) calNav.classList.add('hidden');
+    if (calMNav) calMNav.classList.add('hidden');
+    if (regNav) regNav.classList.add('hidden');
+    if (regMNav) regMNav.classList.add('hidden');
+    if (boardNav) boardNav.classList.add('hidden');
+    if (boardMNav) boardMNav.classList.add('hidden');
 
     if (renewGate) renewGate.classList.remove('hidden');
     if (renewContent) renewContent.classList.add('hidden');

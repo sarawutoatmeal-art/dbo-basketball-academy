@@ -3,6 +3,30 @@
 // (Coach/Staff Whitelist, Parent Phone Login, Logout, UI Badges)
 // ========================================================
 
+function isUserAuthenticated() {
+  return Boolean((typeof isCoachAuth !== 'undefined' && isCoachAuth && typeof currentStaff !== 'undefined' && currentStaff) || (typeof loggedInStudent !== 'undefined' && loggedInStudent));
+}
+
+function syncAuthGateState() {
+  if (typeof document === 'undefined' || !document.body) return;
+  const state = (typeof isCoachAuth !== 'undefined' && isCoachAuth && typeof currentStaff !== 'undefined' && currentStaff)
+    ? 'staff'
+    : ((typeof loggedInStudent !== 'undefined' && loggedInStudent) ? 'parent' : 'guest');
+  if (document.body.dataset) {
+    document.body.dataset.authState = state;
+  }
+  const topNav = document.getElementById('desktopTopNav');
+  const botNav = document.getElementById('mobileBottomNav');
+  if (state === 'guest') {
+    topNav?.classList.add('hidden');
+    topNav?.classList.remove('lg:flex');
+    botNav?.classList.add('hidden');
+  } else {
+    topNav?.classList.add('hidden', 'lg:flex');
+    botNav?.classList.remove('hidden');
+  }
+}
+
 function handleParentPhoneLogin(e, forcedInput = null) {
   if (e && e.preventDefault) e.preventDefault();
   const inputEl = document.getElementById('parentPhoneInput');
@@ -39,7 +63,9 @@ function handleParentPhoneLogin(e, forcedInput = null) {
     localStorage.setItem('dbo_current_staff', JSON.stringify(staff));
     loggedInStudent = null;
     localStorage.removeItem('dbo_parent_logged_v14');
+    sessionStorage.removeItem('dbo_tab_parent_logged');
 
+    syncAuthGateState();
     updateCoachStateUI();
     updateHeaderProfileUI();
     switchTab('coach-roster');
@@ -70,7 +96,9 @@ function handleParentPhoneLogin(e, forcedInput = null) {
     localStorage.setItem('dbo_current_staff', JSON.stringify(currentStaff));
     loggedInStudent = null;
     localStorage.removeItem('dbo_parent_logged_v14');
+    sessionStorage.removeItem('dbo_tab_parent_logged');
 
+    syncAuthGateState();
     updateCoachStateUI();
     updateHeaderProfileUI();
     switchTab('coach-roster');
@@ -106,8 +134,12 @@ function handleParentPhoneLogin(e, forcedInput = null) {
       loggedInStudent = null;
       localStorage.removeItem('dbo_parent_logged_v14');
       sessionStorage.removeItem('dbo_tab_parent_logged');
+      sessionStorage.removeItem('dbo_active_tab');
 
-      // 2. Ensure dashboard is strictly hidden and parent login box remains behind modal until selection
+      // 2. Ensure dashboard & nav bars are strictly hidden and parent login box remains behind modal until selection
+      syncAuthGateState();
+      updateHeaderProfileUI();
+      if (typeof renderParentView === 'function') renderParentView();
       const dashBox = document.getElementById('parent-dashboard');
       if (dashBox) dashBox.classList.add('hidden');
       const loginBox = document.getElementById('parent-login-box');
@@ -168,16 +200,26 @@ function appLogout() {
     if (!confirm(`คุณต้องการออกจากระบบ ${staffName} ใช่หรือไม่?`)) return;
     isCoachAuth = false;
     currentStaff = null;
+    loggedInStudent = null;
     localStorage.setItem('dbo_is_coach_v14', 'false');
     localStorage.removeItem('dbo_current_staff');
+    localStorage.removeItem('dbo_parent_logged_v14');
+    localStorage.removeItem('dbo_active_sibling_id');
+    sessionStorage.removeItem('dbo_tab_parent_logged');
+    sessionStorage.removeItem('dbo_active_tab');
+    syncAuthGateState();
     updateCoachStateUI();
     updateHeaderProfileUI();
     switchTab('parent-portal');
     showToast('ออกจากระบบเรียบร้อยแล้ว');
   } else if (loggedInStudent) {
-    const sName = loggedInStudent.name;
+    const sName = String(loggedInStudent.name || '').replace(/^น้อง\s*/, '').trim();
     loggedInStudent = null;
     localStorage.removeItem('dbo_parent_logged_v14');
+    localStorage.removeItem('dbo_active_sibling_id');
+    sessionStorage.removeItem('dbo_tab_parent_logged');
+    sessionStorage.removeItem('dbo_active_tab');
+    syncAuthGateState();
     updateCoachStateUI();
     updateHeaderProfileUI();
     if (typeof ensureHistoricalDatesSeeded === 'function') ensureHistoricalDatesSeeded();
@@ -223,6 +265,7 @@ function updateHeaderProfileUI() {
 }
 
 function updateCoachStateUI() {
+  syncAuthGateState();
   if (typeof updateCourtCalendarRoleVisibility === 'function') updateCourtCalendarRoleVisibility();
   const coachTab = document.getElementById('nav-coach-roster');
   const coachMTab = document.getElementById('nav-m-coach-roster');
@@ -296,8 +339,9 @@ function updateCoachStateUI() {
   } else {
     if (coachTab) coachTab.classList.add('hidden');
     if (coachMTab) coachMTab.classList.add('hidden');
-    if (boardTab) boardTab.classList.remove('hidden');
-    if (boardMTab) boardMTab.classList.remove('hidden');
+    const authedParent = Boolean(typeof loggedInStudent !== 'undefined' && loggedInStudent);
+    if (boardTab) boardTab.classList.toggle('hidden', !authedParent);
+    if (boardMTab) boardMTab.classList.toggle('hidden', !authedParent);
     if (btnEditSch) btnEditSch.classList.add('hidden');
     if (staffCard) staffCard.classList.add('hidden');
     if (typeof renderParentView === 'function') renderParentView();

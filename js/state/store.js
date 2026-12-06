@@ -237,9 +237,19 @@ if (!localStorage.getItem('dbo_metrics_reset_v2')) {
   localStorage.setItem('dbo_metrics_reset_v2', 'true');
 }
 
+let isCoachAuth = localStorage.getItem('dbo_is_coach_v14') === 'true';
+let currentStaff = JSON.parse(localStorage.getItem('dbo_current_staff')) || (isCoachAuth ? AUTHORIZED_STAFF['0933199119'] : null);
+
 let loggedInStudent = null;
 try {
-  loggedInStudent = JSON.parse(sessionStorage.getItem('dbo_tab_parent_logged')) || JSON.parse(localStorage.getItem('dbo_parent_logged_v14')) || null;
+  const persistedParent = !isCoachAuth ? localStorage.getItem('dbo_parent_logged_v14') : null;
+  if (persistedParent) {
+    loggedInStudent = JSON.parse(sessionStorage.getItem('dbo_tab_parent_logged')) || JSON.parse(persistedParent) || null;
+  } else {
+    sessionStorage.removeItem('dbo_tab_parent_logged');
+    if (!isCoachAuth) sessionStorage.removeItem('dbo_active_tab');
+    loggedInStudent = null;
+  }
 } catch (e) {
   loggedInStudent = null;
 }
@@ -255,8 +265,6 @@ if (loggedInStudent && !localStorage.getItem('dbo_parent_logged_metrics_reset_v2
   localStorage.setItem('dbo_parent_logged_metrics_reset_v2', 'true');
 }
 
-let isCoachAuth = localStorage.getItem('dbo_is_coach_v14') === 'true';
-let currentStaff = JSON.parse(localStorage.getItem('dbo_current_staff')) || (isCoachAuth ? AUTHORIZED_STAFF['0933199119'] : null);
 let currentCoachFilter = 'all';
 
 // Pending Slips Queue for Admin Verification
