@@ -79,7 +79,7 @@
   </script>
 
   <!-- Stylesheet categorized into css/style.css -->
-  <link rel="stylesheet" href="css/style.css?v=22.9">
+  <link rel="stylesheet" href="css/style.css?v=23.0">
 </head>
 <body data-auth-state="guest" class="min-h-screen flex flex-col pb-24 xl:pb-12">
 
@@ -1750,36 +1750,29 @@
     <section id="tab-coach-board" class="hidden">
       <div id="dboCoachBoardCardWrapper" class="dbo-board-shell space-y-2.5">
 
-        <!-- 1. Compact Pro Courtside Top Bar (Single sleek segmented bar) -->
-        <div class="dbo-board-topbar card-clean px-3 py-2 rounded-2xl bg-[#241044] text-white border border-[#DEB95B]/50 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <img src="assets/images/dbo-court-crest.png?v=2.0" alt="DBO Crest" class="w-8 h-7 object-contain flex-shrink-0">
-              <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white uppercase truncate">Coach Board</h1>
-            </div>
-
-            <div class="flex items-center gap-1.5 flex-shrink-0">
-              <button type="button" id="btnBoardMobileTools" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1.5 cursor-pointer transition-colors" onclick="toggleCoachBoardDock()" aria-expanded="false" aria-controls="dboCoachBoardDockWrapper">
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                <span>เครื่องมือ</span>
-              </button>
-              <button type="button" id="btnCoachBoardFullscreen" onclick="toggleCoachBoardFullscreen()" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#241044] hover:bg-[#CAA044] inline-flex items-center gap-1 cursor-pointer transition-colors">
-                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                <span>เต็มจอ</span>
-              </button>
-            </div>
-          </div>
-
+        <!-- 1. Ultra-Slim Pro Courtside Top Bar (Single 44px row: Court Switcher + Fullscreen) -->
+        <div class="dbo-board-topbar card-clean px-2 py-1.5 rounded-2xl bg-[#120C1F] text-white border border-white/10 flex items-center justify-between gap-2">
           <!-- Single-row Segmented Court Switcher -->
-          <div class="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-white/10 border border-white/10" role="group" aria-label="มุมมองสนาม">
-            <button type="button" id="btnCourtMode-full" onclick="setCoachBoardCourtMode('full')" class="hit-44 h-8 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#241044] cursor-pointer transition-colors">
+          <div class="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-white/[0.06] border border-white/10 flex-1 max-w-sm" role="group" aria-label="มุมมองสนาม">
+            <button type="button" id="btnCourtMode-full" onclick="setCoachBoardCourtMode('full')" class="hit-44 h-8 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#120C1F] cursor-pointer transition-colors">
               แนวตั้ง
             </button>
-            <button type="button" id="btnCourtMode-landscape" onclick="setCoachBoardCourtMode('landscape')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/85 hover:text-white cursor-pointer transition-colors">
+            <button type="button" id="btnCourtMode-landscape" onclick="setCoachBoardCourtMode('landscape')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/80 hover:text-white cursor-pointer transition-colors">
               แนวนอน
             </button>
-            <button type="button" id="btnCourtMode-half" onclick="setCoachBoardCourtMode('half')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/85 hover:text-white cursor-pointer transition-colors">
-              3×3 ครึ่งสนาม
+            <button type="button" id="btnCourtMode-half" onclick="setCoachBoardCourtMode('half')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/80 hover:text-white cursor-pointer transition-colors">
+              3×3
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" id="btnBoardMobileTools" class="hidden hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1.5 cursor-pointer transition-colors" onclick="toggleCoachBoardDock()" aria-expanded="true" aria-controls="dboCoachBoardDockWrapper">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>เครื่องมือ</span>
+            </button>
+            <button type="button" id="btnCoachBoardFullscreen" onclick="toggleCoachBoardFullscreen()" class="hit-44 h-8 px-3 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#120C1F] hover:bg-[#E7C772] inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span>เต็มจอ</span>
             </button>
           </div>
         </div>
@@ -1943,234 +1936,206 @@
           </div>
         </div>
 
-        <!-- 3. FULL-VIEWPORT DBO BASKETBALL COURT STAGE (Scales to fit iPad & Phone Full Screen) -->
-        <div class="dbo-court-viewport-container card-clean p-2 sm:p-2.5 rounded-2xl bg-[#1A0B33] border-2 border-[#DEB95B] shadow-xl flex flex-col items-center justify-center gap-2">
+        <!-- 3. HERO DARK SLATE / PURPLE ARENA COURT STAGE -->
+        <div class="dbo-court-viewport-container card-clean p-1.5 sm:p-2 rounded-2xl bg-[#0B0714] border border-white/10 shadow-2xl flex flex-col items-center justify-center gap-2">
 
-          <div id="dboCoachBoardStage" data-court-mode="full" class="dbo-court-stage relative select-none overflow-hidden rounded-xl shadow-inner">
+          <div id="dboCoachBoardStage" data-court-mode="full" class="dbo-court-stage relative select-none overflow-hidden rounded-xl">
 
             <!-- ========================================================================= -->
-            <!-- 1. VERTICAL FULL COURT DBO SVG (Portrait Phone / iPad Portrait)          -->
+            <!-- 1. VERTICAL FULL COURT — DARK SLATE / PURPLE ARENA SVG                   -->
             <!-- ========================================================================= -->
             <svg id="dboFullCourtSvg" viewBox="0 0 600 940" class="w-full h-full block pointer-events-none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <!-- Warm Ivory Cream Hardwood Parquet Pattern (ครีมงาช้าง DBO) -->
-                <pattern id="dboIvoryHardwoodPattern" width="30" height="120" patternUnits="userSpaceOnUse">
-                  <rect width="30" height="120" fill="#FAF6EE"/>
-                  <rect x="0" y="0" width="15" height="60" fill="#F4EDE0" opacity="0.85"/>
-                  <rect x="15" y="60" width="15" height="60" fill="#EFE5D5" opacity="0.75"/>
-                  <rect x="0" y="60" width="15" height="60" fill="#FBF8F2" opacity="0.6"/>
-                  <rect x="15" y="0" width="15" height="60" fill="#F6EFE3" opacity="0.65"/>
-                  <line x1="15" y1="0" x2="15" y2="120" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="0" y1="60" x2="15" y2="60" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="15" y1="90" x2="30" y2="90" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
+                <!-- Dark Slate Stained Maple Hardwood Planks -->
+                <pattern id="dboIvoryHardwoodPattern" width="36" height="160" patternUnits="userSpaceOnUse">
+                  <rect width="36" height="160" fill="#171324"/>
+                  <rect x="0" y="0" width="18" height="80" fill="#1B162B" opacity="0.8"/>
+                  <rect x="18" y="80" width="18" height="80" fill="#141020" opacity="0.85"/>
+                  <rect x="0" y="80" width="18" height="80" fill="#191427" opacity="0.7"/>
+                  <rect x="18" y="0" width="18" height="80" fill="#1D172E" opacity="0.65"/>
+                  <line x1="18" y1="0" x2="18" y2="160" stroke="#FFFFFF" stroke-width="0.6" opacity="0.045"/>
+                  <line x1="0" y1="80" x2="18" y2="80" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
+                  <line x1="18" y1="115" x2="36" y2="115" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
                 </pattern>
-                <!-- Apron Deep Royal Purple to Obsidian Black Gradient -->
                 <linearGradient id="dboCourtApronGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#1E0B38"/>
-                  <stop offset="20%" stop-color="#280F4C"/>
-                  <stop offset="50%" stop-color="#120524"/>
-                  <stop offset="80%" stop-color="#280F4C"/>
-                  <stop offset="100%" stop-color="#1E0B38"/>
+                  <stop offset="0%" stop-color="#0B0714"/>
+                  <stop offset="50%" stop-color="#130B24"/>
+                  <stop offset="100%" stop-color="#0B0714"/>
                 </linearGradient>
-                <filter id="dboCrestDropShadow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0A0216" flood-opacity="0.75"/>
-                </filter>
+                <radialGradient id="dboArenaSpot" cx="50%" cy="50%" r="65%">
+                  <stop offset="0%" stop-color="#3B1D6E" stop-opacity="0.16"/>
+                  <stop offset="100%" stop-color="#0B0714" stop-opacity="0"/>
+                </radialGradient>
               </defs>
 
-              <!-- Outer Apron / Border (DBO Royal Purple to Obsidian Black) -->
+              <!-- Outer Arena Apron -->
               <rect x="0" y="0" width="600" height="940" fill="url(#dboCourtApronGrad)"/>
-              <rect x="0" y="0" width="600" height="940" fill="none" stroke="#0F051D" stroke-width="6"/>
 
-              <!-- Baseline Athletic Typography (Bebas Neue / Kanit Modern Arena Display - 3D Gold Contour & Bold White) -->
-              <text x="300" y="28" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="28" letter-spacing="4">DBO BASKETBALL ACADEMY</text>
-              <text x="300" y="929" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="24" letter-spacing="4">START FROM 0 TO NO. 1</text>
+              <!-- Clean Modern NBA/FIBA Baseline Lettering (Zero WordArt Stroke) -->
+              <text x="300" y="25" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="22" letter-spacing="6">DBO BASKETBALL ACADEMY</text>
+              <text x="300" y="928" text-anchor="middle" fill="rgba(222,185,91,0.78)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="19" letter-spacing="6">START FROM 0 TO NO. 1</text>
 
-              <!-- Playing Court Hardwood Surface (Ivory Cream Floor with Bold Deep DBO Purple & Gold Boundary) -->
-              <rect x="36" y="38" width="528" height="864" rx="2" fill="url(#dboIvoryHardwoodPattern)" stroke="#1D0838" stroke-width="6"/>
-              <rect x="42" y="44" width="516" height="852" rx="1" fill="none" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <!-- Playing Surface (Dark Slate Hardwood + Precision White/Gold Frame) -->
+              <rect x="36" y="38" width="528" height="864" rx="2" fill="url(#dboIvoryHardwoodPattern)"/>
+              <rect x="36" y="38" width="528" height="864" rx="2" fill="url(#dboArenaSpot)"/>
+              <rect x="36" y="38" width="528" height="864" rx="2" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3.5"/>
+              <rect x="42" y="44" width="516" height="852" rx="1" fill="none" stroke="#DEB95B" stroke-width="1.2" opacity="0.35"/>
 
-              <!-- TOP KEY / PAINT (DBO Royal Purple with Thick Gold Markings) -->
-              <rect x="210" y="38" width="180" height="190" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <!-- Free Throw Top Semi-Circle -->
-              <path d="M 240 228 A 60 60 0 0 0 360 228" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 240 228 A 60 60 0 0 1 360 228" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <!-- 3-Point Arc (Bold High-Contrast DBO Purple) -->
-              <path d="M 78 38 L 78 145 A 228 228 0 0 0 522 145 L 522 38" fill="none" stroke="#1D0838" stroke-width="6"/>
+              <!-- TOP KEY / PAINT (Deep Royal Purple + Precision Gold Markings) -->
+              <rect x="210" y="38" width="180" height="190" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 240 228 A 60 60 0 0 0 360 228" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 240 228 A 60 60 0 0 1 360 228" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <!-- 3-Point Arc (Precision Crisp Off-White) -->
+              <path d="M 78 38 L 78 145 A 228 228 0 0 0 522 145 L 522 38" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
               <!-- Restricted Area Arc -->
-              <path d="M 260 80 A 40 40 0 0 0 340 80" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
+              <path d="M 260 80 A 40 40 0 0 0 340 80" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
               <!-- Backboard & Rim -->
-              <line x1="265" y1="68" x2="335" y2="68" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="300" cy="82" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
+              <line x1="265" y1="68" x2="335" y2="68" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="300" cy="82" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
               <!-- Key Lane Hash Marks -->
-              <line x1="202" y1="100" x2="210" y2="100" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="100" x2="398" y2="100" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="135" x2="210" y2="135" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="135" x2="398" y2="135" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="170" x2="210" y2="170" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="170" x2="398" y2="170" stroke="#DEB95B" stroke-width="4.5"/>
+              <line x1="202" y1="100" x2="210" y2="100" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="100" x2="398" y2="100" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="135" x2="210" y2="135" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="135" x2="398" y2="135" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="170" x2="210" y2="170" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="170" x2="398" y2="170" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- BOTTOM KEY / PAINT (DBO Royal Purple with Thick Gold Markings) -->
-              <rect x="210" y="712" width="180" height="190" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <!-- Free Throw Bottom Semi-Circle -->
-              <path d="M 240 712 A 60 60 0 0 1 360 712" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 240 712 A 60 60 0 0 0 360 712" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <!-- 3-Point Arc -->
-              <path d="M 78 902 L 78 795 A 228 228 0 0 1 522 795 L 522 902" fill="none" stroke="#1D0838" stroke-width="6"/>
-              <!-- Restricted Area Arc -->
-              <path d="M 260 860 A 40 40 0 0 1 340 860" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <!-- Backboard & Rim -->
-              <line x1="265" y1="872" x2="335" y2="872" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="300" cy="858" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
-              <!-- Key Lane Hash Marks -->
-              <line x1="202" y1="840" x2="210" y2="840" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="840" x2="398" y2="840" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="805" x2="210" y2="805" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="805" x2="398" y2="805" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="770" x2="210" y2="770" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="770" x2="398" y2="770" stroke="#DEB95B" stroke-width="4.5"/>
+              <!-- BOTTOM KEY / PAINT -->
+              <rect x="210" y="712" width="180" height="190" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 240 712 A 60 60 0 0 1 360 712" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 240 712 A 60 60 0 0 0 360 712" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <path d="M 78 902 L 78 795 A 228 228 0 0 1 522 795 L 522 902" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
+              <path d="M 260 860 A 40 40 0 0 1 340 860" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="265" y1="872" x2="335" y2="872" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="300" cy="858" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
+              <line x1="202" y1="840" x2="210" y2="840" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="840" x2="398" y2="840" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="805" x2="210" y2="805" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="805" x2="398" y2="805" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="770" x2="210" y2="770" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="770" x2="398" y2="770" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- MID-COURT LINE, DBO ROYAL PURPLE CENTER CIRCLE & 3D GOLD CREST -->
-              <line x1="36" y1="470" x2="564" y2="470" stroke="#1D0838" stroke-width="6"/>
-              <circle cx="300" cy="470" r="70" fill="#241044" fill-opacity="0.9" stroke="#DEB95B" stroke-width="5"/>
-              <circle cx="300" cy="470" r="24" fill="none" stroke="#DEB95B" stroke-width="3"/>
-              <image href="assets/images/dbo-court-crest.png?v=2.0" x="165" y="372" width="270" height="196" preserveAspectRatio="xMidYMid meet" opacity="0.95"/>
+              <!-- MID-COURT LINE, ROYAL PURPLE CENTER CIRCLE & SUBTLE WATERMARK CREST -->
+              <line x1="36" y1="470" x2="564" y2="470" stroke="rgba(255,255,255,0.72)" stroke-width="3"/>
+              <circle cx="300" cy="470" r="68" fill="#1F0E3C" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <circle cx="300" cy="470" r="22" fill="none" stroke="#DEB95B" stroke-width="1.5" opacity="0.5"/>
+              <image href="assets/images/dbo-court-crest.png?v=2.0" x="190" y="390" width="220" height="160" preserveAspectRatio="xMidYMid meet" opacity="0.26"/>
             </svg>
 
             <!-- ========================================================================= -->
-            <!-- 2. HORIZONTAL LANDSCAPE FULL COURT DBO SVG (iPad / Tablet Landscape)     -->
+            <!-- 2. HORIZONTAL LANDSCAPE FULL COURT — DARK SLATE / PURPLE ARENA SVG       -->
             <!-- ========================================================================= -->
             <svg id="dboLandscapeCourtSvg" viewBox="0 0 940 600" class="hidden w-full h-full block pointer-events-none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <pattern id="dboIvoryHardwoodPatternHoriz" width="120" height="30" patternUnits="userSpaceOnUse">
-                  <rect width="120" height="30" fill="#FAF6EE"/>
-                  <rect x="0" y="0" width="60" height="15" fill="#F4EDE0" opacity="0.85"/>
-                  <rect x="60" y="15" width="60" height="15" fill="#EFE5D5" opacity="0.75"/>
-                  <rect x="60" y="0" width="60" height="15" fill="#FBF8F2" opacity="0.6"/>
-                  <rect x="0" y="15" width="60" height="15" fill="#F6EFE3" opacity="0.65"/>
-                  <line x1="0" y1="15" x2="120" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="60" y1="0" x2="60" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="90" y1="15" x2="90" y2="30" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
+                <pattern id="dboIvoryHardwoodPatternHoriz" width="160" height="36" patternUnits="userSpaceOnUse">
+                  <rect width="160" height="36" fill="#171324"/>
+                  <rect x="0" y="0" width="80" height="18" fill="#1B162B" opacity="0.8"/>
+                  <rect x="80" y="18" width="80" height="18" fill="#141020" opacity="0.85"/>
+                  <rect x="80" y="0" width="80" height="18" fill="#191427" opacity="0.7"/>
+                  <rect x="0" y="18" width="80" height="18" fill="#1D172E" opacity="0.65"/>
+                  <line x1="0" y1="18" x2="160" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.045"/>
+                  <line x1="80" y1="0" x2="80" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
+                  <line x1="115" y1="18" x2="115" y2="36" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
                 </pattern>
                 <linearGradient id="dboCourtApronGradHoriz" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#1E0B38"/>
-                  <stop offset="20%" stop-color="#280F4C"/>
-                  <stop offset="50%" stop-color="#120524"/>
-                  <stop offset="80%" stop-color="#280F4C"/>
-                  <stop offset="100%" stop-color="#1E0B38"/>
+                  <stop offset="0%" stop-color="#0B0714"/>
+                  <stop offset="50%" stop-color="#130B24"/>
+                  <stop offset="100%" stop-color="#0B0714"/>
                 </linearGradient>
               </defs>
 
-              <!-- Outer Court Apron -->
               <rect x="0" y="0" width="940" height="600" fill="url(#dboCourtApronGradHoriz)"/>
-              <rect x="0" y="0" width="940" height="600" fill="none" stroke="#0F051D" stroke-width="6"/>
+              <text x="470" y="25" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="22" letter-spacing="6">DBO BASKETBALL ACADEMY</text>
+              <text x="470" y="588" text-anchor="middle" fill="rgba(222,185,91,0.78)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="18" letter-spacing="6">START FROM 0 TO NO. 1 • PRO TACTIC ARENA</text>
 
-              <!-- Baseline Typography (Larger, 3D Gold Contour & Bold White) -->
-              <text x="470" y="28" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="28" letter-spacing="5">DBO BASKETBALL ACADEMY</text>
-              <text x="470" y="589" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="24" letter-spacing="5">START FROM 0 TO NO. 1 • PRO TACTIC COURT</text>
+              <rect x="38" y="36" width="864" height="528" rx="2" fill="url(#dboIvoryHardwoodPatternHoriz)" stroke="rgba(255,255,255,0.72)" stroke-width="3.5"/>
+              <rect x="44" y="42" width="852" height="516" rx="1" fill="none" stroke="#DEB95B" stroke-width="1.2" opacity="0.35"/>
 
-              <!-- Hardwood Surface (Ivory Cream Floor with Bold DBO Purple & Gold Boundary) -->
-              <rect x="38" y="36" width="864" height="528" rx="2" fill="url(#dboIvoryHardwoodPatternHoriz)" stroke="#1D0838" stroke-width="6"/>
-              <rect x="44" y="42" width="852" height="516" rx="1" fill="none" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <!-- LEFT KEY / PAINT -->
+              <rect x="38" y="210" width="190" height="180" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 228 240 A 60 60 0 0 1 228 360" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 228 240 A 60 60 0 0 0 228 360" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <path d="M 38 78 L 145 78 A 228 228 0 0 1 145 522 L 38 522" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
+              <path d="M 80 260 A 40 40 0 0 1 80 340" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="68" y1="265" x2="68" y2="335" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="82" cy="300" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
+              <line x1="100" y1="202" x2="100" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="100" y1="390" x2="100" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="135" y1="202" x2="135" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="135" y1="390" x2="135" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="170" y1="202" x2="170" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="170" y1="390" x2="170" y2="398" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- LEFT KEY / PAINT (DBO Royal Purple with Bold Gold Markings) -->
-              <rect x="38" y="210" width="190" height="180" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 228 240 A 60 60 0 0 1 228 360" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 228 240 A 60 60 0 0 0 228 360" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <path d="M 38 78 L 145 78 A 228 228 0 0 1 145 522 L 38 522" fill="none" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 80 260 A 40 40 0 0 1 80 340" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="68" y1="265" x2="68" y2="335" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="82" cy="300" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
-              <!-- Lane Hash Marks -->
-              <line x1="100" y1="202" x2="100" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="100" y1="390" x2="100" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="135" y1="202" x2="135" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="135" y1="390" x2="135" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="170" y1="202" x2="170" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="170" y1="390" x2="170" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
+              <!-- RIGHT KEY / PAINT -->
+              <rect x="712" y="210" width="190" height="180" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 712 240 A 60 60 0 0 0 712 360" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 712 240 A 60 60 0 0 1 712 360" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <path d="M 902 78 L 795 78 A 228 228 0 0 0 795 522 L 902 522" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
+              <path d="M 860 260 A 40 40 0 0 0 860 340" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="872" y1="265" x2="872" y2="335" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="858" cy="300" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
+              <line x1="840" y1="202" x2="840" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="840" y1="390" x2="840" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="805" y1="202" x2="805" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="805" y1="390" x2="805" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="770" y1="202" x2="770" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="770" y1="390" x2="770" y2="398" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- RIGHT KEY / PAINT (DBO Royal Purple with Bold Gold Markings) -->
-              <rect x="712" y="210" width="190" height="180" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 712 240 A 60 60 0 0 0 712 360" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 712 240 A 60 60 0 0 1 712 360" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <path d="M 902 78 L 795 78 A 228 228 0 0 0 795 522 L 902 522" fill="none" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 860 260 A 40 40 0 0 0 860 340" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="872" y1="265" x2="872" y2="335" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="858" cy="300" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
-              <!-- Lane Hash Marks -->
-              <line x1="840" y1="202" x2="840" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="840" y1="390" x2="840" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="805" y1="202" x2="805" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="805" y1="390" x2="805" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="770" y1="202" x2="770" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="770" y1="390" x2="770" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-
-              <!-- MID-COURT LINE, DBO ROYAL PURPLE CENTER CIRCLE & 3D GOLD CREST -->
-              <line x1="470" y1="36" x2="470" y2="564" stroke="#1D0838" stroke-width="6"/>
-              <circle cx="470" cy="300" r="72" fill="#241044" fill-opacity="0.9" stroke="#DEB95B" stroke-width="5"/>
-              <circle cx="470" cy="300" r="24" fill="none" stroke="#DEB95B" stroke-width="3"/>
-              <image href="assets/images/dbo-court-crest.png?v=2.0" x="330" y="198" width="280" height="204" preserveAspectRatio="xMidYMid meet" opacity="0.95"/>
+              <!-- MID-COURT LINE & SUBTLE WATERMARK CREST -->
+              <line x1="470" y1="36" x2="470" y2="564" stroke="rgba(255,255,255,0.72)" stroke-width="3"/>
+              <circle cx="470" cy="300" r="70" fill="#1F0E3C" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <circle cx="470" cy="300" r="22" fill="none" stroke="#DEB95B" stroke-width="1.5" opacity="0.5"/>
+              <image href="assets/images/dbo-court-crest.png?v=2.0" x="355" y="216" width="230" height="168" preserveAspectRatio="xMidYMid meet" opacity="0.26"/>
             </svg>
 
             <!-- ========================================================================= -->
-            <!-- 3. HALF COURT 3X3 DBO SVG (Wide Landscape Edge-to-Edge Without Side Gaps)-->
+            <!-- 3. HALF COURT 3X3 — DARK SLATE / PURPLE ARENA SVG                        -->
             <!-- ========================================================================= -->
             <svg id="dboHalfCourtSvg" viewBox="0 0 940 560" class="hidden w-full h-full block pointer-events-none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <pattern id="dboIvoryHardwoodPatternHalf" width="120" height="30" patternUnits="userSpaceOnUse">
-                  <rect width="120" height="30" fill="#FAF6EE"/>
-                  <rect x="0" y="0" width="60" height="15" fill="#F4EDE0" opacity="0.85"/>
-                  <rect x="60" y="15" width="60" height="15" fill="#EFE5D5" opacity="0.75"/>
-                  <rect x="60" y="0" width="60" height="15" fill="#FBF8F2" opacity="0.6"/>
-                  <rect x="0" y="15" width="60" height="15" fill="#F6EFE3" opacity="0.65"/>
-                  <line x1="0" y1="15" x2="120" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="60" y1="0" x2="60" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="90" y1="15" x2="90" y2="30" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
+                <pattern id="dboIvoryHardwoodPatternHalf" width="160" height="36" patternUnits="userSpaceOnUse">
+                  <rect width="160" height="36" fill="#171324"/>
+                  <rect x="0" y="0" width="80" height="18" fill="#1B162B" opacity="0.8"/>
+                  <rect x="80" y="18" width="80" height="18" fill="#141020" opacity="0.85"/>
+                  <rect x="80" y="0" width="80" height="18" fill="#191427" opacity="0.7"/>
+                  <rect x="0" y="18" width="80" height="18" fill="#1D172E" opacity="0.65"/>
+                  <line x1="0" y1="18" x2="160" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.045"/>
+                  <line x1="80" y1="0" x2="80" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
+                  <line x1="115" y1="18" x2="115" y2="36" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
                 </pattern>
                 <linearGradient id="dboCourtApronGradHalf" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#1E0B38"/>
-                  <stop offset="20%" stop-color="#280F4C"/>
-                  <stop offset="50%" stop-color="#120524"/>
-                  <stop offset="80%" stop-color="#280F4C"/>
-                  <stop offset="100%" stop-color="#1E0B38"/>
+                  <stop offset="0%" stop-color="#0B0714"/>
+                  <stop offset="50%" stop-color="#130B24"/>
+                  <stop offset="100%" stop-color="#0B0714"/>
                 </linearGradient>
               </defs>
 
-              <!-- Outer Court Apron -->
               <rect x="0" y="0" width="940" height="560" fill="url(#dboCourtApronGradHalf)"/>
-              <rect x="0" y="0" width="940" height="560" fill="none" stroke="#0F051D" stroke-width="6"/>
+              <text x="470" y="24" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="22" letter-spacing="6">DBO BASKETBALL • 3×3 ARENA</text>
 
-              <!-- Baseline Typography (Larger, 3D Gold Contour & Bold White) -->
-              <text x="470" y="28" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="28" letter-spacing="5">DBO BASKETBALL • 3X3 PRO COURT</text>
+              <rect x="20" y="34" width="900" height="506" rx="2" fill="url(#dboIvoryHardwoodPatternHalf)" stroke="rgba(255,255,255,0.72)" stroke-width="3.5"/>
+              <rect x="26" y="40" width="888" height="494" rx="1" fill="none" stroke="#DEB95B" stroke-width="1.2" opacity="0.35"/>
 
-              <!-- Hardwood Surface (Ivory Cream Floor with Bold DBO Purple & Gold Boundary) -->
-              <rect x="20" y="34" width="900" height="506" rx="2" fill="url(#dboIvoryHardwoodPatternHalf)" stroke="#1D0838" stroke-width="6"/>
-              <rect x="26" y="40" width="888" height="494" rx="1" fill="none" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <rect x="380" y="34" width="180" height="190" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 410 224 A 60 60 0 0 0 530 224" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 410 224 A 60 60 0 0 1 530 224" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
 
-              <!-- Key Area (DBO Royal Purple with Bold Gold Markings) -->
-              <rect x="380" y="34" width="180" height="190" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 410 224 A 60 60 0 0 0 530 224" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 410 224 A 60 60 0 0 1 530 224" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
+              <path d="M 120 34 L 120 145 A 350 350 0 0 0 820 145 L 820 34" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
 
-              <!-- 3-Point Arc (Bold High-Contrast DBO Purple) -->
-              <path d="M 120 34 L 120 145 A 350 350 0 0 0 820 145 L 820 34" fill="none" stroke="#1D0838" stroke-width="6"/>
+              <path d="M 430 76 A 40 40 0 0 0 510 76" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="435" y1="64" x2="505" y2="64" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="470" cy="78" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
 
-              <!-- Restricted Arc & Basket -->
-              <path d="M 430 76 A 40 40 0 0 0 510 76" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="435" y1="64" x2="505" y2="64" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="470" cy="78" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
+              <line x1="372" y1="96" x2="380" y2="96" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="560" y1="96" x2="568" y2="96" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="372" y1="131" x2="380" y2="131" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="560" y1="131" x2="568" y2="131" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="372" y1="166" x2="380" y2="166" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="560" y1="166" x2="568" y2="166" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- Key Lane Hash Marks -->
-              <line x1="372" y1="96" x2="380" y2="96" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="560" y1="96" x2="568" y2="96" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="372" y1="131" x2="380" y2="131" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="560" y1="131" x2="568" y2="131" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="372" y1="166" x2="380" y2="166" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="560" y1="166" x2="568" y2="166" stroke="#DEB95B" stroke-width="4.5"/>
-
-              <!-- Bottom Mid-Court Circle Arc & Die-Cut DBO Gold Crest -->
-              <circle cx="470" cy="540" r="72" fill="#241044" fill-opacity="0.9" stroke="#DEB95B" stroke-width="5"/>
-              <circle cx="470" cy="540" r="24" fill="none" stroke="#DEB95B" stroke-width="3"/>
-              <image href="assets/images/dbo-court-crest.png?v=2.0" x="335" y="442" width="270" height="196" preserveAspectRatio="xMidYMid meet" opacity="0.95"/>
+              <circle cx="470" cy="540" r="70" fill="#1F0E3C" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <circle cx="470" cy="540" r="22" fill="none" stroke="#DEB95B" stroke-width="1.5" opacity="0.5"/>
+              <image href="assets/images/dbo-court-crest.png?v=2.0" x="360" y="458" width="220" height="160" preserveAspectRatio="xMidYMid meet" opacity="0.24"/>
             </svg>
 
             <!-- 4. HTML5 Drawing Canvas Overlay -->
@@ -3762,21 +3727,21 @@
   <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT APPLICATION CORE (Node.js & Modules)  -->
   <!-- ======================================================== -->
-  <script src="js/config/constants.js?v=22.9"></script>
-  <script src="js/config/initialData.js?v=22.9"></script>
-  <script src="js/state/siblingSync.js?v=22.9"></script>
-  <script src="js/state/store.js?v=22.9"></script>
-  <script src="js/state/cloudSync.js?v=22.9"></script>
-  <script src="js/modules/notification.js?v=22.9"></script>
-  <script src="js/modules/i18n.js?v=22.9"></script>
-  <script src="js/modules/auth.js?v=22.9"></script>
-  <script src="js/modules/parent.js?v=22.9"></script>
-  <script src="js/modules/coach.js?v=22.9"></script>
-  <script src="js/modules/attendance.js?v=22.9"></script>
-  <script src="js/modules/courtExpenses.js?v=22.9"></script>
-  <script src="js/modules/schedule.js?v=22.9"></script>
-  <script src="js/modules/coachBoard.js?v=22.9"></script>
-  <script src="js/modules/pwa.js?v=22.9"></script>
-  <script src="js/app.js?v=22.9"></script>
+  <script src="js/config/constants.js?v=23.0"></script>
+  <script src="js/config/initialData.js?v=23.0"></script>
+  <script src="js/state/siblingSync.js?v=23.0"></script>
+  <script src="js/state/store.js?v=23.0"></script>
+  <script src="js/state/cloudSync.js?v=23.0"></script>
+  <script src="js/modules/notification.js?v=23.0"></script>
+  <script src="js/modules/i18n.js?v=23.0"></script>
+  <script src="js/modules/auth.js?v=23.0"></script>
+  <script src="js/modules/parent.js?v=23.0"></script>
+  <script src="js/modules/coach.js?v=23.0"></script>
+  <script src="js/modules/attendance.js?v=23.0"></script>
+  <script src="js/modules/courtExpenses.js?v=23.0"></script>
+  <script src="js/modules/schedule.js?v=23.0"></script>
+  <script src="js/modules/coachBoard.js?v=23.0"></script>
+  <script src="js/modules/pwa.js?v=23.0"></script>
+  <script src="js/app.js?v=23.0"></script>
 </body>
 </html>
