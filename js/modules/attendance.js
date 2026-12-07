@@ -423,7 +423,7 @@ function renderDailyClassSummary(todayKey) {
   const isFamily = isParent && getLinkedStudents(loggedInStudent).length > 1;
   document.getElementById('dailyBoardCoachActions').classList.toggle('hidden', !isCoachAuth);
   document.getElementById('dailyBoardParentActions').classList.toggle('hidden', !hasClass || !isParent || isFamily);
-  document.getElementById('dailyBoardFamilyActions').classList.toggle('hidden', !hasClass || !isFamily);
+  document.getElementById('dailyBoardFamilyActions').classList.add('hidden');
 }
 
 function renderDailyAttendanceBoard() {
@@ -485,6 +485,9 @@ function renderDailyAttendanceBoard() {
     if (ownCardEl && typeof loggedInStudent !== 'undefined' && loggedInStudent) {
       const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
       const myStudents = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
+      const todaySession = (typeof getTrainingDay === 'function') ? getTrainingDay(new Date(todayKey + 'T12:00:00')) : { kind: 'regular' };
+      const hasClassToday = Boolean(todaySession && todaySession.kind && todaySession.kind !== 'canceled');
+      const isMultiChild = myStudents.length > 1;
       const rowsHtml = myStudents.map(child => {
         const rec = records[child.id];
         const cleanNick = String(child.name || '').replace(/^น้อง\s*/, '').trim();
@@ -492,19 +495,34 @@ function renderDailyAttendanceBoard() {
           ? getStudentDisplayName(child.name, isEn)
           : (isEn ? cleanNick : `น้อง ${cleanNick}`);
         const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s));
-        let badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-nike-cloud text-nike-ash border border-nike-hairlineSoft">${isEn ? 'Not responded yet' : 'ยังไม่แจ้งสถานะ'}</span>`;
+        let badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-nike-cloud text-nike-ash border border-nike-hairlineSoft whitespace-nowrap">${isEn ? 'Not responded' : 'ยังไม่แจ้ง'}</span>`;
         if (rec && rec.status === 'attending') {
-          badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">${isEn ? 'Confirmed attending' : 'ยืนยันเข้าเรียนแล้ว'}${rec.time ? ` · ${esc(rec.time)}` : ''}</span>`;
+          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">${isEn ? 'Attending' : 'มาเรียนแล้ว'}${rec.time ? ` · ${esc(rec.time)}` : ''}</span>`;
         } else if (rec && rec.status === 'leave') {
-          badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">${isEn ? 'On leave' : 'แจ้งลาแล้ว'}${rec.leaveReason ? ` · ${esc(rec.leaveReason)}` : ''}</span>`;
+          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">${isEn ? 'On leave' : 'แจ้งลาแล้ว'}${rec.leaveReason ? ` · ${esc(rec.leaveReason)}` : ''}</span>`;
         }
+        const siblingActionsHtml = (isMultiChild && hasClassToday) ? `
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-nike-hairlineSoft/70">
+            <button type="button" onclick="setTodayAttendanceForSibling(${Number(child.id)}, 'attending')" class="hit-44 h-9 px-3 rounded-xl text-xs font-semibold ${rec && rec.status === 'attending' ? 'bg-emerald-700 text-white' : 'bg-nike-ink hover:bg-black text-white'} flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>${isEn ? 'Attending' : 'แจ้งเข้าเรียน'}</span>
+            </button>
+            <button type="button" onclick="openLeaveModalForSibling(${Number(child.id)})" class="hit-44 h-9 px-3 rounded-xl text-xs font-semibold ${rec && rec.status === 'leave' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white hover:bg-nike-cloud text-nike-ink border-nike-hairlineSoft'} border flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <i data-lucide="calendar-x" class="w-3.5 h-3.5"></i>
+              <span>${isEn ? 'Leave' : 'แจ้งลา'}</span>
+            </button>
+          </div>
+        ` : '';
         return `
-          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-nike-cloud/60 border border-nike-hairlineSoft">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-8 h-8 rounded-full bg-nike-ink text-white text-xs font-bold flex items-center justify-center flex-shrink-0">${esc(cleanNick.charAt(0) || 'D')}</span>
-              <strong class="text-xs sm:text-sm font-bold text-nike-ink truncate">${esc(dispName)}</strong>
+          <div class="p-3 rounded-xl bg-nike-cloud/60 border border-nike-hairlineSoft space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-full bg-nike-ink text-white text-xs font-bold flex items-center justify-center flex-shrink-0">${esc(cleanNick.charAt(0) || 'D')}</span>
+                <strong class="text-xs sm:text-sm font-bold text-nike-ink">${esc(dispName)}</strong>
+              </div>
+              <div class="flex-shrink-0">${badgeHtml}</div>
             </div>
-            <div class="flex-shrink-0">${badgeHtml}</div>
+            ${siblingActionsHtml}
           </div>
         `;
       }).join('');

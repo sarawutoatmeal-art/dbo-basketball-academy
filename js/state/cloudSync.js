@@ -462,19 +462,21 @@ function applyIncomingState(incomingData, actionDesc = '') {
     if (typeof updateLiveDateBanner === 'function') updateLiveDateBanner();
   }
 
-  // 10. Merge Staff PIN Hashes (Timestamp-ordered per staff ID, no plaintext PINs)
+  // 10. Merge Staff PIN Hashes (Timestamp-ordered per staff ID, supports reset hash: null, no plaintext PINs)
   if (incomingData.staffPins && typeof incomingData.staffPins === 'object' && typeof staffPins !== 'undefined') {
     let pinsChanged = false;
     Object.keys(incomingData.staffPins).forEach(sKey => {
       const incPin = incomingData.staffPins[sKey];
       const curPin = staffPins[sKey];
-      if (incPin && typeof incPin.hash === 'string' && (!curPin || (incPin.updatedAt || 0) > (curPin.updatedAt || 0))) {
+      const validHash = incPin && (typeof incPin.hash === 'string' || incPin.hash === null);
+      if (validHash && (!curPin || (incPin.updatedAt || 0) > (curPin.updatedAt || 0))) {
         staffPins[sKey] = { hash: incPin.hash, updatedAt: incPin.updatedAt || 0 };
         pinsChanged = true;
       }
     });
     if (pinsChanged) {
       localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(staffPins));
+      if (typeof updateDefaultPinBannerUI === 'function') updateDefaultPinBannerUI();
       hasChanges = true;
     }
   }

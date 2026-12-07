@@ -618,6 +618,7 @@ function openStaffPinModal(staffObj, cleanPhone = '') {
     errEl.classList.add('hidden');
     errEl.textContent = '';
   }
+  renderStaffPinResetList();
   if (modal) modal.classList.remove('hidden');
   if (typeof lucide !== 'undefined') lucide.createIcons();
   if (inputEl && typeof setTimeout === 'function') {
@@ -729,6 +730,7 @@ function openChangeStaffPinModal() {
     errEl.classList.add('hidden');
     errEl.textContent = '';
   }
+  renderStaffPinResetList();
   if (modal) modal.classList.remove('hidden');
   if (typeof lucide !== 'undefined') lucide.createIcons();
   if (curEl && typeof setTimeout === 'function') {
@@ -816,9 +818,89 @@ function handleChangeStaffPinSubmit(e) {
   }
 }
 
+function renderStaffPinResetList() {
+  const sec = document.getElementById('adminPinResetSection');
+  const listEl = document.getElementById('adminPinResetList');
+  if (!sec || !listEl) return;
+
+  const canManagePins = Boolean(isCoachAuth && currentStaff && !currentStaff.isAssistant);
+  sec.classList.toggle('hidden', !canManagePins);
+  if (!canManagePins) {
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const staffEntries = [];
+  if (typeof AUTHORIZED_STAFF !== 'undefined' && AUTHORIZED_STAFF) {
+    Object.values(AUTHORIZED_STAFF).forEach(st => {
+      if (st && st.id) staffEntries.push({ id: st.id, name: st.fullName || st.name, role: st.badge || st.role || 'ทีมงาน' });
+    });
+  }
+  if (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) {
+    assistantCoaches.forEach(a => {
+      if (a && a.id) staffEntries.push({ id: a.id, name: a.name || 'ผู้ช่วยโค้ช', role: 'ผู้ช่วยโค้ช' });
+    });
+  }
+
+  const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s || ''));
+  listEl.innerHTML = staffEntries.map(entry => {
+    const usingDefault = isUsingDefaultStaffPin({ id: entry.id });
+    const safeId = esc(entry.id);
+    const safeName = esc(entry.name);
+    const badge = usingDefault
+      ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-nike-cloud text-nike-mute border border-nike-hairlineSoft">ใช้ 0000</span>'
+      : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">ตั้งรหัสแล้ว</span>';
+    const actionBtn = usingDefault
+      ? ''
+      : `<button type="button" onclick="resetStaffPinToDefault('${safeId}', '${safeName}')" class="hit-44 h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer transition-colors flex-shrink-0">รีเซ็ต 0000</button>`;
+    return `
+      <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-nike-cloud/60 border border-nike-hairlineSoft">
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-nike-ink truncate">${safeName}</div>
+          <div class="flex items-center gap-1.5 mt-0.5">${badge}</div>
+        </div>
+        ${actionBtn}
+      </div>
+    `;
+  }).join('');
+}
+
+function resetStaffPinToDefault(staffId, staffLabel = '') {
+  if (!isCoachAuth || !currentStaff || currentStaff.isAssistant) {
+    if (typeof showToast === 'function') showToast('เฉพาะ Head Coach หรือแอดมินเท่านั้นที่รีเซ็ต PIN ได้');
+    return false;
+  }
+  const key = String(staffId || '').trim();
+  if (!key) return false;
+  const label = staffLabel || key;
+  if (typeof confirm === 'function' && !confirm(`ยืนยันรีเซ็ตรหัส PIN ของ "${label}" กลับเป็นรหัสเริ่มต้น 0000 ใช่หรือไม่?`)) {
+    return false;
+  }
+
+  if (typeof staffPins === 'undefined' || !staffPins) {
+    window.staffPins = {};
+  }
+  const targetMap = (typeof staffPins !== 'undefined' && staffPins) ? staffPins : window.staffPins;
+  targetMap[key] = { hash: null, updatedAt: Date.now() };
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(targetMap));
+  }
+  updateDefaultPinBannerUI();
+  renderStaffPinResetList();
+  if (typeof saveState === 'function') {
+    saveState(true, `รีเซ็ตรหัส PIN บัญชี ${label} กลับเป็น 0000`, true);
+  }
+  if (typeof showToast === 'function') {
+    showToast(`รีเซ็ตรหัส PIN ของ ${label} กลับเป็น 0000 เรียบร้อยแล้ว`);
+  }
+  return true;
+}
+
 window.openStaffPinModal = openStaffPinModal;
 window.closeStaffPinModal = closeStaffPinModal;
 window.handleStaffPinSubmit = handleStaffPinSubmit;
 window.openChangeStaffPinModal = openChangeStaffPinModal;
 window.closeChangeStaffPinModal = closeChangeStaffPinModal;
 window.handleChangeStaffPinSubmit = handleChangeStaffPinSubmit;
+window.resetStaffPinToDefault = resetStaffPinToDefault;

@@ -291,6 +291,18 @@ function mergeStates(existing, incoming) {
   });
   result.pushSubscriptions = Array.from(subMap.values());
 
+  const mergedPins = { ...(existing.staffPins || {}) };
+  for (const [k, v] of Object.entries(incoming.staffPins || {})) {
+    if (!v || typeof v !== 'object') continue;
+    const isValidHash = typeof v.hash === 'string' || v.hash === null;
+    if (!isValidHash) continue;
+    const cur = mergedPins[k];
+    if (!cur || (v.updatedAt || 0) >= (cur.updatedAt || 0)) {
+      mergedPins[k] = { hash: v.hash, updatedAt: v.updatedAt || 0 };
+    }
+  }
+  result.staffPins = mergedPins;
+
   return result;
 }
 

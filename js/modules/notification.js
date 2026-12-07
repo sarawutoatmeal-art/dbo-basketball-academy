@@ -255,8 +255,8 @@ function playNotificationChime() {
     osc2.start(now + 0.08);
     osc2.stop(now + 0.5);
 
-    // Mobile Vibration Haptic Feedback
-    if ('vibrate' in navigator) {
+    // Mobile Vibration Haptic Feedback (only after user interaction to prevent Chrome intervention warning)
+    if ('vibrate' in navigator && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
       try {
         navigator.vibrate([120, 60, 120]);
       } catch (e) {}

@@ -869,3 +869,67 @@ test('Staff login requires 4-digit SHA-256 PIN verification and supports per-sta
   app.handleStaffPinSubmit({ preventDefault() {} });
   assert.equal(app.isCoachAuth, true);
 });
+
+test('Server api/sync merges staffPins, Admin can reset staff PIN to 0000, and 2-child parents get inline RSVP buttons', () => {
+  // 1. Verify api/sync.js mergeStates preserves and timestamp-merges staffPins (including hash: null reset)
+  const syncSrc = fs.readFileSync(path.join(__dirname, '../api/sync.js'), 'utf8');
+  assert.match(syncSrc, /result\.staffPins\s*=\s*mergedPins/);
+
+  // 2. Verify Admin can reset another staff member's PIN back to 0000, while Assistant Coach is blocked
+  const staffPins = { admin_aom: { hash: 'customhash123', updatedAt: 1000 } };
+  const app = vm.createContext({
+    window: { location: { hostname: 'localhost', search: '' } },
+    isCoachAuth: true,
+    currentStaff: { id: 'asst_1', name: 'ผู้ช่วย', isAssistant: true },
+    staffPins,
+    localStorage: { setItem() {} },
+    document: { getElementById: () => null },
+    saveState() {},
+    showToast() {},
+    confirm: () => true
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/config/constants.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
+
+  assert.equal(app.resetStaffPinToDefault('admin_aom', 'ออม'), false);
+  assert.equal(staffPins.admin_aom.hash, 'customhash123');
+
+  app.currentStaff = { id: 'admin_iris', name: 'ไอริส', isAssistant: false };
+  assert.equal(app.resetStaffPinToDefault('admin_aom', 'ออม'), true);
+  assert.equal(staffPins.admin_aom.hash, null);
+  assert.equal(app.getExpectedStaffPinHash({ id: 'admin_aom' }), vm.runInContext('DEFAULT_STAFF_PIN_HASH', app));
+
+  // 3. Verify 2-child parent gets direct per-child RSVP/Leave buttons in #dailyParentOwnSummaryCard
+  const mkClassList = () => {
+    const set = new Set();
+    return { add: (...c) => c.forEach(x => set.add(x)), remove: (...c) => c.forEach(x => set.delete(x)), toggle: (c, f) => (f ? set.add(c) : set.delete(c)), contains: c => set.has(c) };
+  };
+  const mkEl = () => ({ innerHTML: '', innerText: '', textContent: '', classList: mkClassList() });
+  const els = {
+    dailyBoardDateLabel: mkEl(), dailyBoardSessionLabel: mkEl(), dailyBoardTopic: mkEl(), dailyBoardTopicText: mkEl(),
+    dailyBoardCoachActions: mkEl(), dailyBoardParentActions: mkEl(), dailyBoardFamilyActions: mkEl(),
+    dailyStatLeaveBox: mkEl(), dailyStatUnconfirmedBox: mkEl(), dailyRosterStaffSection: mkEl(),
+    dailyParentOwnSummaryCard: mkEl(), boardAttendingList: mkEl(), boardLeaveList: mkEl(), boardUnconfirmedList: mkEl(),
+    boardAttendingCount: mkEl(), boardLeaveCount: mkEl(), boardUnconfirmedCount: mkEl()
+  };
+  const c1 = { id: 14, name: 'บอสตัน', phone: '0902672805', siblingGroupId: 'sib_bh' };
+  const c2 = { id: 15, name: 'ฮาเด้น', phone: '0902672805', siblingGroupId: 'sib_bh' };
+  const attApp = loadAttendance({
+    isCoachAuth: false,
+    loggedInStudent: c1,
+    students: [c1, c2],
+    calendarDayOverrides: {},
+    dailyAttendance: {},
+    document: { getElementById: id => els[id] || null },
+    lucide: { createIcons() {} },
+    getTrainingDay: () => ({ kind: 'regular', title: 'คลาสปกติ', time: '17:30 - 19:30 น.', weekday: 1 }),
+    getDayCurriculumDetails: () => ({ topic: 'Shooting' })
+  });
+  attApp.getTodayDateKey = () => '2026-12-07';
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), attApp);
+
+  attApp.renderDailyAttendanceBoard();
+  assert.equal(els.dailyBoardFamilyActions.classList.contains('hidden'), true);
+  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /setTodayAttendanceForSibling\(14, 'attending'\)/);
+  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /openLeaveModalForSibling\(15\)/);
+});

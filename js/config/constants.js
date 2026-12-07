@@ -2,7 +2,7 @@
 // DBO Basketball Academy - Configuration & Constants
 // ========================================================
 
-const APP_VERSION = 'v22.8';
+const APP_VERSION = 'v22.9';
 
 const STAFF_PIN_SALT = 'dbo_staff_pin_v1:';
 const DEFAULT_STAFF_PIN_HASH = '038dc4768d30041f6588933d4760cee7ad0294f224ab8876571ffed2be865481';
