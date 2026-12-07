@@ -34,6 +34,7 @@ function renderMeasurementHistory(history, currentValue, element) {
 }
 
 function renderParentView(matchedList) {
+  if (typeof syncAuthGateState === 'function') syncAuthGateState();
   const loginBox = document.getElementById('parent-login-box');
   const dashBox = document.getElementById('parent-dashboard');
   const coachPortalBox = document.getElementById('coach-active-portal-box');
@@ -62,7 +63,9 @@ function renderParentView(matchedList) {
       coachPortalBox.classList.remove('hidden');
       document.getElementById('staffHomeDate').textContent = new Intl.DateTimeFormat('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
       const nameEl = document.getElementById('coachPortalStaffName');
-      if (nameEl) nameEl.innerText = `${currentStaff.fullName} (${currentStaff.role})`;
+      const baseTitle = (currentStaff.fullName || currentStaff.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+      const cleanRole = currentStaff.role || '';
+      if (nameEl) nameEl.innerText = cleanRole && !baseTitle.includes(cleanRole) ? `${baseTitle} · ${cleanRole}` : baseTitle;
     }
 
     if (mPortalLabel) mPortalLabel.innerText = typeof tLang === 'function' ? tLang('nav_home_coach') : 'หน้าหลัก';
@@ -78,12 +81,13 @@ function renderParentView(matchedList) {
     if (regMNav) regMNav.classList.add('hidden');
     if (boardNav) boardNav.classList.remove('hidden');
     if (boardMNav) boardMNav.classList.remove('hidden');
+    if (typeof renderAttendanceTrend === 'function') renderAttendanceTrend();
 
     lucide.createIcons();
     return;
   }
 
-  // State 2: Not Logged In (Public View: Shows Sign In, Calendar, Today's Class, Register New — NO Coach Board)
+  // State 2: Not Logged In (Strict Login-Only Gate: Hides all navigation tabs until signed in)
   if (!loggedInStudent) {
     if (loginBox) loginBox.classList.remove('hidden');
     if (dashBox) dashBox.classList.add('hidden');
@@ -94,14 +98,14 @@ function renderParentView(matchedList) {
 
     if (renewNav) renewNav.classList.add('hidden');
     if (renewMNav) renewMNav.classList.add('hidden');
-    if (dailyNav) dailyNav.classList.remove('hidden');
-    if (dailyMNav) dailyMNav.classList.remove('hidden');
-    if (calNav) calNav.classList.remove('hidden');
-    if (calMNav) calMNav.classList.remove('hidden');
-    if (regNav) regNav.classList.remove('hidden');
-    if (regMNav) regMNav.classList.remove('hidden');
-    if (boardNav) boardNav.classList.remove('hidden');
-    if (boardMNav) boardMNav.classList.remove('hidden');
+    if (dailyNav) dailyNav.classList.add('hidden');
+    if (dailyMNav) dailyMNav.classList.add('hidden');
+    if (calNav) calNav.classList.add('hidden');
+    if (calMNav) calMNav.classList.add('hidden');
+    if (regNav) regNav.classList.add('hidden');
+    if (regMNav) regMNav.classList.add('hidden');
+    if (boardNav) boardNav.classList.add('hidden');
+    if (boardMNav) boardMNav.classList.add('hidden');
 
     if (renewGate) renewGate.classList.remove('hidden');
     if (renewContent) renewContent.classList.add('hidden');
@@ -180,20 +184,28 @@ function renderParentView(matchedList) {
       sibBadge.innerHTML = '';
     }
 
+    const getSiblingQuotaShort = (s) => {
+      if (s.courseType === 'monthly') return isEn ? 'Monthly' : 'รายเดือน';
+      if (s.courseType === 'saturday') return `${s.saturdayRemaining ?? 0} ${tLang('sessions_unit')}`;
+      if (s.courseType === 'both') return `${s.remaining ?? 0}+${s.saturdayRemaining ?? 0} ${tLang('sessions_unit')}`;
+      return `${s.remaining ?? 0} ${tLang('sessions_unit')}`;
+    };
+
     if (sibSharedDesc) sibSharedDesc.textContent = tLang('family_separate_desc');
     if (sibQuickPills) {
       sibQuickPills.innerHTML = familySiblings.map(s => {
         const isCurrent = Number(s.id) === Number(loggedInStudent.id);
-        const remCount = s.remaining !== undefined ? s.remaining : 0;
+        const remLabel = getSiblingQuotaShort(s);
+        const cleanCh = String(s.name || '').replace(/^น้อง\s*/, '').trim().charAt(0);
         const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
         return `
-          <button type="button" onclick="switchSibling(${s.id})" aria-pressed="${isCurrent}" class="flex flex-col items-start justify-between gap-1.5 p-2.5 sm:p-3 rounded-xl text-left transition-all cursor-pointer ${isCurrent ? 'bg-[#241044] text-white ring-2 ring-[#DEB95B] shadow-sm' : 'bg-nike-cloud border border-nike-hairlineSoft text-nike-ink hover:bg-purple-100/70'}">
+          <button type="button" onclick="switchSibling(${s.id})" aria-pressed="${isCurrent}" class="flex flex-col items-start justify-between gap-1.5 p-2.5 sm:p-3 rounded-xl text-left transition-colors cursor-pointer ${isCurrent ? 'bg-[#241044] text-white border border-[#241044]' : 'bg-nike-cloud border border-nike-hairlineSoft text-nike-ink hover:bg-neutral-200/60'}">
             <div class="w-full flex items-center justify-between gap-1.5">
-              <span class="w-6 h-6 rounded-full ${isCurrent ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-ink border border-nike-hairlineSoft'} flex items-center justify-center text-xs font-black flex-shrink-0">${escapeHtml(s.name.charAt(0))}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isCurrent ? 'bg-white/15 text-[#DEB95B]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'} flex-shrink-0">${remCount} ${tLang('sessions_unit')}</span>
+              <span class="w-6 h-6 rounded-full ${isCurrent ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-ink border border-nike-hairlineSoft'} flex items-center justify-center text-xs font-black flex-shrink-0">${escapeHtml(cleanCh)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isCurrent ? 'bg-white/15 text-[#DEB95B]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'} flex-shrink-0">${escapeHtml(remLabel)}</span>
             </div>
-            <div class="w-full font-extrabold text-xs sm:text-sm leading-snug break-words ${isCurrent ? 'text-[#DEB95B]' : 'text-nike-ink'}">
-              ${escapeHtml(sName)} ${isCurrent ? `<span class="text-[10px] text-white/90 font-normal ml-1">(${isEn ? 'Active' : 'กำลังดู'})</span>` : ''}
+            <div class="w-full font-extrabold text-xs sm:text-sm leading-snug break-words ${isCurrent ? 'text-white' : 'text-nike-ink'}">
+              ${escapeHtml(sName)} ${isCurrent ? `<span class="text-[10px] text-[#DEB95B] font-medium ml-1">(${isEn ? 'Active' : 'กำลังดู'})</span>` : ''}
             </div>
           </button>
         `;
@@ -214,23 +226,23 @@ function renderParentView(matchedList) {
     if (renewSiblingPicker) {
       renewSiblingPicker.classList.remove('hidden');
       renewSiblingPicker.innerHTML = `
-        <div class="space-y-1.5">
+        <div class="space-y-2">
           <div class="text-xs font-bold text-[#241044] flex items-center gap-1.5" id="renewSiblingPickerTitle">
-            <i data-lucide="users" class="w-3.5 h-3.5 text-[#DEB95B]"></i>
+            <i data-lucide="users" class="w-3.5 h-3.5 text-nike-ash"></i>
             <span>${tLang('renew_sibling_picker_title')}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             ${familySiblings.map(s => {
               const isCur = Number(s.id) === Number(loggedInStudent.id);
-              const r = s.remaining ?? 0;
+              const remLabel = getSiblingQuotaShort(s);
               const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
               return `
-                <button type="button" onclick="switchSibling(${s.id}); switchTab('renew-payment')" aria-pressed="${isCur}" class="p-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#DEB95B] shadow-xs' : 'bg-white text-[#241044] border-nike-hairlineSoft hover:bg-purple-50'}">
-                  <div>
-                    <div class="text-xs font-extrabold">${escapeHtml(sName)}</div>
-                    <div class="text-[10px] ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}">${tLang('quota_remaining_label')}: ${r} ${tLang('sessions_unit')}</div>
+                <button type="button" onclick="switchSibling(${s.id}, true)" aria-pressed="${isCur}" class="p-2.5 rounded-xl text-left border transition-colors cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#241044]' : 'bg-nike-cloud text-[#241044] border-nike-hairlineSoft hover:bg-neutral-200/60'}">
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold truncate">${escapeHtml(sName)}</div>
+                    <div class="text-[10px] ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}">${tLang('quota_remaining_label')}: ${escapeHtml(remLabel)}</div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isCur ? 'bg-[#DEB95B] text-[#241044]' : 'bg-nike-cloud text-nike-mute'}">${isCur ? tLang('selected_badge') : tLang('select_btn')}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${isCur ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'}">${isCur ? tLang('selected_badge') : tLang('select_btn')}</span>
                 </button>
               `;
             }).join('')}
@@ -413,6 +425,13 @@ function renderParentView(matchedList) {
   const progBarEl = document.getElementById('dash-progress-bar');
   const progPctEl = document.getElementById('dash-progress-pct');
   const renewNoticeEl = document.getElementById('dash-renew-notice');
+  const heroSatRowEl = document.getElementById('heroSaturdayRow');
+  const heroSatRemEl = document.getElementById('hero-saturday-remaining');
+  const showDualSaturday = loggedInStudent.courseType === 'both' || (loggedInStudent.courseType !== 'saturday' && loggedInStudent.courseType !== 'monthly' && Number(loggedInStudent.saturdayRemaining || 0) > 0);
+  if (heroSatRowEl) {
+    heroSatRowEl.classList.toggle('hidden', !showDualSaturday);
+    if (heroSatRemEl) heroSatRemEl.innerText = loggedInStudent.saturdayRemaining !== undefined ? loggedInStudent.saturdayRemaining : 0;
+  }
 
   if (loggedInStudent.courseType === 'monthly') {
     const mStatus = getMonthlyCycleStatus(loggedInStudent);
@@ -480,6 +499,8 @@ function renderParentView(matchedList) {
         remNumEl.innerText = rem;
         remNumEl.className = 'text-4xl sm:text-5xl font-black text-nike-ink font-mono tracking-tight';
       }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = isEn ? 'Ready for Practice' : 'พร้อมเข้าฝึกซ้อม';
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#007D48]/10 text-[#007D48] border border-[#007D48]/20 flex items-center gap-1.5';
       if (badgeStatusEl) {
         badgeStatusEl.innerText = 'พร้อมเรียน';
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#007D48]/10 text-[#007D48] border border-[#007D48]/20';
@@ -488,12 +509,17 @@ function renderParentView(matchedList) {
         progBarEl.style.width = calcPct + '%';
         progBarEl.className = 'h-2 rounded-full bg-[#007D48] transition-all duration-500';
       }
-      if (renewNoticeEl) renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง (ไม่มีวันตัดรอบ)`;
+      if (renewNoticeEl) {
+        renewNoticeEl.className = 'text-[#007D48] font-bold';
+        renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง (ไม่มีวันตัดรอบ)`;
+      }
     } else if (rem >= 1 && rem <= 3) {
       if (remNumEl) {
         remNumEl.innerText = rem;
         remNumEl.className = 'text-4xl sm:text-5xl font-black text-amber-700 font-mono tracking-tight';
       }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = rem === 1 ? (isEn ? '1 Session Left' : 'เหลือ 1 ครั้ง') : (isEn ? 'Low Quota' : 'ใกล้ครบคอร์ส');
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 flex items-center gap-1.5';
       if (badgeStatusEl) {
         badgeStatusEl.innerText = rem === 1 ? 'เหลือ 1 ครั้ง' : 'ใกล้หมด';
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300';
@@ -502,12 +528,17 @@ function renderParentView(matchedList) {
         progBarEl.style.width = calcPct + '%';
         progBarEl.className = 'h-2 rounded-full bg-amber-500 transition-all duration-500';
       }
-      if (renewNoticeEl) renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง แนะนำต่อคอร์สใหม่เมื่อเรียนครบ`;
+      if (renewNoticeEl) {
+        renewNoticeEl.className = 'text-amber-700 font-bold';
+        renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง แนะนำต่อคอร์สเมื่อเรียนครบ`;
+      }
     } else {
       if (remNumEl) {
         remNumEl.innerText = rem;
         remNumEl.className = 'text-4xl sm:text-5xl font-black text-[#D30005] font-mono tracking-tight';
       }
+      if (heroBadgeTextEl) heroBadgeTextEl.innerText = rem === 0 ? (isEn ? 'Quota Completed' : 'ครบจำนวนครั้งแล้ว') : (isEn ? `Overdue (${Math.abs(rem)})` : `เกินสิทธิ์ (${Math.abs(rem)} ครั้ง)`);
+      if (heroBadgeStatusEl) heroBadgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#D30005]/10 text-[#D30005] border border-[#D30005]/20 flex items-center gap-1.5';
       if (badgeStatusEl) {
         badgeStatusEl.innerText = rem === 0 ? 'หมดสิทธิ์' : `เกินสิทธิ์ (${Math.abs(rem)} ครั้ง)`;
         badgeStatusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#D30005]/10 text-[#D30005] border border-[#D30005]/20';
@@ -519,7 +550,10 @@ function renderParentView(matchedList) {
       if (progPctEl) {
         progPctEl.innerText = '0%';
       }
-      if (renewNoticeEl) renewNoticeEl.innerText = 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่';
+      if (renewNoticeEl) {
+        renewNoticeEl.className = 'text-[#D30005] font-bold';
+        renewNoticeEl.innerText = 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่';
+      }
     }
   }
 
@@ -625,36 +659,38 @@ function renderParentView(matchedList) {
     const uInfo = calculateAthleteAgeAndUCategory(student);
     const pdpaOk = Boolean(student.pdpaConsentAcceptedAt);
     athleteSummaryBox.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
-        <div>
-          <h4 class="text-xs font-extrabold text-[#241044] flex items-center gap-1.5">
-            <i data-lucide="id-card" class="w-4 h-4 text-[#DEB95B]"></i>
-            <span>${tLang('athlete_info_heading')} (${displayName})</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241044] text-[#DEB95B]">${escapeHtml(uInfo.uCategory)}</span>
-          </h4>
-          <p class="text-[11px] text-slate-500 mt-0.5">${isEn ? 'Used for age category verification (U8–U18) and tournament registration roster.' : 'ใช้ตรวจสอบรุ่นอายุแข่งขัน (U8–U18) และจัดเตรียมรายชื่อส่งรายการแข่งขัน'}</p>
+      <div class="card-clean p-4 rounded-xl border border-nike-hairlineSoft bg-white space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-nike-hairlineSoft">
+          <div>
+            <h4 class="text-xs font-extrabold text-[#241044] flex items-center gap-1.5 flex-wrap">
+              <i data-lucide="id-card" class="w-4 h-4 text-nike-ash"></i>
+              <span>${tLang('athlete_info_heading')} (${displayName})</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241044] text-[#DEB95B]">${escapeHtml(uInfo.uCategory)}</span>
+            </h4>
+            <p class="text-[11px] text-nike-mute mt-0.5">${isEn ? 'Used for age category verification (U8–U18) and tournament registration roster.' : 'ใช้ตรวจสอบรุ่นอายุแข่งขัน (U8–U18) และจัดเตรียมรายชื่อส่งรายการแข่งขัน'}</p>
+          </div>
+          <button type="button" onclick="openAthleteProfileModal(${student.id})" class="hit-44 h-8 px-3 rounded-full text-xs font-semibold bg-nike-cloud hover:bg-neutral-200/80 text-nike-ink border border-nike-hairlineSoft cursor-pointer self-start sm:self-auto inline-flex items-center gap-1.5 transition-colors">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5 text-nike-ash"></i>
+            <span>${tLang('athlete_edit_btn')}</span>
+          </button>
         </div>
-        <button type="button" onclick="openAthleteProfileModal(${student.id})" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#241044] text-[#DEB95B] border border-[#DEB95B] hover:bg-[#38196B] cursor-pointer self-start sm:self-auto flex items-center gap-1.5">
-          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-          <span>${tLang('athlete_edit_btn')}</span>
-        </button>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs pt-1">
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] text-slate-500 block">${tLang('real_name_label')}</span>
-          <strong class="text-slate-900 font-bold">${escapeHtml(student.fullName || (isEn ? 'Pending full name' : 'รอระบุชื่อ-นามสกุลจริง'))}</strong>
-        </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] text-slate-500 block">${tLang('birthdate_label')}</span>
-          <strong class="text-slate-900 font-bold">${student.birthDate ? `${escapeHtml(student.birthDate)} (${uInfo.age} ${isEn ? 'yrs' : 'ปี'} • ${uInfo.uCategory})` : (isEn ? 'Pending birthdate' : 'รอระบุวันเกิด')}</strong>
-        </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] text-slate-500 block">${tLang('citizen_id_label')}</span>
-          <strong class="font-mono text-slate-900 font-bold">${typeof maskCitizenId === 'function' ? maskCitizenId(student.citizenId) : (student.citizenId || (isEn ? 'Pending' : 'รอระบุ'))}</strong>
-        </div>
-        <div class="p-2.5 rounded-xl ${pdpaOk ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border">
-          <span class="text-[10px] text-slate-500 block">${tLang('pdpa_status_label')}</span>
-          <strong class="${pdpaOk ? 'text-emerald-800' : 'text-amber-800'} font-bold">${pdpaOk ? tLang('pdpa_accepted') : tLang('pdpa_pending')}</strong>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-2.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft">
+            <span class="text-[11px] text-nike-mute block">${tLang('real_name_label')}</span>
+            <strong class="text-nike-ink font-bold">${escapeHtml(student.fullName || (isEn ? 'Pending full name' : 'รอระบุชื่อ-นามสกุลจริง'))}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft">
+            <span class="text-[11px] text-nike-mute block">${tLang('birthdate_label')}</span>
+            <strong class="text-nike-ink font-bold">${student.birthDate ? `${escapeHtml(student.birthDate)} (${uInfo.age} ${isEn ? 'yrs' : 'ปี'} • ${uInfo.uCategory})` : (isEn ? 'Pending birthdate' : 'รอระบุวันเกิด')}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft">
+            <span class="text-[11px] text-nike-mute block">${tLang('citizen_id_label')}</span>
+            <strong class="font-mono text-nike-ink font-bold">${typeof maskCitizenId === 'function' ? maskCitizenId(student.citizenId) : (student.citizenId || (isEn ? 'Pending' : 'รอระบุ'))}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl ${pdpaOk ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border">
+            <span class="text-[11px] text-nike-mute block">${tLang('pdpa_status_label')}</span>
+            <strong class="${pdpaOk ? 'text-emerald-800' : 'text-amber-800'} font-bold">${pdpaOk ? tLang('pdpa_accepted') : tLang('pdpa_pending')}</strong>
+          </div>
         </div>
       </div>
     `;
@@ -677,12 +713,17 @@ function renderParentView(matchedList) {
 let activeParentCategory = 'history';
 
 function switchParentCategory(category) {
-  activeParentCategory = category || 'history';
-  const categories = ['history', 'growth', 'classmates', 'schedule'];
+  if (!category || category === 'classmates') category = 'history';
+  activeParentCategory = category;
+  const categories = ['history', 'growth', 'schedule'];
+  document.getElementById('pcat-btn-classmates')?.classList.add('hidden');
+  document.getElementById('parentCatPanel-classmates')?.classList.add('hidden');
   categories.forEach(cat => {
     const btn = document.getElementById(`pcat-btn-${cat}`);
     const panel = document.getElementById(`parentCatPanel-${cat}`);
-    if (cat === activeParentCategory) {
+    const isActive = cat === activeParentCategory;
+    if (btn) btn.setAttribute('aria-pressed', String(isActive));
+    if (isActive) {
       if (btn) {
         btn.className = 'pcat-pill active flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-nike-ink text-white transition-all cursor-pointer flex-shrink-0 active:scale-95 shadow-none';
       }
@@ -726,6 +767,7 @@ function renderLivePeers() {
   const peerContainer = document.getElementById('todayPeerList');
   if (!peerContainer) return;
   peerContainer.innerHTML = '';
+  if (typeof isCoachAuth === 'undefined' || !isCoachAuth) return;
 
   const todayKey = getTodayDateKey();
   const records = dailyAttendance[todayKey] || {};
@@ -913,11 +955,16 @@ function updateParentTodayStatusUI() {
 }
 
 function renderParentClassmatesList() {
+  const attendingListEl = document.getElementById('parentAttendingList');
+  const leaveListEl = document.getElementById('parentLeaveList');
+  if (!isCoachAuth) {
+    if (attendingListEl) attendingListEl.innerHTML = '';
+    if (leaveListEl) leaveListEl.innerHTML = '';
+    return;
+  }
   const todayKey = getTodayDateKey();
   const records = dailyAttendance[todayKey] || {};
 
-  const attendingListEl = document.getElementById('parentAttendingList');
-  const leaveListEl = document.getElementById('parentLeaveList');
   const attendingCountEl = document.getElementById('parentAttendingCount');
   const leaveCountEl = document.getElementById('parentLeaveCount');
 
@@ -991,10 +1038,13 @@ function renderParentClassmatesList() {
 }
 
 function openParentLinkModal(prefilledPhone = '') {
-  populateLinkStudentDropdown();
   const phoneInput = document.getElementById('linkParentPhone');
+  const studentInput = document.getElementById('linkStudentNameInput');
   if (prefilledPhone && phoneInput) {
     phoneInput.value = prefilledPhone;
+  }
+  if (studentInput && !prefilledPhone) {
+    studentInput.value = '';
   }
   document.getElementById('parentLinkModal').classList.remove('hidden');
   lucide.createIcons();
@@ -1004,79 +1054,54 @@ function closeParentLinkModal() {
   document.getElementById('parentLinkModal').classList.add('hidden');
 }
 
-function populateLinkStudentDropdown() {
-  const select = document.getElementById('linkStudentSelect');
-  if (!select) return;
-  select.innerHTML = '<option value="">-- แตะเพื่อเลือกชื่อน้อง --</option>';
+// Privacy-safe no-op: student roster is never rendered into public/guest dropdowns
+function populateLinkStudentDropdown() {}
+function handleLinkStudentChange() {}
 
-  const sorted = [...students].sort((a, b) => a.name.localeCompare(b.name, 'th'));
-  sorted.forEach(s => {
-    const opt = document.createElement('option');
-    opt.value = s.id;
-    const phoneLabel = s.phone ? '(ผูกเบอร์แล้ว)' : '(รอผูกเบอร์)';
-    opt.innerText = `น้อง ${s.name} ${phoneLabel}`;
-    select.appendChild(opt);
-  });
-
-  const otherOpt = document.createElement('option');
-  otherOpt.value = 'other';
-  otherOpt.innerText = '+ น้องยังไม่มีในรายชื่อ (พิมพ์ระบุเอง)';
-  select.appendChild(otherOpt);
-}
-
-function handleLinkStudentChange(val) {
-  const otherBox = document.getElementById('linkOtherStudentBox');
-  const otherInput = document.getElementById('linkOtherStudentName');
-  if (!otherBox || !otherInput) return;
-  if (val === 'other') {
-    otherBox.classList.remove('hidden');
-    otherInput.required = true;
-  } else {
-    otherBox.classList.add('hidden');
-    otherInput.required = false;
-  }
+function findMatchingStudentByTypedName(typedName) {
+  const clean = String(typedName || '').replace(/^น้อง\s*/, '').trim().toLowerCase();
+  if (!clean || !Array.isArray(students)) return null;
+  return students.find(s => {
+    const sNick = String(s.name || '').replace(/^น้อง\s*/, '').trim().toLowerCase();
+    return sNick === clean;
+  }) || students.find(s => {
+    const sFull = String(s.fullName || '').trim().toLowerCase();
+    return sFull && sFull.includes(clean);
+  }) || null;
 }
 
 function handleParentLinkSubmit(e) {
   e.preventDefault();
-  const rawPhone = document.getElementById('linkParentPhone').value.replace(/[-\s]/g, '').trim();
-  const parentName = document.getElementById('linkParentName').value.trim();
-  const relation = document.getElementById('linkRelation').value;
-  const selectVal = document.getElementById('linkStudentSelect').value;
-  const otherName = document.getElementById('linkOtherStudentName').value.trim();
-  const note = document.getElementById('linkNote').value.trim();
+  let rawPhone = (document.getElementById('linkParentPhone')?.value || '').replace(/[^\d+]/g, '').trim();
+  if (rawPhone.startsWith('+66')) rawPhone = '0' + rawPhone.slice(3);
+  if (rawPhone.startsWith('66') && rawPhone.length === 11) rawPhone = '0' + rawPhone.slice(2);
+
+  const parentName = (document.getElementById('linkParentName')?.value || '').trim();
+  const relation = document.getElementById('linkRelation')?.value || 'ผู้ปกครอง';
+  const typedStudentInput = document.getElementById('linkStudentNameInput');
+  const rawStudentName = (typedStudentInput ? typedStudentInput.value : '').trim();
+  const cleanStudentName = rawStudentName.replace(/^น้อง\s*/, '').trim();
+  const note = (document.getElementById('linkNote')?.value || '').trim();
 
   if (!rawPhone || rawPhone.length < 9) {
     showToast('กรุณาระบุเบอร์โทรศัพท์มือถือที่ถูกต้อง (9-10 หลัก)');
     return;
   }
 
-  if (AUTHORIZED_STAFF[rawPhone]) {
+  if (typeof AUTHORIZED_STAFF !== 'undefined' && AUTHORIZED_STAFF[rawPhone]) {
     showToast('เบอร์นี้เป็นเบอร์สำหรับทีมโค้ช/แอดมิน กรุณาล็อกอินที่หน้าหลักโดยตรง');
     closeParentLinkModal();
     return;
   }
 
-  let studentId = null;
-  let studentName = '';
-  let matchedStudent = null;
-
-  if (selectVal === 'other') {
-    if (!otherName) {
-      showToast('กรุณาระบุชื่อของน้องด้วยครับ');
-      return;
-    }
-    studentName = otherName;
-  } else {
-    studentId = parseInt(selectVal, 10);
-    const st = students.find(s => s.id === studentId);
-    if (!st) {
-      showToast('กรุณาเลือกชื่อน้องในรายชื่อครับ');
-      return;
-    }
-    matchedStudent = st;
-    studentName = st.name;
+  if (!cleanStudentName) {
+    showToast('กรุณาพิมพ์ชื่อเล่นของน้องด้วยครับ');
+    return;
   }
+
+  const matchedStudent = findMatchingStudentByTypedName(cleanStudentName);
+  const studentId = matchedStudent ? matchedStudent.id : null;
+  const studentName = matchedStudent ? matchedStudent.name.replace(/^น้อง\s*/, '').trim() : cleanStudentName;
 
   const nowTs = Date.now();
   // SECURITY FIX: Only auto-bind if the student record ALREADY has this exact phone pre-registered by Coach Oat.
@@ -1112,6 +1137,7 @@ function handleParentLinkSubmit(e) {
   parentRegistrations.unshift(newReg);
   saveState(true, `ขอลงทะเบียนผูกเบอร์: ${parentName} -> น้อง ${studentName}`);
   closeParentLinkModal();
+  if (typedStudentInput) typedStudentInput.value = '';
   renderParentRegistrations();
 
   playNotificationChime();
@@ -1129,37 +1155,64 @@ function renderParentRegistrations() {
   const countEl = document.getElementById('parentPendingCount');
   if (!container || !countEl) return;
 
+  if (typeof isCoachAuth === 'undefined' || !isCoachAuth) {
+    if (sec) sec.classList.add('hidden');
+    container.innerHTML = '';
+    countEl.innerText = '0';
+    return;
+  }
+
   const pending = parentRegistrations.filter(r => r.status === 'pending');
   countEl.innerText = pending.length;
 
   if (pending.length === 0) {
     if (sec) sec.classList.add('hidden');
+    container.innerHTML = '';
     return;
   }
   if (sec) sec.classList.remove('hidden');
 
+  const sortedStudents = [...students].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'));
   container.innerHTML = '';
   pending.forEach(reg => {
+    const cleanReqName = String(reg.studentName || '').replace(/^น้อง\s*/, '').trim();
+    const autoMatched = (reg.studentId ? students.find(s => Number(s.id) === Number(reg.studentId)) : null) || findMatchingStudentByTypedName(cleanReqName);
+    const selectedId = autoMatched ? String(autoMatched.id) : 'new';
+    const optionsHtml = [
+      `<option value="new" ${selectedId === 'new' ? 'selected' : ''}>+ สร้างประวัตินักเรียนใหม่: น้อง ${escapeHtml(cleanReqName)}</option>`,
+      ...sortedStudents.map(s => {
+        const sClean = String(s.name || '').replace(/^น้อง\s*/, '').trim();
+        const isSel = String(s.id) === selectedId ? 'selected' : '';
+        return `<option value="${s.id}" ${isSel}>ผูกกับบัญชีเดิม: น้อง ${escapeHtml(sClean)} (#${s.id})</option>`;
+      })
+    ].join('');
+
     const div = document.createElement('div');
-    div.className = "p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3";
+    div.className = "p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3";
     div.innerHTML = `
-      <div class="space-y-1 min-w-0">
+      <div class="space-y-1.5 min-w-0 flex-1">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">รออนุมัติ</span>
-          <strong class="text-xs sm:text-sm font-semibold text-slate-900">${reg.parentName} (${reg.relation})</strong>
-          <span class="text-xs font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md inline-flex items-center gap-1"><i data-lucide="phone" class="w-3 h-3 text-slate-400"></i> ${reg.phone}</span>
+          <strong class="text-xs sm:text-sm font-semibold text-slate-900">${escapeHtml(reg.parentName)} (${escapeHtml(reg.relation)})</strong>
+          <span class="text-xs font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md inline-flex items-center gap-1"><i data-lucide="phone" class="w-3 h-3 text-slate-400"></i> ${escapeHtml(reg.phone)}</span>
         </div>
         <p class="text-xs text-slate-600">
-          ขอนำเบอร์ผูกกับ: <strong class="text-slate-900 font-semibold">น้อง ${reg.studentName}</strong> ${reg.note ? `• หมายเหตุ: ${reg.note}` : ''}
+          ชื่อที่ผู้ปกครองแจ้ง: <strong class="text-slate-900 font-semibold">น้อง ${escapeHtml(cleanReqName)}</strong> ${reg.note ? `• หมายเหตุ: ${escapeHtml(reg.note)}` : ''}
         </p>
-        <span class="text-[10px] text-slate-400 font-mono">ลงทะเบียน: ${reg.createdDateStr}</span>
+        <div class="pt-0.5 max-w-sm">
+          <label for="approveTargetStudent-${escapeHtml(reg.id)}" class="sr-only">เลือกบัญชีนักเรียนที่ต้องการผูกเบอร์</label>
+          <select id="approveTargetStudent-${escapeHtml(reg.id)}" class="w-full min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 text-xs font-semibold text-dbo-navy">
+            ${optionsHtml}
+          </select>
+        </div>
+        <span class="text-[10px] text-slate-400 font-mono block">ลงทะเบียน: ${escapeHtml(reg.createdDateStr || '')}</span>
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-2 max-w-full">
-        <button onclick="rejectParentRegistration('${reg.id}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+        <button type="button" onclick="rejectParentRegistration('${escapeHtml(reg.id)}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer">
           ปฏิเสธ
         </button>
-        <button onclick="approveParentRegistration('${reg.id}')" class="btn-touch px-3.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs flex items-center gap-1.5 transition-colors">
+        <button type="button" onclick="approveParentRegistration('${escapeHtml(reg.id)}')" class="btn-touch px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-nike-ink hover:bg-black text-white flex items-center gap-1.5 transition-colors cursor-pointer">
           <i data-lucide="check" class="w-3.5 h-3.5"></i>
           <span>อนุมัติและผูกเบอร์</span>
         </button>
@@ -1175,16 +1228,19 @@ function approveParentRegistration(regId) {
   if (!reg) return;
   const nowTs = Date.now();
   const cleanStudentName = (reg.studentName || '').replace(/^น้อง\s*/, '').trim();
+  const targetSelect = document.getElementById(`approveTargetStudent-${reg.id}`);
+  const explicitTargetVal = targetSelect ? targetSelect.value : null;
 
   let st = null;
-  if (reg.studentId) {
-    st = students.find(s => Number(s.id) === Number(reg.studentId));
-  }
-  if (!st && cleanStudentName) {
-    st = students.find(s => {
-      const sName = (s.name || '').replace(/^น้อง\s*/, '').trim().toLowerCase();
-      return sName === cleanStudentName.toLowerCase() || (s.fullName || '').toLowerCase().includes(cleanStudentName.toLowerCase());
-    });
+  if (explicitTargetVal && explicitTargetVal !== 'new') {
+    st = students.find(s => Number(s.id) === Number(explicitTargetVal)) || null;
+  } else if (!explicitTargetVal) {
+    if (reg.studentId) {
+      st = students.find(s => Number(s.id) === Number(reg.studentId)) || null;
+    }
+    if (!st && cleanStudentName) {
+      st = findMatchingStudentByTypedName(cleanStudentName);
+    }
   }
 
   if (st) {
@@ -1220,6 +1276,7 @@ function approveParentRegistration(regId) {
     st = newSt;
     reg.studentId = newId;
   }
+  if (typeof syncSiblingState === 'function') syncSiblingState(students);
 
   reg.status = 'approved';
   reg.approvedBy = currentStaff ? currentStaff.title : 'โค้ช';

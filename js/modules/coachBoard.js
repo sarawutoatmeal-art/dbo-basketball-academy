@@ -11,81 +11,81 @@ const DBO_TOKEN_THEMES = {
   purple: {
     id: 'purple',
     name: 'ม่วง-ทอง DBO',
-    bg: 'linear-gradient(135deg, #241044 0%, #38196B 100%)',
-    text: '#DEB95B',
+    bg: '#2E1659',
+    text: '#F3D27A',
     border: '#DEB95B',
-    plateBg: 'rgba(36, 16, 68, 0.94)',
-    plateBorder: '#DEB95B',
-    swatch: '#241044'
+    plateBg: 'rgba(18, 12, 31, 0.88)',
+    plateBorder: 'rgba(222, 185, 91, 0.45)',
+    swatch: '#2E1659'
   },
   gold: {
     id: 'gold',
     name: 'ทองแชมเปี้ยน DBO',
-    bg: 'linear-gradient(135deg, #F3D27A 0%, #CAA044 100%)',
-    text: '#241044',
-    border: '#241044',
-    plateBg: 'rgba(36, 16, 68, 0.94)',
-    plateBorder: '#DEB95B',
+    bg: '#DEB95B',
+    text: '#120C1F',
+    border: '#FFF4D2',
+    plateBg: 'rgba(18, 12, 31, 0.88)',
+    plateBorder: 'rgba(222, 185, 91, 0.55)',
     swatch: '#DEB95B'
   },
   white: {
     id: 'white',
     name: 'ขาวบริสุทธิ์ DBO',
-    bg: 'linear-gradient(135deg, #FFFFFF 0%, #F3EEF8 100%)',
-    text: '#241044',
-    border: '#241044',
-    plateBg: 'rgba(36, 16, 68, 0.92)',
-    plateBorder: '#FFFFFF',
-    swatch: '#FFFFFF'
+    bg: '#F8FAFC',
+    text: '#120C1F',
+    border: '#CBD5E1',
+    plateBg: 'rgba(18, 12, 31, 0.88)',
+    plateBorder: 'rgba(255, 255, 255, 0.35)',
+    swatch: '#F8FAFC'
   },
   blue: {
     id: 'blue',
     name: 'น้ำเงินรอยัล',
-    bg: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)',
+    bg: '#2563EB',
     text: '#FFFFFF',
-    border: '#93C5FD',
-    plateBg: 'rgba(30, 58, 138, 0.94)',
-    plateBorder: '#93C5FD',
+    border: 'rgba(255, 255, 255, 0.9)',
+    plateBg: 'rgba(15, 23, 42, 0.86)',
+    plateBorder: 'rgba(147, 197, 253, 0.4)',
     swatch: '#2563EB'
   },
   emerald: {
     id: 'emerald',
     name: 'เขียวมรกต',
-    bg: 'linear-gradient(135deg, #065F46 0%, #10B981 100%)',
+    bg: '#059669',
     text: '#FFFFFF',
-    border: '#A7F3D0',
-    plateBg: 'rgba(6, 95, 70, 0.94)',
-    plateBorder: '#6EE7B7',
-    swatch: '#10B981'
+    border: 'rgba(255, 255, 255, 0.9)',
+    plateBg: 'rgba(6, 42, 33, 0.88)',
+    plateBorder: 'rgba(110, 231, 183, 0.4)',
+    swatch: '#059669'
   },
   orange: {
     id: 'orange',
     name: 'ส้มบาสเกตบอล',
-    bg: 'linear-gradient(135deg, #9A3412 0%, #EA580C 100%)',
+    bg: '#EA580C',
     text: '#FFFFFF',
-    border: '#FDBA74',
-    plateBg: 'rgba(124, 45, 18, 0.94)',
-    plateBorder: '#FDBA74',
+    border: 'rgba(255, 255, 255, 0.9)',
+    plateBg: 'rgba(67, 20, 7, 0.88)',
+    plateBorder: 'rgba(253, 186, 116, 0.45)',
     swatch: '#EA580C'
   },
   black: {
     id: 'black',
     name: 'ดำคาร์บอน-ทอง',
-    bg: 'linear-gradient(135deg, #111111 0%, #27272A 100%)',
+    bg: '#18181B',
     text: '#DEB95B',
     border: '#DEB95B',
-    plateBg: 'rgba(17, 17, 17, 0.94)',
-    plateBorder: '#DEB95B',
+    plateBg: 'rgba(11, 7, 20, 0.9)',
+    plateBorder: 'rgba(222, 185, 91, 0.45)',
     swatch: '#18181B'
   },
   red: {
     id: 'red',
     name: 'แดงแทคติก',
-    bg: 'linear-gradient(135deg, #991B1B 0%, #DC2626 100%)',
+    bg: '#DC2626',
     text: '#FFFFFF',
-    border: '#FCA5A5',
-    plateBg: 'rgba(127, 29, 29, 0.94)',
-    plateBorder: '#FCA5A5',
+    border: 'rgba(255, 255, 255, 0.9)',
+    plateBg: 'rgba(30, 8, 14, 0.88)',
+    plateBorder: 'rgba(252, 165, 165, 0.4)',
     swatch: '#DC2626'
   }
 };
@@ -225,7 +225,6 @@ function initCoachBoard() {
     coachBoardState.tokens = getDefaultCoachBoardTokens(coachBoardState.courtMode, '5out');
     bindCoachBoardEvents();
     coachBoardState.initialized = true;
-    if (matchMedia('(max-width: 480px)').matches) toggleCoachBoardDock(false);
   }
 
   renderTokenColorPickers();
@@ -547,6 +546,13 @@ function assignStudentToBoardPosition(posKey, studentName) {
 function populateCoachBoardStudentAssigners() {
   const container = document.getElementById('coachBoardLineupSelectors');
   if (!container) return;
+  const isStaff = Boolean(typeof isCoachAuth !== 'undefined' && isCoachAuth);
+  document.getElementById('btnBoardDrawer-lineup')?.classList.toggle('hidden', !isStaff);
+  if (!isStaff) {
+    container.innerHTML = '';
+    document.getElementById('coachBoardDrawer-lineup')?.classList.add('hidden');
+    return;
+  }
 
   const sortedStudents = (typeof students !== 'undefined' && Array.isArray(students))
     ? [...students].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'))
@@ -633,8 +639,8 @@ function updateCoachBoardToolbarUI() {
       const active = coachBoardState.courtMode === m;
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       btn.className = active
-        ? 'hit-44 h-8 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#241044] cursor-pointer transition-colors'
-        : 'hit-44 h-8 rounded-lg text-xs font-medium text-white/85 hover:text-white cursor-pointer transition-colors';
+        ? 'hit-44 h-8 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#120C1F] cursor-pointer transition-colors'
+        : 'hit-44 h-8 rounded-lg text-xs font-medium text-white/80 hover:text-white cursor-pointer transition-colors';
     }
     const fsBtn = document.getElementById(`btnFsCourt-${m}`);
     if (fsBtn) {

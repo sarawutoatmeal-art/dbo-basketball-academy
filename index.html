@@ -79,9 +79,9 @@
   </script>
 
   <!-- Stylesheet categorized into css/style.css -->
-  <link rel="stylesheet" href="css/style.css?v=22.1">
+  <link rel="stylesheet" href="css/style.css?v=23.0">
 </head>
-<body class="min-h-screen flex flex-col pb-24 xl:pb-12">
+<body data-auth-state="guest" class="min-h-screen flex flex-col pb-24 xl:pb-12">
 
   <!-- ======================================================== -->
   <!-- 0. NATIVE APP SPLASH / LAUNCH SCREEN                    -->
@@ -117,7 +117,7 @@
         </a>
 
         <!-- Desktop Navigation Tabs (Slim integrated dark-glass pill track) -->
-        <nav class="dbo-top-nav hidden lg:flex items-center bg-white/[0.07] p-0.5 rounded-full border border-white/10 gap-0.5">
+        <nav id="desktopTopNav" class="dbo-top-nav hidden lg:flex items-center bg-white/[0.07] p-0.5 rounded-full border border-white/10 gap-0.5">
           <button onclick="switchTab('parent-portal')" id="nav-parent-portal" class="pill-tab active">
             <i data-lucide="user" class="w-3.5 h-3.5"></i>
             <span>หน้าหลัก</span>
@@ -211,8 +211,8 @@
   </header>
 
   <!-- Main Content Area -->
-  <div id="app-viewport-scaler" class="flex-grow flex flex-col">
-    <main class="flex-grow max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-8">
+  <div id="app-viewport-scaler" class="flex-grow flex flex-col min-w-0">
+    <main class="flex-grow max-w-6xl w-full min-w-0 mx-auto px-3.5 sm:px-6 py-4 sm:py-8">
 
     <!-- ======================================================== -->
     <!-- TAB 1: PARENT PORTAL (LOGIN GATE & STUDENT DASHBOARD)    -->
@@ -224,14 +224,14 @@
         <!-- STATE A: PHONE LOGIN GATE (FOR UNLOGGED PARENTS & COACHES) -->
         <div id="parent-login-box" class="card-clean p-5 sm:p-7 max-w-sm mx-auto text-center space-y-4 bg-white border border-nike-hairlineSoft rounded-2xl relative">
           <div class="workspace-title">
-            <h1>เข้าสู่ระบบ</h1>
-            <p>ใช้เบอร์โทรศัพท์ที่ผูกกับบัญชีนักเรียนหรือโค้ช</p>
+            <h1 data-i18n="login_title">เข้าสู่ระบบ</h1>
+            <p data-i18n="login_subtitle">ใช้เบอร์โทรศัพท์ที่ผูกกับบัญชีนักเรียนหรือโค้ช</p>
           </div>
 
           <!-- Phone / Staff Login Form -->
           <form id="phoneLoginForm" onsubmit="handleParentPhoneLogin(event)" class="space-y-3 text-left">
             <div class="space-y-1.5">
-              <label for="parentPhoneInput" class="block text-xs font-semibold text-nike-ink">เบอร์โทรศัพท์มือถือ</label>
+              <label for="parentPhoneInput" class="block text-xs font-semibold text-nike-ink" data-i18n="login_phone_label">เบอร์โทรศัพท์มือถือ</label>
               <div class="relative">
                 <i data-lucide="phone" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-nike-mute" aria-hidden="true"></i>
                 <input 
@@ -249,7 +249,7 @@
 
             <button type="submit" id="btnLoginSubmit" class="btn-nike-primary w-full h-11 rounded-xl font-semibold text-sm bg-nike-ink text-white hover:bg-black transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-none">
               <i data-lucide="log-in" class="w-4 h-4 text-white" aria-hidden="true"></i>
-              <span>เข้าสู่ระบบ</span>
+              <span data-i18n="login_btn">เข้าสู่ระบบ</span>
             </button>
           </form>
 
@@ -257,11 +257,11 @@
           <div class="pt-3 border-t border-nike-hairlineSoft space-y-2.5">
             <button type="button" id="btnOpenLinkModal" onclick="openParentLinkModal()" class="hit-44 w-full h-9 px-4 rounded-xl text-xs font-medium bg-nike-cloud text-nike-ink hover:bg-neutral-200/80 border border-nike-hairlineSoft flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
               <i data-lucide="link" class="w-3.5 h-3.5 text-nike-ash" aria-hidden="true"></i>
-              <span>ผูกเบอร์กับนักเรียน</span>
+              <span data-i18n="login_link_btn">ผูกเบอร์กับนักเรียน</span>
             </button>
             <p class="text-xs text-nike-mute text-center">
-              <span>ยังไม่เคยเป็นนักเรียน? </span>
-              <button type="button" onclick="switchTab('register-new')" class="hit-44 inline-flex items-center px-1 text-nike-ink font-semibold underline underline-offset-4 hover:text-dbo-navySoft cursor-pointer">สมัครเรียนใหม่</button>
+              <span data-i18n="login_new_prompt">ยังไม่เคยเป็นนักเรียน? </span>
+              <button type="button" onclick="switchTab('register-new', { allowGuestRegister: true })" class="hit-44 inline-flex items-center px-1 text-nike-ink font-semibold underline underline-offset-4 hover:text-dbo-navySoft cursor-pointer" data-i18n="login_new_link">สมัครเรียนใหม่</button>
             </p>
           </div>
         </div>
@@ -299,7 +299,7 @@
               <i data-lucide="users"></i><span>แผงโค้ช<small>จัดการนักเรียนและสิทธิ์คงเหลือ</small></span><i data-lucide="arrow-right"></i>
             </button>
             <button type="button" onclick="switchTab('calendar')">
-              <i data-lucide="calendar"></i><span>ปฏิทิน<small>ดูตารางฝึกซ้อมและสรุปค่าสนาม</small></span><i data-lucide="arrow-right"></i>
+              <i data-lucide="calendar"></i><span>ปฏิทิน<small id="staffHomeCalendarDesc">ดูตารางฝึกซ้อมและสรุปค่าสนาม</small></span><i data-lucide="arrow-right"></i>
             </button>
             <button type="button" onclick="switchTab('coach-board')">
               <i data-lucide="clipboard-list"></i><span>Coach Board<small>กระดานวางแผนแทคติกและฝึกซ้อมสนาม DBO</small></span><i data-lucide="arrow-right"></i>
@@ -322,7 +322,10 @@
             <ol id="attendanceTrendBars" class="attendance-trend-bars"></ol>
             <p id="attendanceTrendEmpty" class="hidden">ยังไม่มีบันทึกเข้าเรียนในช่วงนี้</p>
           </section>
-          <button type="button" onclick="appLogout()" class="staff-home-logout"><i data-lucide="log-out"></i>ออกจากระบบทีมงาน</button>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button type="button" onclick="openChangeStaffPinModal()" class="staff-home-logout flex-1 !mt-0 !text-nike-ink !bg-nike-cloud hover:!bg-neutral-200/80"><i data-lucide="key-round"></i>เปลี่ยนรหัส PIN ทีมงาน</button>
+            <button type="button" onclick="appLogout()" class="staff-home-logout flex-1 !mt-0"><i data-lucide="log-out"></i>ออกจากระบบทีมงาน</button>
+          </div>
         </div>
       </div>
 
@@ -381,9 +384,9 @@
           </div>
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h1 class="workspace-heading" data-i18n="student_info_heading">ข้อมูลนักเรียน</h1>
-          <button type="button" onclick="openAthleteProfileModal(loggedInStudent ? loggedInStudent.id : null)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#FBF4DD] text-[#241044] border border-[#DEB95B] hover:bg-[#DEB95B] flex items-center gap-1.5 cursor-pointer shadow-2xs">
-            <i data-lucide="award" class="w-4 h-4 text-[#DEB95B]"></i>
-            <span data-i18n="athlete_modal_btn">ข้อมูลนักกีฬา / รุ่นอายุแข่งขัน (U)</span>
+          <button type="button" onclick="openAthleteProfileModal(loggedInStudent ? loggedInStudent.id : null)" class="hit-44 h-9 px-3.5 rounded-full text-xs font-semibold bg-nike-cloud hover:bg-neutral-200/80 text-nike-ink border border-nike-hairlineSoft inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <i data-lucide="award" class="w-4 h-4 text-nike-ash"></i>
+            <span data-i18n="athlete_modal_btn">ข้อมูลนักกีฬา / รุ่น (U)</span>
           </button>
         </div>
 
@@ -486,21 +489,21 @@
 
         <!-- 4. Category Selector Navigation (Nike Pill Tab System) -->
         <div class="pt-1">
-          <div class="compact-parent-tabs" aria-label="ข้อมูลนักเรียน">
+          <div class="compact-parent-tabs" role="group" aria-label="ข้อมูลนักเรียน">
             <button type="button" onclick="switchParentCategory('history')" id="pcat-btn-history" class="pcat-pill active flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-nike-ink text-white transition-[transform,background-color,color,border-color] cursor-pointer flex-shrink-0 active:scale-95 shadow-none">
-              <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-white"></i>
+              <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-current"></i>
               <span>ประวัติเข้าเรียน</span>
             </button>
             <button type="button" onclick="switchParentCategory('growth')" id="pcat-btn-growth" class="pcat-pill inactive flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft transition-[transform,background-color,color,border-color] cursor-pointer flex-shrink-0 active:scale-95">
-              <i data-lucide="award" class="w-3.5 h-3.5 text-nike-ink"></i>
+              <i data-lucide="award" class="w-3.5 h-3.5 text-current"></i>
               <span>พัฒนาการ & สมรรถภาพ</span>
             </button>
-            <button type="button" onclick="switchParentCategory('classmates')" id="pcat-btn-classmates" class="pcat-pill inactive flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft transition-[transform,background-color,color,border-color] cursor-pointer flex-shrink-0 active:scale-95">
-              <i data-lucide="users" class="w-3.5 h-3.5 text-nike-ink"></i>
+            <button type="button" onclick="switchParentCategory('classmates')" id="pcat-btn-classmates" class="hidden pcat-pill inactive items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft transition-[transform,background-color,color,border-color] cursor-pointer flex-shrink-0 active:scale-95">
+              <i data-lucide="users" class="w-3.5 h-3.5 text-current"></i>
               <span>เพื่อนร่วมคลาส</span>
             </button>
             <button type="button" onclick="switchParentCategory('schedule')" id="pcat-btn-schedule" class="pcat-pill inactive flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft transition-[transform,background-color,color,border-color] cursor-pointer flex-shrink-0 active:scale-95">
-              <i data-lucide="calendar" class="w-3.5 h-3.5 text-nike-ink"></i>
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-current"></i>
               <span>ตารางซ้อม</span>
             </button>
           </div>
@@ -562,69 +565,69 @@
 
           <!-- Coach Remarks -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="card-clean p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5 shadow-2xs">
-              <div class="flex items-center justify-between">
+            <div class="card-clean p-3.5 rounded-xl border border-nike-hairlineSoft bg-white space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5">
-                  <span class="w-5 h-5 rounded-md bg-amber-100 text-amber-900 font-bold text-[11px] flex items-center justify-center">โอ๊ต</span>
+                  <span class="w-5 h-5 rounded-md bg-nike-cloud text-nike-ink border border-nike-hairlineSoft font-bold text-[11px] flex items-center justify-center">โอ๊ต</span>
                   <span class="text-xs font-bold text-dbo-navy">โค้ชโอ๊ต (Head Coach)</span>
                 </div>
-                <span class="text-[10px] text-slate-400">บาสเกตบอล & Game IQ</span>
+                <span class="text-[11px] text-nike-mute">บาสเกตบอล & Game IQ</span>
               </div>
-              <p id="dash-coach-oat-remark" class="text-xs text-slate-600 leading-relaxed pt-1">
+              <p id="dash-coach-oat-remark" class="text-xs text-nike-ash leading-relaxed pt-1">
                 อยู่ระหว่างการประเมินพัฒนาการโดยโค้ชโอ๊ต
               </p>
             </div>
 
-            <div class="card-clean p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5 shadow-2xs">
-              <div class="flex items-center justify-between">
+            <div class="card-clean p-3.5 rounded-xl border border-nike-hairlineSoft bg-white space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5">
-                  <span class="w-5 h-5 rounded-md bg-sky-100 text-sky-900 font-bold text-[11px] flex items-center justify-center">โอ๊ค</span>
+                  <span class="w-5 h-5 rounded-md bg-nike-cloud text-nike-ink border border-nike-hairlineSoft font-bold text-[11px] flex items-center justify-center">โอ๊ค</span>
                   <span class="text-xs font-bold text-dbo-navy">โค้ชโอ๊ค (Head Coach)</span>
                 </div>
-                <span class="text-[10px] text-slate-400">สมรรถภาพ & Footwork</span>
+                <span class="text-[11px] text-nike-mute">สมรรถภาพ & Footwork</span>
               </div>
-              <p id="dash-coach-oak-remark" class="text-xs text-slate-600 leading-relaxed pt-1">
+              <p id="dash-coach-oak-remark" class="text-xs text-nike-ash leading-relaxed pt-1">
                 อยู่ระหว่างการประเมินพัฒนาการโดยโค้ชโอ๊ค
               </p>
             </div>
           </div>
 
           <!-- Sports Science Metrics -->
-          <div class="card-clean p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-2xs">
+          <div class="card-clean p-4 rounded-xl border border-nike-hairlineSoft bg-white space-y-3">
             <h4 class="text-xs font-bold text-dbo-navy flex items-center gap-1.5">
-              <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+              <i data-lucide="activity" class="w-4 h-4 text-nike-ash"></i>
               <span>การทดสอบสมรรถภาพทางกาย (Sports Science)</span>
             </h4>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="p-3 rounded-xl bg-nike-cloud border border-nike-hairlineSoft space-y-1.5">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="text-slate-600 font-medium">Vertical Jump (กระโดดสูง)</span>
-                  <span id="dash-vjump-diff" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 font-mono">รอทดสอบ</span>
+                  <span class="text-nike-ink font-medium">Vertical Jump (กระโดดสูง)</span>
+                  <span id="dash-vjump-diff" class="text-[11px] px-2 py-0.5 rounded bg-white text-nike-mute border border-nike-hairlineSoft font-mono">รอทดสอบ</span>
                 </div>
                 <div class="flex items-baseline gap-1.5">
-                  <span id="dash-vjump-val" class="text-2xl font-bold text-slate-900 font-mono">-</span>
-                  <span class="text-xs text-slate-400">ซม.</span>
+                  <span id="dash-vjump-val" class="text-2xl font-bold text-nike-ink font-mono">-</span>
+                  <span class="text-xs text-nike-mute">ซม.</span>
                 </div>
-                <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                  <div id="dash-vjump-bar" class="h-1.5 rounded-full bg-emerald-600" style="width: 0%"></div>
+                <div class="w-full bg-white rounded-full h-1.5 overflow-hidden">
+                  <div id="dash-vjump-bar" class="h-1.5 rounded-full bg-[#007D48]" style="width: 0%"></div>
                 </div>
-                <span id="dash-vjump-history" class="text-[10px] text-slate-400 block pt-0.5">รอการทดสอบสมรรถภาพ</span>
+                <span id="dash-vjump-history" class="text-[11px] text-nike-mute block pt-0.5">รอการทดสอบสมรรถภาพ</span>
               </div>
 
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="p-3 rounded-xl bg-nike-cloud border border-nike-hairlineSoft space-y-1.5">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="text-slate-600 font-medium">Long Jump (กระโดดไกล)</span>
-                  <span id="dash-longjump-diff" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 font-mono">รอทดสอบ</span>
+                  <span class="text-nike-ink font-medium">Long Jump (กระโดดไกล)</span>
+                  <span id="dash-longjump-diff" class="text-[11px] px-2 py-0.5 rounded bg-white text-nike-mute border border-nike-hairlineSoft font-mono">รอทดสอบ</span>
                 </div>
                 <div class="flex items-baseline gap-1.5">
-                  <span id="dash-longjump-val" class="text-2xl font-bold text-slate-900 font-mono">-</span>
-                  <span class="text-xs text-slate-400">ซม.</span>
+                  <span id="dash-longjump-val" class="text-2xl font-bold text-nike-ink font-mono">-</span>
+                  <span class="text-xs text-nike-mute">ซม.</span>
                 </div>
-                <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                <div class="w-full bg-white rounded-full h-1.5 overflow-hidden">
                   <div id="dash-longjump-bar" class="h-1.5 rounded-full bg-dbo-navy" style="width: 0%"></div>
                 </div>
-                <span id="dash-longjump-history" class="text-[10px] text-slate-400 block pt-0.5">รอการทดสอบสมรรถภาพ</span>
+                <span id="dash-longjump-history" class="text-[11px] text-nike-mute block pt-0.5">รอการทดสอบสมรรถภาพ</span>
               </div>
             </div>
           </div>
@@ -667,24 +670,24 @@
         <!-- CATEGORY PANEL 4: ตารางซ้อม (Schedule & Next Class)                  -->
         <!-- ===================================================================== -->
         <div id="parentCatPanel-schedule" class="hidden space-y-3">
-          <div class="card-clean p-4 rounded-xl border border-slate-200 bg-white space-y-3 shadow-2xs">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div class="card-clean p-4 rounded-xl border border-nike-hairlineSoft bg-white space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-nike-hairlineSoft">
               <span class="text-xs font-bold text-dbo-navy flex items-center gap-1.5">
-                <i data-lucide="calendar" class="w-4 h-4 text-indigo-600"></i>
+                <i data-lucide="calendar" class="w-4 h-4 text-nike-ash"></i>
                 <span>คลาสเรียนรอบถัดไป</span>
               </span>
-              <button onclick="switchTab('calendar')" class="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1 cursor-pointer">
+              <button type="button" onclick="switchTab('calendar')" class="hit-44 h-8 px-3 rounded-full text-xs font-semibold bg-nike-cloud hover:bg-neutral-200/80 text-nike-ink border border-nike-hairlineSoft inline-flex items-center gap-1 cursor-pointer transition-colors">
                 <span>เปิดปฏิทินเต็มเดือน</span>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-nike-ash"></i>
               </button>
             </div>
             <div>
               <span class="text-base font-bold text-dbo-navy block" id="dash-next-class-title">พฤหัสบดีนี้ (17:30 – 19:30 น.)</span>
-              <span class="text-xs text-slate-600 font-medium block mt-0.5" id="dash-next-class-topic">คลาส Game Situation & Team Tactics</span>
+              <span class="text-xs text-nike-ash font-medium block mt-0.5" id="dash-next-class-topic">คลาส Game Situation & Team Tactics</span>
             </div>
-            <div id="parentWeeklyThemeBanner" class="hidden p-2.5 rounded-xl bg-[#FBF4DD] border border-[#DEB95B] text-xs"></div>
-            <div class="flex items-center gap-1.5 text-xs text-slate-500">
-              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+            <div id="parentWeeklyThemeBanner" class="hidden p-2.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft text-xs"></div>
+            <div class="flex items-center gap-1.5 text-xs text-nike-mute">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-nike-ash"></i>
               <span>โรงยิม โรงเรียนเตชะวิทย์</span>
             </div>
           </div>
@@ -692,15 +695,15 @@
           <div id="parentWeeklyCurriculumList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- Bottom Account & Device Security Footer (Logout moved from Top Bar to Bottom) -->
-        <div class="pt-4 mt-4 border-t border-nike-hairlineSoft flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          <button type="button" id="btnParentLogoutBottom" onclick="parentLogout()" class="btn-touch py-2.5 px-4 rounded-full text-xs font-bold bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft flex items-center justify-center gap-1.5 cursor-pointer">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            <span>ออกจากระบบเครื่องนี้</span>
+        <!-- Bottom Account & Device Security Footer (Slim & Calm Hierarchy) -->
+        <div class="pt-4 mt-4 border-t border-nike-hairlineSoft flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+          <button type="button" id="btnParentLogoutBottom" onclick="parentLogout()" class="hit-44 h-10 px-4 rounded-full text-xs font-semibold bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 text-nike-ash"></i>
+            <span data-i18n="logout_this_device">ออกจากระบบเครื่องนี้</span>
           </button>
-          <button type="button" id="btnParentLogoutAllDevices" onclick="parentLogoutAllDevices()" class="btn-touch py-2.5 px-4 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center gap-1.5 cursor-pointer">
+          <button type="button" id="btnParentLogoutAllDevices" onclick="parentLogoutAllDevices()" class="hit-44 h-10 px-4 rounded-full text-xs font-medium bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
             <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-            <span>ออกจากระบบทุกเครื่อง (Logout All Devices)</span>
+            <span data-i18n="logout_all_devices">ออกจากระบบทุกอุปกรณ์</span>
           </button>
         </div>
 
@@ -737,8 +740,8 @@
           </p>
         </div>
 
-        <!-- NEW: Sibling Selector Cards on Renew Tab (Prevents renewing wrong child when parent has 2+ kids) -->
-        <div id="renewSiblingCardsPicker" class="hidden p-4 rounded-2xl bg-[#FBF4DD]/70 border-2 border-[#DEB95B] space-y-2.5"></div>
+        <!-- Sibling Selector Cards on Renew Tab (Prevents renewing wrong child when parent has 2+ kids) -->
+        <div id="renewSiblingCardsPicker" class="hidden p-3.5 rounded-2xl bg-white border border-nike-hairlineSoft space-y-2.5"></div>
 
         <div class="compact-packages" role="group" aria-label="เลือกแพ็กเกจ">
           <button type="button" data-package-price="3990" aria-pressed="true" onclick="selectRenewPackage('ต่อคอร์สปกติ 10 ครั้ง (ราคาเด็กเก่า)', 3990)">
@@ -781,10 +784,10 @@
                   </span>
                 </div>
                 <div class="flex justify-between items-center py-0.5">
-                  <span class="text-slate-500">เลขที่บัญชี:</span>
+                  <span class="text-slate-500" data-i18n="bank_account_num_label">เลขที่บัญชี:</span>
                   <div class="flex items-center gap-1.5">
                     <strong class="font-mono text-sm font-bold text-dbo-navy">150-2-79563-1</strong>
-                    <button type="button" onclick="copyAccountNum()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] text-slate-700 font-medium">คัดลอก</button>
+                    <button type="button" onclick="copyAccountNum()" class="hit-44 h-7 px-2.5 rounded-md bg-nike-cloud hover:bg-neutral-200 border border-nike-hairlineSoft text-xs text-nike-ink font-semibold inline-flex items-center cursor-pointer transition-colors" data-i18n="btn_copy">คัดลอก</button>
                   </div>
                 </div>
                 <div class="flex justify-between items-center pt-1 border-t border-slate-100">
@@ -799,24 +802,24 @@
               <form onsubmit="handleSlipSubmit(event)" class="space-y-3.5">
                 
                 <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-600">แพ็กเกจที่เลือก</label>
+                  <label for="selectedPackageName" class="block text-xs font-semibold text-slate-600" data-i18n="package_selected_label">แพ็กเกจที่เลือก</label>
                   <input type="text" id="selectedPackageName" readonly value="ต่อคอร์สปกติ 10 ครั้ง (ราคาเด็กเก่า)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-dbo-navy font-semibold min-h-[42px]">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                   <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-slate-600">ยอดที่ต้องโอน (บาท)</label>
+                    <label for="selectedPackagePrice" class="block text-xs font-semibold text-slate-600" data-i18n="amount_transfer_label">ยอดที่ต้องโอน (บาท)</label>
                     <input type="number" id="selectedPackagePrice" readonly value="3990" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm sm:text-base font-bold text-emerald-600 font-mono min-h-[42px]">
                   </div>
                   <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-slate-600">ชื่อนักเรียน</label>
+                    <label for="slipStudentName" class="block text-xs font-semibold text-slate-600">ชื่อนักเรียน</label>
                     <input type="text" id="slipStudentName" readonly class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-dbo-navy font-semibold min-h-[42px]">
                   </div>
                 </div>
 
                 <!-- Slip File Attachment -->
                 <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-600">แนบรูปภาพสลิปโอนเงิน <span class="text-rose-500">*</span></label>
+                  <span class="block text-xs font-semibold text-slate-600" data-i18n="slip_upload_label">แนบรูปภาพสลิปโอนเงิน <span class="text-rose-500">*</span></span>
                   <div class="border-2 border-dashed border-slate-300 rounded-xl p-3.5 text-center hover:border-dbo-gold transition cursor-pointer bg-slate-50">
                     <input type="file" id="slipFileInput" accept="image/*" required class="hidden" onchange="previewSlip(this)">
                     <label for="slipFileInput" class="cursor-pointer block space-y-1">
@@ -859,16 +862,16 @@
           <p id="dailyBoardTopicText"></p>
         </details>
 
-        <dl class="scoreboard-stats" aria-label="สรุปการเข้าเรียน">
-          <div class="scoreboard-stat is-attending">
+        <dl id="dailyBoardStatsGrid" class="scoreboard-stats" aria-label="สรุปการเข้าเรียน">
+          <div id="dailyStatAttendingBox" class="scoreboard-stat is-attending">
             <dt data-i18n="daily_stat_attending">มาเรียน / ยืนยันแล้ว (คน)</dt>
             <dd id="boardAttendingCount">0</dd>
           </div>
-          <div class="scoreboard-stat is-on-leave">
+          <div id="dailyStatLeaveBox" class="scoreboard-stat is-on-leave">
             <dt data-i18n="daily_stat_leave">แจ้งลาหยุด (คน)</dt>
             <dd id="boardLeaveCount">0</dd>
           </div>
-          <div class="scoreboard-stat is-unconfirmed">
+          <div id="dailyStatUnconfirmedBox" class="scoreboard-stat is-unconfirmed">
             <dt data-i18n="daily_stat_unconfirmed">รอยืนยันเข้าเรียน (คน)</dt>
             <dd id="boardUnconfirmedCount">0</dd>
           </div>
@@ -897,7 +900,13 @@
         </div>
       </div>
 
-      <!-- Section 1: Who's Coming Today (Friendly Cards for Parents) -->
+      <!-- Parent Privacy Summary Card: Shows ONLY the logged-in parent's own child(ren), hiding other students' names -->
+      <div id="dailyParentOwnSummaryCard" class="hidden card-clean p-4 sm:p-5 rounded-2xl border border-nike-hairlineSoft bg-white space-y-3"></div>
+
+      <!-- Staff-Only Full Roster Breakdown (Coach & Admin ONLY) -->
+      <div id="dailyRosterStaffSection" class="hidden space-y-5">
+
+      <!-- Section 1: Who's Coming Today (Coach/Admin Roster) -->
       <div class="card-clean p-4 sm:p-5 space-y-3 border border-slate-200 bg-white">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <div class="flex items-center gap-2">
@@ -950,6 +959,8 @@
         </div>
       </div>
 
+      </div>
+
     </section>
 
     <!-- ======================================================== -->
@@ -957,6 +968,12 @@
     <!-- ======================================================== -->
     <section id="tab-register-new" class="hidden space-y-5">
       <div class="card-clean p-5 sm:p-8 max-w-xl mx-auto space-y-5">
+        <div id="guestRegisterBackRow" class="pb-1">
+          <button type="button" id="btnBackToLoginFromRegister" onclick="switchTab('parent-portal')" class="hit-44 h-9 px-3.5 rounded-full text-xs font-semibold bg-nike-cloud hover:bg-neutral-200/80 text-nike-ink border border-nike-hairlineSoft inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-nike-ash"></i>
+            <span data-i18n="back_to_login_btn">กลับหน้าเข้าสู่ระบบ</span>
+          </button>
+        </div>
         
         <div class="workspace-title">
           <h1 data-i18n="reg_title">สมัครเรียน</h1>
@@ -1151,7 +1168,7 @@
             </div>
 
             <div class="space-y-1">
-              <label class="block text-xs font-semibold text-slate-700" data-i18n="reg_slip_label">แนบสลิปโอนเงิน <span class="text-rose-500">*</span></label>
+              <span class="block text-xs font-semibold text-slate-700" data-i18n="reg_slip_label">แนบสลิปโอนเงิน <span class="text-rose-500">*</span></span>
               <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center bg-white hover:bg-slate-50 transition cursor-pointer">
                 <input type="file" id="regSlipInput" accept="image/*" required class="hidden" onchange="previewRegSlip(this)">
                 <label for="regSlipInput" class="cursor-pointer block space-y-1">
@@ -1202,11 +1219,11 @@
         <!-- Mode Switch: 1. Monthly Statement (Staff Only) | 2. Google Calendar Integration -->
         <div id="calendarSubViewNav" class="hidden flex items-center gap-2 border-b border-nike-hairlineSoft pb-2">
           <button type="button" onclick="setCalendarTabSubView('gcal')" id="btnSubViewGCal" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-nike-ink text-white flex items-center gap-2 transition active:scale-95 cursor-pointer shadow-none">
-            <i data-lucide="calendar" class="w-4 h-4 text-white"></i>
+            <i data-lucide="calendar" class="w-4 h-4 text-current"></i>
             <span>ปฏิทินฝึกซ้อม</span>
           </button>
           <button type="button" onclick="setCalendarTabSubView('statement')" id="btnSubViewStatement" class="px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud text-nike-ink border border-nike-hairlineSoft hover:bg-neutral-200 flex items-center gap-2 transition active:scale-95 cursor-pointer">
-            <i data-lucide="file-text" class="w-4 h-4 text-nike-ink"></i>
+            <i data-lucide="file-text" class="w-4 h-4 text-current"></i>
             <span>สรุปค่าสนาม</span>
           </button>
         </div>
@@ -1244,19 +1261,19 @@
           </div>
 
           <!-- Rate Explanation Ribbon -->
-          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 flex items-center justify-between flex-wrap gap-2">
+          <div class="p-3 rounded-xl bg-nike-cloud border border-nike-hairlineSoft text-xs text-nike-ink flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2 flex-wrap font-medium">
-              <span class="inline-flex items-center gap-1 font-bold text-indigo-900"><i data-lucide="badge-dollar-sign" class="w-4 h-4 text-emerald-600"></i> อัตราค่าเช่าสนาม: ชั่วโมงละ 500 บาท</span>
-              <span class="text-slate-300">•</span>
+              <span class="inline-flex items-center gap-1.5 font-bold text-nike-ink"><i data-lucide="building-2" class="w-4 h-4 text-nike-ash"></i> อัตราค่าสนาม: 500 บ./ชม.</span>
+              <span class="text-nike-hairline">•</span>
               <span>ปกติ (จ./อ./พฤ.): <strong>2 ชม. = 1,000 บ.</strong></span>
-              <span class="text-slate-300">•</span>
-              <span>เสาร์: <strong>1.5 ชม. = 750 บ.</strong> (500+250 บ.)</span>
-              <span class="text-slate-300">•</span>
+              <span class="text-nike-hairline">•</span>
+              <span>เสาร์: <strong>1.5 ชม. = 750 บ.</strong></span>
+              <span class="text-nike-hairline">•</span>
               <span>ไพรเวท: <strong>500 บ./ชม.</strong></span>
-              <span class="text-slate-300">•</span>
-              <span class="text-rose-700 font-bold">งดคลาส: 0 บ. (ไม่คิดเงิน)</span>
+              <span class="text-nike-hairline">•</span>
+              <span class="text-rose-700 font-semibold">งดคลาส: 0 บ.</span>
             </div>
-            <span class="text-[11px] text-indigo-700 font-mono">โรงยิมเนเซียม โรงเรียนเตชะวิทย์</span>
+            <span class="text-[11px] text-nike-mute font-mono">ยิม รร.เตชะวิทย์</span>
           </div>
 
           <!-- Monthly 3 Big KPI Stat Cards -->
@@ -1411,31 +1428,48 @@
     <!-- TAB 6: COACH & STAFF ADMIN MANAGEMENT PORTAL             -->
     <!-- ======================================================== -->
     <section id="tab-coach-roster" class="hidden space-y-5">
+
+      <!-- First-Time Default PIN Setup Prompt (Shown only while staff member still uses initial 0000 PIN) -->
+      <div id="defaultPinWarningBanner" class="hidden card-clean p-3.5 sm:p-4 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+          <i data-lucide="key-round" class="w-4 h-4 text-amber-800 flex-shrink-0 mt-0.5 sm:mt-0"></i>
+          <p class="text-xs text-amber-950 leading-relaxed">
+            <strong class="font-bold">ยังใช้รหัส PIN เริ่มต้น (0000)</strong> — แนะนำให้ตั้งรหัส PIN 4 หลักส่วนตัวเพื่อความปลอดภัยของบัญชีทีมงาน
+          </p>
+        </div>
+        <button type="button" id="btnPromptSetStaffPin" onclick="openChangeStaffPinModal()" class="hit-44 h-9 px-3.5 rounded-lg text-xs font-semibold bg-nike-ink hover:bg-black text-white inline-flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer transition-colors">
+          <span>ตั้งรหัส PIN ส่วนตัว</span>
+        </button>
+      </div>
       
-      <details class="staff-account"><summary class="min-h-[44px] flex items-center">บัญชีโค้ชและการแจ้งเตือน</summary>
+      <details class="staff-account"><summary>บัญชีทีมงานและการแจ้งเตือน</summary>
       <div id="staffProfileCard" class="card-clean p-4 sm:p-5 bg-nike-ink text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-black">
-        <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-dbo-gold text-2xl font-bold flex-shrink-0 shadow-inner">
-            <i data-lucide="shield-check" class="w-7 h-7 text-dbo-gold"></i>
+        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-dbo-gold text-xl font-bold flex-shrink-0">
+            <i data-lucide="shield-check" class="w-6 h-6 text-dbo-gold"></i>
           </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span id="staffCardBadge" class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-400/20 text-amber-300 border border-amber-400/30">Head Coach</span>
-              <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="staffCardBadge" class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-400/20 text-amber-200 border border-amber-400/30">Head Coach</span>
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 inline-flex items-center gap-1.5">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ยืนยันตัวตนแล้ว
               </span>
-              <button type="button" id="staffNotificationBtn" onclick="requestNotificationPermission()" class="btn-touch min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium bg-white/10 text-white border border-white/25 flex items-center gap-1.5 hover:bg-white/20 transition-colors cursor-pointer">
-                <i data-lucide="bell" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                <span id="staffNotificationText">เปิดรับแจ้งเตือนเมื่อ ผปค. แจ้งเข้าเรียน/ลา</span>
-              </button>
             </div>
-            <h2 id="staffCardName" class="text-base sm:text-xl font-semibold text-white mt-1">โค้ชโอ๊ต</h2>
-            <p id="staffCardDesc" class="text-xs text-slate-300 mt-0.5"><span id="staffCardPhone" class="hidden"></span>สิทธิ์เข้าถึงและจัดการระบบ DBO Academy ทั้งหมด</p>
+            <h2 id="staffCardName" class="text-base sm:text-lg font-semibold text-white">โค้ชโอ๊ต</h2>
+            <p id="staffCardDesc" class="text-xs text-slate-300"><span id="staffCardPhone" class="hidden"></span>สิทธิ์เข้าถึงและจัดการระบบ DBO Academy ทั้งหมด</p>
           </div>
         </div>
-        <div class="flex items-center gap-2 self-end sm:self-auto">
-          <button type="button" onclick="appLogout()" class="btn-touch min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-rose-500/30 text-white hover:text-rose-200 border border-white/20 flex items-center gap-1.5 transition-colors cursor-pointer">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
+        <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto sm:justify-end">
+          <button type="button" id="staffNotificationBtn" onclick="requestNotificationPermission()" class="hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-white/10 text-white border border-white/20 inline-flex items-center gap-1.5 hover:bg-white/20 transition-colors cursor-pointer">
+            <i data-lucide="bell" class="w-3.5 h-3.5 text-dbo-gold flex-shrink-0"></i>
+            <span id="staffNotificationText">แจ้งเตือนเมื่อ ผปค. แจ้งมา/ลา</span>
+          </button>
+          <button type="button" id="btnChangeStaffPin" onclick="openChangeStaffPinModal()" class="hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-dbo-gold flex-shrink-0"></i>
+            <span>เปลี่ยนรหัส PIN</span>
+          </button>
+          <button type="button" onclick="appLogout()" class="hit-44 h-9 px-3.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-rose-500/30 text-white hover:text-rose-200 border border-white/20 inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             <span>ออกจากระบบ</span>
           </button>
         </div>
@@ -1470,32 +1504,32 @@
         </div>
 
         <!-- Assistant Coach Duty Time-Sheet Card (Shown exclusively for Assistant Coaches) -->
-        <div id="assistantDutyCard" class="hidden p-4 rounded-2xl border-2 border-indigo-300 bg-nike-cloud space-y-3 shadow-xs">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-indigo-100">
+        <div id="assistantDutyCard" class="hidden p-4 rounded-2xl border border-nike-hairlineSoft bg-white space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-nike-hairlineSoft">
             <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">
-                <i data-lucide="clock" class="w-5 h-5"></i>
+              <div class="w-9 h-9 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center font-bold flex-shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
               </div>
               <div>
                 <h4 class="text-xs sm:text-sm font-bold text-dbo-navy">ลงเวลาสอน</h4>
-                <p class="text-[11px] text-slate-500">บันทึกเวลาเพื่อคำนวณรอบการฝึกสอนสำหรับเบิกจ่ายค่าจ้าง</p>
+                <p class="text-[11px] text-nike-mute">บันทึกเวลาเข้าสอนสำหรับสรุปรอบค่าตอบแทน</p>
               </div>
             </div>
-            <div class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-900 border border-indigo-200">
-              เดือนนี้สอนไปแล้ว: <span id="asstDutyCountThisMonth" class="font-mono text-indigo-600 font-bold">0</span> ครั้ง
+            <div class="px-3 py-1 rounded-full text-xs font-semibold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft self-start sm:self-auto">
+              เดือนนี้สอนแล้ว: <span id="asstDutyCountThisMonth" class="font-mono text-nike-ink font-bold">0</span> ครั้ง
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-            <div id="asstTodayDutyStatus" class="text-xs text-slate-700">
-              สถานะวันนี้: <span class="inline-flex items-center gap-1.5 font-medium text-slate-500"><span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span> ยังไม่ได้ลงชื่อเริ่มสอน</span>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-0.5">
+            <div id="asstTodayDutyStatus" class="text-xs text-nike-ink">
+              สถานะวันนี้: <span class="inline-flex items-center gap-1.5 font-medium text-nike-mute"><span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span> ยังไม่ได้ลงชื่อเริ่มสอน</span>
             </div>
-            <div class="flex items-center gap-2">
-              <button id="btnAsstStartDuty" onclick="handleAssistantDutyAction('start')" class="btn-touch px-3.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs flex items-center gap-1.5 transition-colors">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="btnAsstStartDuty" onclick="handleAssistantDutyAction('start')" class="hit-44 h-10 px-4 rounded-full text-xs font-semibold bg-nike-ink hover:bg-black text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed">
                 <i data-lucide="play-circle" class="w-4 h-4"></i>
                 <span>ลงชื่อเริ่มสอน</span>
               </button>
-              <button id="btnAsstEndDuty" onclick="handleAssistantDutyAction('end')" class="btn-touch px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white shadow-2xs flex items-center gap-1.5 transition-colors">
+              <button type="button" id="btnAsstEndDuty" onclick="handleAssistantDutyAction('end')" class="hit-44 h-10 px-4 rounded-full text-xs font-semibold bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed">
                 <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                 <span>บันทึกสิ้นสุดการสอน</span>
               </button>
@@ -1539,14 +1573,14 @@
         <!-- ===================================================================== -->
         <div class="coach-tabs" role="group" aria-label="มุมมองแผงโค้ช">
           <button type="button" id="coachSubTabRoster" onclick="switchCoachSubTab('roster')" aria-pressed="true">
-            <i data-lucide="users" class="w-4 h-4 text-white"></i>
+            <i data-lucide="users" class="w-4 h-4 text-current"></i>
             <span>รายชื่อนักเรียน</span>
-            <span id="subTabRosterCountBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/20 text-white">44</span>
+            <span id="subTabRosterCountBadge" class="coach-tab-badge hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-nike-cloud text-nike-mute">44</span>
           </button>
           <button type="button" id="coachSubTabRecords" onclick="switchCoachSubTab('records')" aria-pressed="false">
-            <i data-lucide="clipboard-check" class="w-4 h-4 text-nike-ink"></i>
+            <i data-lucide="clipboard-check" class="w-4 h-4 text-current"></i>
             <span>บันทึกการสอน</span>
-            <span id="subTabRecordsCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#007D48] text-white">7</span>
+            <span id="subTabRecordsCountBadge" class="coach-tab-badge px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-nike-cloud text-nike-mute">7</span>
           </button>
         </div>
 
@@ -1716,36 +1750,29 @@
     <section id="tab-coach-board" class="hidden">
       <div id="dboCoachBoardCardWrapper" class="dbo-board-shell space-y-2.5">
 
-        <!-- 1. Compact Pro Courtside Top Bar (Single sleek segmented bar) -->
-        <div class="dbo-board-topbar card-clean px-3 py-2 rounded-2xl bg-[#241044] text-white border border-[#DEB95B]/50 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <img src="assets/images/dbo-court-crest.png?v=2.0" alt="DBO Crest" class="w-8 h-7 object-contain flex-shrink-0">
-              <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white uppercase truncate">Coach Board</h1>
-            </div>
-
-            <div class="flex items-center gap-1.5 flex-shrink-0">
-              <button type="button" id="btnBoardMobileTools" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1.5 cursor-pointer transition-colors" onclick="toggleCoachBoardDock()" aria-expanded="false" aria-controls="dboCoachBoardDockWrapper">
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                <span>เครื่องมือ</span>
-              </button>
-              <button type="button" id="btnCoachBoardFullscreen" onclick="toggleCoachBoardFullscreen()" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#241044] hover:bg-[#CAA044] inline-flex items-center gap-1 cursor-pointer transition-colors">
-                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                <span>เต็มจอ</span>
-              </button>
-            </div>
-          </div>
-
+        <!-- 1. Ultra-Slim Pro Courtside Top Bar (Single 44px row: Court Switcher + Fullscreen) -->
+        <div class="dbo-board-topbar card-clean px-2 py-1.5 rounded-2xl bg-[#120C1F] text-white border border-white/10 flex items-center justify-between gap-2">
           <!-- Single-row Segmented Court Switcher -->
-          <div class="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-white/10 border border-white/10" role="group" aria-label="มุมมองสนาม">
-            <button type="button" id="btnCourtMode-full" onclick="setCoachBoardCourtMode('full')" class="hit-44 h-8 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#241044] cursor-pointer transition-colors">
+          <div class="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-white/[0.06] border border-white/10 flex-1 max-w-sm" role="group" aria-label="มุมมองสนาม">
+            <button type="button" id="btnCourtMode-full" onclick="setCoachBoardCourtMode('full')" class="hit-44 h-8 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#120C1F] cursor-pointer transition-colors">
               แนวตั้ง
             </button>
-            <button type="button" id="btnCourtMode-landscape" onclick="setCoachBoardCourtMode('landscape')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/85 hover:text-white cursor-pointer transition-colors">
+            <button type="button" id="btnCourtMode-landscape" onclick="setCoachBoardCourtMode('landscape')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/80 hover:text-white cursor-pointer transition-colors">
               แนวนอน
             </button>
-            <button type="button" id="btnCourtMode-half" onclick="setCoachBoardCourtMode('half')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/85 hover:text-white cursor-pointer transition-colors">
-              3×3 ครึ่งสนาม
+            <button type="button" id="btnCourtMode-half" onclick="setCoachBoardCourtMode('half')" class="hit-44 h-8 rounded-lg text-xs font-medium text-white/80 hover:text-white cursor-pointer transition-colors">
+              3×3
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" id="btnBoardMobileTools" class="hidden hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1.5 cursor-pointer transition-colors" onclick="toggleCoachBoardDock()" aria-expanded="true" aria-controls="dboCoachBoardDockWrapper">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>เครื่องมือ</span>
+            </button>
+            <button type="button" id="btnCoachBoardFullscreen" onclick="toggleCoachBoardFullscreen()" class="hit-44 h-8 px-3 rounded-lg text-xs font-bold bg-[#DEB95B] text-[#120C1F] hover:bg-[#E7C772] inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span>เต็มจอ</span>
             </button>
           </div>
         </div>
@@ -1909,234 +1936,206 @@
           </div>
         </div>
 
-        <!-- 3. FULL-VIEWPORT DBO BASKETBALL COURT STAGE (Scales to fit iPad & Phone Full Screen) -->
-        <div class="dbo-court-viewport-container card-clean p-2 sm:p-2.5 rounded-2xl bg-[#1A0B33] border-2 border-[#DEB95B] shadow-xl flex flex-col items-center justify-center gap-2">
+        <!-- 3. HERO DARK SLATE / PURPLE ARENA COURT STAGE -->
+        <div class="dbo-court-viewport-container card-clean p-1.5 sm:p-2 rounded-2xl bg-[#0B0714] border border-white/10 shadow-2xl flex flex-col items-center justify-center gap-2">
 
-          <div id="dboCoachBoardStage" data-court-mode="full" class="dbo-court-stage relative select-none overflow-hidden rounded-xl shadow-inner">
+          <div id="dboCoachBoardStage" data-court-mode="full" class="dbo-court-stage relative select-none overflow-hidden rounded-xl">
 
             <!-- ========================================================================= -->
-            <!-- 1. VERTICAL FULL COURT DBO SVG (Portrait Phone / iPad Portrait)          -->
+            <!-- 1. VERTICAL FULL COURT — DARK SLATE / PURPLE ARENA SVG                   -->
             <!-- ========================================================================= -->
             <svg id="dboFullCourtSvg" viewBox="0 0 600 940" class="w-full h-full block pointer-events-none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <!-- Warm Ivory Cream Hardwood Parquet Pattern (ครีมงาช้าง DBO) -->
-                <pattern id="dboIvoryHardwoodPattern" width="30" height="120" patternUnits="userSpaceOnUse">
-                  <rect width="30" height="120" fill="#FAF6EE"/>
-                  <rect x="0" y="0" width="15" height="60" fill="#F4EDE0" opacity="0.85"/>
-                  <rect x="15" y="60" width="15" height="60" fill="#EFE5D5" opacity="0.75"/>
-                  <rect x="0" y="60" width="15" height="60" fill="#FBF8F2" opacity="0.6"/>
-                  <rect x="15" y="0" width="15" height="60" fill="#F6EFE3" opacity="0.65"/>
-                  <line x1="15" y1="0" x2="15" y2="120" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="0" y1="60" x2="15" y2="60" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="15" y1="90" x2="30" y2="90" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
+                <!-- Dark Slate Stained Maple Hardwood Planks -->
+                <pattern id="dboIvoryHardwoodPattern" width="36" height="160" patternUnits="userSpaceOnUse">
+                  <rect width="36" height="160" fill="#171324"/>
+                  <rect x="0" y="0" width="18" height="80" fill="#1B162B" opacity="0.8"/>
+                  <rect x="18" y="80" width="18" height="80" fill="#141020" opacity="0.85"/>
+                  <rect x="0" y="80" width="18" height="80" fill="#191427" opacity="0.7"/>
+                  <rect x="18" y="0" width="18" height="80" fill="#1D172E" opacity="0.65"/>
+                  <line x1="18" y1="0" x2="18" y2="160" stroke="#FFFFFF" stroke-width="0.6" opacity="0.045"/>
+                  <line x1="0" y1="80" x2="18" y2="80" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
+                  <line x1="18" y1="115" x2="36" y2="115" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
                 </pattern>
-                <!-- Apron Deep Royal Purple to Obsidian Black Gradient -->
                 <linearGradient id="dboCourtApronGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#1E0B38"/>
-                  <stop offset="20%" stop-color="#280F4C"/>
-                  <stop offset="50%" stop-color="#120524"/>
-                  <stop offset="80%" stop-color="#280F4C"/>
-                  <stop offset="100%" stop-color="#1E0B38"/>
+                  <stop offset="0%" stop-color="#0B0714"/>
+                  <stop offset="50%" stop-color="#130B24"/>
+                  <stop offset="100%" stop-color="#0B0714"/>
                 </linearGradient>
-                <filter id="dboCrestDropShadow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0A0216" flood-opacity="0.75"/>
-                </filter>
+                <radialGradient id="dboArenaSpot" cx="50%" cy="50%" r="65%">
+                  <stop offset="0%" stop-color="#3B1D6E" stop-opacity="0.16"/>
+                  <stop offset="100%" stop-color="#0B0714" stop-opacity="0"/>
+                </radialGradient>
               </defs>
 
-              <!-- Outer Apron / Border (DBO Royal Purple to Obsidian Black) -->
+              <!-- Outer Arena Apron -->
               <rect x="0" y="0" width="600" height="940" fill="url(#dboCourtApronGrad)"/>
-              <rect x="0" y="0" width="600" height="940" fill="none" stroke="#0F051D" stroke-width="6"/>
 
-              <!-- Baseline Athletic Typography (Bebas Neue / Kanit Modern Arena Display - 3D Gold Contour & Bold White) -->
-              <text x="300" y="28" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="28" letter-spacing="4">DBO BASKETBALL ACADEMY</text>
-              <text x="300" y="929" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="24" letter-spacing="4">START FROM 0 TO NO. 1</text>
+              <!-- Clean Modern NBA/FIBA Baseline Lettering (Zero WordArt Stroke) -->
+              <text x="300" y="25" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="22" letter-spacing="6">DBO BASKETBALL ACADEMY</text>
+              <text x="300" y="928" text-anchor="middle" fill="rgba(222,185,91,0.78)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="19" letter-spacing="6">START FROM 0 TO NO. 1</text>
 
-              <!-- Playing Court Hardwood Surface (Ivory Cream Floor with Bold Deep DBO Purple & Gold Boundary) -->
-              <rect x="36" y="38" width="528" height="864" rx="2" fill="url(#dboIvoryHardwoodPattern)" stroke="#1D0838" stroke-width="6"/>
-              <rect x="42" y="44" width="516" height="852" rx="1" fill="none" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <!-- Playing Surface (Dark Slate Hardwood + Precision White/Gold Frame) -->
+              <rect x="36" y="38" width="528" height="864" rx="2" fill="url(#dboIvoryHardwoodPattern)"/>
+              <rect x="36" y="38" width="528" height="864" rx="2" fill="url(#dboArenaSpot)"/>
+              <rect x="36" y="38" width="528" height="864" rx="2" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3.5"/>
+              <rect x="42" y="44" width="516" height="852" rx="1" fill="none" stroke="#DEB95B" stroke-width="1.2" opacity="0.35"/>
 
-              <!-- TOP KEY / PAINT (DBO Royal Purple with Thick Gold Markings) -->
-              <rect x="210" y="38" width="180" height="190" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <!-- Free Throw Top Semi-Circle -->
-              <path d="M 240 228 A 60 60 0 0 0 360 228" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 240 228 A 60 60 0 0 1 360 228" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <!-- 3-Point Arc (Bold High-Contrast DBO Purple) -->
-              <path d="M 78 38 L 78 145 A 228 228 0 0 0 522 145 L 522 38" fill="none" stroke="#1D0838" stroke-width="6"/>
+              <!-- TOP KEY / PAINT (Deep Royal Purple + Precision Gold Markings) -->
+              <rect x="210" y="38" width="180" height="190" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 240 228 A 60 60 0 0 0 360 228" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 240 228 A 60 60 0 0 1 360 228" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <!-- 3-Point Arc (Precision Crisp Off-White) -->
+              <path d="M 78 38 L 78 145 A 228 228 0 0 0 522 145 L 522 38" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
               <!-- Restricted Area Arc -->
-              <path d="M 260 80 A 40 40 0 0 0 340 80" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
+              <path d="M 260 80 A 40 40 0 0 0 340 80" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
               <!-- Backboard & Rim -->
-              <line x1="265" y1="68" x2="335" y2="68" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="300" cy="82" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
+              <line x1="265" y1="68" x2="335" y2="68" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="300" cy="82" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
               <!-- Key Lane Hash Marks -->
-              <line x1="202" y1="100" x2="210" y2="100" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="100" x2="398" y2="100" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="135" x2="210" y2="135" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="135" x2="398" y2="135" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="170" x2="210" y2="170" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="170" x2="398" y2="170" stroke="#DEB95B" stroke-width="4.5"/>
+              <line x1="202" y1="100" x2="210" y2="100" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="100" x2="398" y2="100" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="135" x2="210" y2="135" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="135" x2="398" y2="135" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="170" x2="210" y2="170" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="170" x2="398" y2="170" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- BOTTOM KEY / PAINT (DBO Royal Purple with Thick Gold Markings) -->
-              <rect x="210" y="712" width="180" height="190" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <!-- Free Throw Bottom Semi-Circle -->
-              <path d="M 240 712 A 60 60 0 0 1 360 712" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 240 712 A 60 60 0 0 0 360 712" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <!-- 3-Point Arc -->
-              <path d="M 78 902 L 78 795 A 228 228 0 0 1 522 795 L 522 902" fill="none" stroke="#1D0838" stroke-width="6"/>
-              <!-- Restricted Area Arc -->
-              <path d="M 260 860 A 40 40 0 0 1 340 860" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <!-- Backboard & Rim -->
-              <line x1="265" y1="872" x2="335" y2="872" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="300" cy="858" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
-              <!-- Key Lane Hash Marks -->
-              <line x1="202" y1="840" x2="210" y2="840" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="840" x2="398" y2="840" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="805" x2="210" y2="805" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="805" x2="398" y2="805" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="202" y1="770" x2="210" y2="770" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="390" y1="770" x2="398" y2="770" stroke="#DEB95B" stroke-width="4.5"/>
+              <!-- BOTTOM KEY / PAINT -->
+              <rect x="210" y="712" width="180" height="190" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 240 712 A 60 60 0 0 1 360 712" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 240 712 A 60 60 0 0 0 360 712" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <path d="M 78 902 L 78 795 A 228 228 0 0 1 522 795 L 522 902" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
+              <path d="M 260 860 A 40 40 0 0 1 340 860" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="265" y1="872" x2="335" y2="872" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="300" cy="858" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
+              <line x1="202" y1="840" x2="210" y2="840" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="840" x2="398" y2="840" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="805" x2="210" y2="805" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="805" x2="398" y2="805" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="202" y1="770" x2="210" y2="770" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="390" y1="770" x2="398" y2="770" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- MID-COURT LINE, DBO ROYAL PURPLE CENTER CIRCLE & 3D GOLD CREST -->
-              <line x1="36" y1="470" x2="564" y2="470" stroke="#1D0838" stroke-width="6"/>
-              <circle cx="300" cy="470" r="70" fill="#241044" fill-opacity="0.9" stroke="#DEB95B" stroke-width="5"/>
-              <circle cx="300" cy="470" r="24" fill="none" stroke="#DEB95B" stroke-width="3"/>
-              <image href="assets/images/dbo-court-crest.png?v=2.0" x="165" y="372" width="270" height="196" preserveAspectRatio="xMidYMid meet" opacity="0.95"/>
+              <!-- MID-COURT LINE, ROYAL PURPLE CENTER CIRCLE & SUBTLE WATERMARK CREST -->
+              <line x1="36" y1="470" x2="564" y2="470" stroke="rgba(255,255,255,0.72)" stroke-width="3"/>
+              <circle cx="300" cy="470" r="68" fill="#1F0E3C" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <circle cx="300" cy="470" r="22" fill="none" stroke="#DEB95B" stroke-width="1.5" opacity="0.5"/>
+              <image href="assets/images/dbo-court-crest.png?v=2.0" x="190" y="390" width="220" height="160" preserveAspectRatio="xMidYMid meet" opacity="0.26"/>
             </svg>
 
             <!-- ========================================================================= -->
-            <!-- 2. HORIZONTAL LANDSCAPE FULL COURT DBO SVG (iPad / Tablet Landscape)     -->
+            <!-- 2. HORIZONTAL LANDSCAPE FULL COURT — DARK SLATE / PURPLE ARENA SVG       -->
             <!-- ========================================================================= -->
             <svg id="dboLandscapeCourtSvg" viewBox="0 0 940 600" class="hidden w-full h-full block pointer-events-none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <pattern id="dboIvoryHardwoodPatternHoriz" width="120" height="30" patternUnits="userSpaceOnUse">
-                  <rect width="120" height="30" fill="#FAF6EE"/>
-                  <rect x="0" y="0" width="60" height="15" fill="#F4EDE0" opacity="0.85"/>
-                  <rect x="60" y="15" width="60" height="15" fill="#EFE5D5" opacity="0.75"/>
-                  <rect x="60" y="0" width="60" height="15" fill="#FBF8F2" opacity="0.6"/>
-                  <rect x="0" y="15" width="60" height="15" fill="#F6EFE3" opacity="0.65"/>
-                  <line x1="0" y1="15" x2="120" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="60" y1="0" x2="60" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="90" y1="15" x2="90" y2="30" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
+                <pattern id="dboIvoryHardwoodPatternHoriz" width="160" height="36" patternUnits="userSpaceOnUse">
+                  <rect width="160" height="36" fill="#171324"/>
+                  <rect x="0" y="0" width="80" height="18" fill="#1B162B" opacity="0.8"/>
+                  <rect x="80" y="18" width="80" height="18" fill="#141020" opacity="0.85"/>
+                  <rect x="80" y="0" width="80" height="18" fill="#191427" opacity="0.7"/>
+                  <rect x="0" y="18" width="80" height="18" fill="#1D172E" opacity="0.65"/>
+                  <line x1="0" y1="18" x2="160" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.045"/>
+                  <line x1="80" y1="0" x2="80" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
+                  <line x1="115" y1="18" x2="115" y2="36" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
                 </pattern>
                 <linearGradient id="dboCourtApronGradHoriz" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#1E0B38"/>
-                  <stop offset="20%" stop-color="#280F4C"/>
-                  <stop offset="50%" stop-color="#120524"/>
-                  <stop offset="80%" stop-color="#280F4C"/>
-                  <stop offset="100%" stop-color="#1E0B38"/>
+                  <stop offset="0%" stop-color="#0B0714"/>
+                  <stop offset="50%" stop-color="#130B24"/>
+                  <stop offset="100%" stop-color="#0B0714"/>
                 </linearGradient>
               </defs>
 
-              <!-- Outer Court Apron -->
               <rect x="0" y="0" width="940" height="600" fill="url(#dboCourtApronGradHoriz)"/>
-              <rect x="0" y="0" width="940" height="600" fill="none" stroke="#0F051D" stroke-width="6"/>
+              <text x="470" y="25" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="22" letter-spacing="6">DBO BASKETBALL ACADEMY</text>
+              <text x="470" y="588" text-anchor="middle" fill="rgba(222,185,91,0.78)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="18" letter-spacing="6">START FROM 0 TO NO. 1 • PRO TACTIC ARENA</text>
 
-              <!-- Baseline Typography (Larger, 3D Gold Contour & Bold White) -->
-              <text x="470" y="28" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="28" letter-spacing="5">DBO BASKETBALL ACADEMY</text>
-              <text x="470" y="589" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="24" letter-spacing="5">START FROM 0 TO NO. 1 • PRO TACTIC COURT</text>
+              <rect x="38" y="36" width="864" height="528" rx="2" fill="url(#dboIvoryHardwoodPatternHoriz)" stroke="rgba(255,255,255,0.72)" stroke-width="3.5"/>
+              <rect x="44" y="42" width="852" height="516" rx="1" fill="none" stroke="#DEB95B" stroke-width="1.2" opacity="0.35"/>
 
-              <!-- Hardwood Surface (Ivory Cream Floor with Bold DBO Purple & Gold Boundary) -->
-              <rect x="38" y="36" width="864" height="528" rx="2" fill="url(#dboIvoryHardwoodPatternHoriz)" stroke="#1D0838" stroke-width="6"/>
-              <rect x="44" y="42" width="852" height="516" rx="1" fill="none" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <!-- LEFT KEY / PAINT -->
+              <rect x="38" y="210" width="190" height="180" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 228 240 A 60 60 0 0 1 228 360" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 228 240 A 60 60 0 0 0 228 360" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <path d="M 38 78 L 145 78 A 228 228 0 0 1 145 522 L 38 522" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
+              <path d="M 80 260 A 40 40 0 0 1 80 340" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="68" y1="265" x2="68" y2="335" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="82" cy="300" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
+              <line x1="100" y1="202" x2="100" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="100" y1="390" x2="100" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="135" y1="202" x2="135" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="135" y1="390" x2="135" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="170" y1="202" x2="170" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="170" y1="390" x2="170" y2="398" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- LEFT KEY / PAINT (DBO Royal Purple with Bold Gold Markings) -->
-              <rect x="38" y="210" width="190" height="180" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 228 240 A 60 60 0 0 1 228 360" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 228 240 A 60 60 0 0 0 228 360" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <path d="M 38 78 L 145 78 A 228 228 0 0 1 145 522 L 38 522" fill="none" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 80 260 A 40 40 0 0 1 80 340" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="68" y1="265" x2="68" y2="335" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="82" cy="300" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
-              <!-- Lane Hash Marks -->
-              <line x1="100" y1="202" x2="100" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="100" y1="390" x2="100" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="135" y1="202" x2="135" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="135" y1="390" x2="135" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="170" y1="202" x2="170" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="170" y1="390" x2="170" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
+              <!-- RIGHT KEY / PAINT -->
+              <rect x="712" y="210" width="190" height="180" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 712 240 A 60 60 0 0 0 712 360" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 712 240 A 60 60 0 0 1 712 360" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+              <path d="M 902 78 L 795 78 A 228 228 0 0 0 795 522 L 902 522" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
+              <path d="M 860 260 A 40 40 0 0 0 860 340" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="872" y1="265" x2="872" y2="335" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="858" cy="300" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
+              <line x1="840" y1="202" x2="840" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="840" y1="390" x2="840" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="805" y1="202" x2="805" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="805" y1="390" x2="805" y2="398" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="770" y1="202" x2="770" y2="210" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="770" y1="390" x2="770" y2="398" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- RIGHT KEY / PAINT (DBO Royal Purple with Bold Gold Markings) -->
-              <rect x="712" y="210" width="190" height="180" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 712 240 A 60 60 0 0 0 712 360" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 712 240 A 60 60 0 0 1 712 360" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
-              <path d="M 902 78 L 795 78 A 228 228 0 0 0 795 522 L 902 522" fill="none" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 860 260 A 40 40 0 0 0 860 340" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="872" y1="265" x2="872" y2="335" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="858" cy="300" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
-              <!-- Lane Hash Marks -->
-              <line x1="840" y1="202" x2="840" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="840" y1="390" x2="840" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="805" y1="202" x2="805" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="805" y1="390" x2="805" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="770" y1="202" x2="770" y2="210" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="770" y1="390" x2="770" y2="398" stroke="#DEB95B" stroke-width="4.5"/>
-
-              <!-- MID-COURT LINE, DBO ROYAL PURPLE CENTER CIRCLE & 3D GOLD CREST -->
-              <line x1="470" y1="36" x2="470" y2="564" stroke="#1D0838" stroke-width="6"/>
-              <circle cx="470" cy="300" r="72" fill="#241044" fill-opacity="0.9" stroke="#DEB95B" stroke-width="5"/>
-              <circle cx="470" cy="300" r="24" fill="none" stroke="#DEB95B" stroke-width="3"/>
-              <image href="assets/images/dbo-court-crest.png?v=2.0" x="330" y="198" width="280" height="204" preserveAspectRatio="xMidYMid meet" opacity="0.95"/>
+              <!-- MID-COURT LINE & SUBTLE WATERMARK CREST -->
+              <line x1="470" y1="36" x2="470" y2="564" stroke="rgba(255,255,255,0.72)" stroke-width="3"/>
+              <circle cx="470" cy="300" r="70" fill="#1F0E3C" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <circle cx="470" cy="300" r="22" fill="none" stroke="#DEB95B" stroke-width="1.5" opacity="0.5"/>
+              <image href="assets/images/dbo-court-crest.png?v=2.0" x="355" y="216" width="230" height="168" preserveAspectRatio="xMidYMid meet" opacity="0.26"/>
             </svg>
 
             <!-- ========================================================================= -->
-            <!-- 3. HALF COURT 3X3 DBO SVG (Wide Landscape Edge-to-Edge Without Side Gaps)-->
+            <!-- 3. HALF COURT 3X3 — DARK SLATE / PURPLE ARENA SVG                        -->
             <!-- ========================================================================= -->
             <svg id="dboHalfCourtSvg" viewBox="0 0 940 560" class="hidden w-full h-full block pointer-events-none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <pattern id="dboIvoryHardwoodPatternHalf" width="120" height="30" patternUnits="userSpaceOnUse">
-                  <rect width="120" height="30" fill="#FAF6EE"/>
-                  <rect x="0" y="0" width="60" height="15" fill="#F4EDE0" opacity="0.85"/>
-                  <rect x="60" y="15" width="60" height="15" fill="#EFE5D5" opacity="0.75"/>
-                  <rect x="60" y="0" width="60" height="15" fill="#FBF8F2" opacity="0.6"/>
-                  <rect x="0" y="15" width="60" height="15" fill="#F6EFE3" opacity="0.65"/>
-                  <line x1="0" y1="15" x2="120" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="60" y1="0" x2="60" y2="15" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
-                  <line x1="90" y1="15" x2="90" y2="30" stroke="#DECFA8" stroke-width="0.75" opacity="0.45"/>
+                <pattern id="dboIvoryHardwoodPatternHalf" width="160" height="36" patternUnits="userSpaceOnUse">
+                  <rect width="160" height="36" fill="#171324"/>
+                  <rect x="0" y="0" width="80" height="18" fill="#1B162B" opacity="0.8"/>
+                  <rect x="80" y="18" width="80" height="18" fill="#141020" opacity="0.85"/>
+                  <rect x="80" y="0" width="80" height="18" fill="#191427" opacity="0.7"/>
+                  <rect x="0" y="18" width="80" height="18" fill="#1D172E" opacity="0.65"/>
+                  <line x1="0" y1="18" x2="160" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.045"/>
+                  <line x1="80" y1="0" x2="80" y2="18" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
+                  <line x1="115" y1="18" x2="115" y2="36" stroke="#FFFFFF" stroke-width="0.6" opacity="0.04"/>
                 </pattern>
                 <linearGradient id="dboCourtApronGradHalf" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#1E0B38"/>
-                  <stop offset="20%" stop-color="#280F4C"/>
-                  <stop offset="50%" stop-color="#120524"/>
-                  <stop offset="80%" stop-color="#280F4C"/>
-                  <stop offset="100%" stop-color="#1E0B38"/>
+                  <stop offset="0%" stop-color="#0B0714"/>
+                  <stop offset="50%" stop-color="#130B24"/>
+                  <stop offset="100%" stop-color="#0B0714"/>
                 </linearGradient>
               </defs>
 
-              <!-- Outer Court Apron -->
               <rect x="0" y="0" width="940" height="560" fill="url(#dboCourtApronGradHalf)"/>
-              <rect x="0" y="0" width="940" height="560" fill="none" stroke="#0F051D" stroke-width="6"/>
+              <text x="470" y="24" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="'Bebas Neue', 'Inter', sans-serif" font-weight="700" font-size="22" letter-spacing="6">DBO BASKETBALL • 3×3 ARENA</text>
 
-              <!-- Baseline Typography (Larger, 3D Gold Contour & Bold White) -->
-              <text x="470" y="28" text-anchor="middle" fill="#FFFFFF" stroke="#DEB95B" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill" font-family="'Bebas Neue', 'Kanit', sans-serif" font-weight="900" font-size="28" letter-spacing="5">DBO BASKETBALL • 3X3 PRO COURT</text>
+              <rect x="20" y="34" width="900" height="506" rx="2" fill="url(#dboIvoryHardwoodPatternHalf)" stroke="rgba(255,255,255,0.72)" stroke-width="3.5"/>
+              <rect x="26" y="40" width="888" height="494" rx="1" fill="none" stroke="#DEB95B" stroke-width="1.2" opacity="0.35"/>
 
-              <!-- Hardwood Surface (Ivory Cream Floor with Bold DBO Purple & Gold Boundary) -->
-              <rect x="20" y="34" width="900" height="506" rx="2" fill="url(#dboIvoryHardwoodPatternHalf)" stroke="#1D0838" stroke-width="6"/>
-              <rect x="26" y="40" width="888" height="494" rx="1" fill="none" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <rect x="380" y="34" width="180" height="190" fill="#28134E" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+              <path d="M 410 224 A 60 60 0 0 0 530 224" fill="none" stroke="#DEB95B" stroke-width="3"/>
+              <path d="M 410 224 A 60 60 0 0 1 530 224" fill="none" stroke="#DEB95B" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
 
-              <!-- Key Area (DBO Royal Purple with Bold Gold Markings) -->
-              <rect x="380" y="34" width="180" height="190" fill="#2E1458" stroke="#1D0838" stroke-width="6"/>
-              <path d="M 410 224 A 60 60 0 0 0 530 224" fill="none" stroke="#DEB95B" stroke-width="5.5"/>
-              <path d="M 410 224 A 60 60 0 0 1 530 224" fill="none" stroke="#DEB95B" stroke-width="4.5" stroke-dasharray="8 8"/>
+              <path d="M 120 34 L 120 145 A 350 350 0 0 0 820 145 L 820 34" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="3.2"/>
 
-              <!-- 3-Point Arc (Bold High-Contrast DBO Purple) -->
-              <path d="M 120 34 L 120 145 A 350 350 0 0 0 820 145 L 820 34" fill="none" stroke="#1D0838" stroke-width="6"/>
+              <path d="M 430 76 A 40 40 0 0 0 510 76" fill="none" stroke="#DEB95B" stroke-width="2.8"/>
+              <line x1="435" y1="64" x2="505" y2="64" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="470" cy="78" r="10.5" fill="none" stroke="#F97316" stroke-width="3.5"/>
 
-              <!-- Restricted Arc & Basket -->
-              <path d="M 430 76 A 40 40 0 0 0 510 76" fill="none" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="435" y1="64" x2="505" y2="64" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="470" cy="78" r="11" fill="none" stroke="#F97316" stroke-width="4.5"/>
+              <line x1="372" y1="96" x2="380" y2="96" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="560" y1="96" x2="568" y2="96" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="372" y1="131" x2="380" y2="131" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="560" y1="131" x2="568" y2="131" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="372" y1="166" x2="380" y2="166" stroke="#DEB95B" stroke-width="3"/>
+              <line x1="560" y1="166" x2="568" y2="166" stroke="#DEB95B" stroke-width="3"/>
 
-              <!-- Key Lane Hash Marks -->
-              <line x1="372" y1="96" x2="380" y2="96" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="560" y1="96" x2="568" y2="96" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="372" y1="131" x2="380" y2="131" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="560" y1="131" x2="568" y2="131" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="372" y1="166" x2="380" y2="166" stroke="#DEB95B" stroke-width="4.5"/>
-              <line x1="560" y1="166" x2="568" y2="166" stroke="#DEB95B" stroke-width="4.5"/>
-
-              <!-- Bottom Mid-Court Circle Arc & Die-Cut DBO Gold Crest -->
-              <circle cx="470" cy="540" r="72" fill="#241044" fill-opacity="0.9" stroke="#DEB95B" stroke-width="5"/>
-              <circle cx="470" cy="540" r="24" fill="none" stroke="#DEB95B" stroke-width="3"/>
-              <image href="assets/images/dbo-court-crest.png?v=2.0" x="335" y="442" width="270" height="196" preserveAspectRatio="xMidYMid meet" opacity="0.95"/>
+              <circle cx="470" cy="540" r="70" fill="#1F0E3C" stroke="#DEB95B" stroke-width="2.5" opacity="0.9"/>
+              <circle cx="470" cy="540" r="22" fill="none" stroke="#DEB95B" stroke-width="1.5" opacity="0.5"/>
+              <image href="assets/images/dbo-court-crest.png?v=2.0" x="360" y="458" width="220" height="160" preserveAspectRatio="xMidYMid meet" opacity="0.24"/>
             </svg>
 
             <!-- 4. HTML5 Drawing Canvas Overlay -->
@@ -2179,7 +2178,7 @@
   <!-- ======================================================== -->
   <!-- MOBILE BOTTOM NAVIGATION BAR (Nike Pure Monochrome Chrome)-->
   <!-- ======================================================== -->
-  <nav class="xl:hidden mobile-bottom-nav">
+  <nav id="mobileBottomNav" class="xl:hidden mobile-bottom-nav hidden">
     <div id="mobileBottomNavContainer" class="flex items-center justify-around text-center px-1">
       <button onclick="handlePortalTabClick()" id="nav-m-parent-portal" class="mobile-tab-btn active flex-1">
         <i data-lucide="home" class="w-5 h-5"></i>
@@ -2240,11 +2239,11 @@
       </div>
       <form onsubmit="handleRsvpSubmit(event)" class="space-y-3 text-left">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">เลือกวันที่ต้องการมาเรียน</label>
+          <label for="rsvpDateInput" class="block text-xs font-semibold text-slate-700 mb-1">เลือกวันที่ต้องการมาเรียน</label>
           <input type="date" id="rsvpDateInput" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-dbo-navy">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รอบเวลา</label>
+          <label for="rsvpTimeSlot" class="block text-xs font-semibold text-slate-700 mb-1">รอบเวลา</label>
           <select id="rsvpTimeSlot" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-dbo-navy">
             <option value="17:30 - 19:30 น. (คลาสปกติ)">17:30 - 19:30 น. (คลาสปกติ จ./อ./พฤ.)</option>
             <option value="16:00 - 17:30 น. (คลาสวันเสาร์ Coach Oat)">16:00 - 17:30 น. (คลาสวันเสาร์ Coach Oat)</option>
@@ -2252,7 +2251,7 @@
         </div>
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="closeRsvpModal()" class="btn-touch flex-1 py-2 rounded-xl text-xs bg-slate-100 text-slate-600">ยกเลิก</button>
-          <button type="submit" class="btn-touch flex-1 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">ยืนยันการแจ้ง</button>
+          <button type="submit" class="btn-touch flex-1 py-2 rounded-xl text-xs font-bold bg-dbo-navy text-white">ยืนยันการแจ้ง</button>
         </div>
       </form>
     </div>
@@ -2270,11 +2269,11 @@
       </div>
       <form onsubmit="handleLeaveSubmit(event)" class="space-y-3 text-left">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ขอลา</label>
+          <label for="leaveDateInput" class="block text-xs font-semibold text-slate-700 mb-1">วันที่ขอลา</label>
           <input type="date" id="leaveDateInput" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-dbo-navy">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">เหตุผลการลา</label>
+          <label for="leaveReasonInput" class="block text-xs font-semibold text-slate-700 mb-1">เหตุผลการลา</label>
           <select id="leaveReasonInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-dbo-navy">
             <option value="ติดเรียน/ติดสอบ">ติดเรียน / มีสอบที่โรงเรียน</option>
             <option value="ไม่สบาย/ป่วย">ไม่สบาย / มีไข้</option>
@@ -2284,7 +2283,7 @@
         </div>
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="closeLeaveModal()" class="btn-touch flex-1 py-2 rounded-xl text-xs bg-slate-100 text-slate-600">ยกเลิก</button>
-          <button type="submit" class="btn-touch flex-1 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white">ส่งใบลา</button>
+          <button type="submit" class="btn-touch flex-1 py-2 rounded-xl text-xs font-bold bg-dbo-navy text-white">ส่งใบลา</button>
         </div>
       </form>
     </div>
@@ -2294,11 +2293,11 @@
   <div id="calendarDayModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="card-clean max-w-sm w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-        <div class="flex items-center gap-2">
-          <span id="calModalDayDot" class="w-3 h-3 rounded-full bg-amber-500"></span>
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="calModalDayDot" class="w-3 h-3 rounded-full bg-amber-500 flex-shrink-0"></span>
           <h3 id="calModalTitle" class="text-base font-bold text-dbo-navy">รายละเอียดคลาสฝึกซ้อม</h3>
         </div>
-        <button onclick="closeCalendarDayModal()" aria-label="ปิดรายละเอียดคลาส" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeCalendarDayModal()" aria-label="ปิดรายละเอียดคลาส" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -2354,16 +2353,16 @@
           </div>
 
           <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" id="btnCalSetNormal" onclick="setCalModalStatusChoice('normal')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 text-white flex items-center justify-center gap-1 shadow-xs border border-emerald-500">
-              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <button type="button" id="btnCalSetNormal" onclick="setCalModalStatusChoice('normal')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 border cursor-pointer">
+              <i data-lucide="check" class="w-3.5 h-3.5 text-current"></i>
               <span>มีคลาสปกติ</span>
             </button>
-            <button type="button" id="btnCalSetActivity" onclick="setCalModalStatusChoice('activity')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-bold bg-white text-teal-800 flex items-center justify-center gap-1 border border-teal-300">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <button type="button" id="btnCalSetActivity" onclick="setCalModalStatusChoice('activity')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 border cursor-pointer">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-current"></i>
               <span>จัดกิจกรรม</span>
             </button>
-            <button type="button" id="btnCalSetCanceled" onclick="setCalModalStatusChoice('canceled')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-400 hover:text-rose-300 flex items-center justify-center gap-1 border border-slate-700">
-              <i data-lucide="ban" class="w-3.5 h-3.5"></i>
+            <button type="button" id="btnCalSetCanceled" onclick="setCalModalStatusChoice('canceled')" class="btn-touch py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 border cursor-pointer">
+              <i data-lucide="ban" class="w-3.5 h-3.5 text-current"></i>
               <span>งดคลาส</span>
             </button>
           </div>
@@ -2380,7 +2379,7 @@
           </div>
 
           <div id="calModalReasonBox" class="hidden space-y-1 pt-1">
-            <label class="block text-[11px] font-semibold text-rose-700">เหตุผลที่งดคลาส</label>
+            <label for="calModalReasonInput" class="block text-[11px] font-semibold text-rose-700">เหตุผลที่งดคลาส</label>
             <input type="text" id="calModalReasonInput" placeholder="เช่น ฝนตกหนัก, โรงเรียนใช้สนาม..." class="w-full px-3 py-1.5 text-xs rounded-xl bg-white border border-rose-300 text-slate-900 placeholder-slate-400 focus:outline-hidden focus:border-rose-600" />
           </div>
 
@@ -2391,12 +2390,12 @@
             </div>
             <div>
               <label for="calModalTopicInput" class="block text-[11px] font-bold text-slate-700 mb-0.5">เนื้อหาการสอน / หัวข้อฝึกซ้อมของวันนี้</label>
-              <textarea id="calModalTopicInput" rows="2" placeholder="ระบุเนื้อหาการสอนเฉพาะวันนี้..." class="w-full p-2.5 text-xs rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-hidden focus:border-dbo-navy"></textarea>
+              <textarea id="calModalTopicInput" rows="3" placeholder="ระบุเนื้อหาการสอนเฉพาะวันนี้..." class="w-full p-2.5 text-xs leading-relaxed rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-hidden focus:border-dbo-navy"></textarea>
             </div>
           </div>
 
-          <button type="button" onclick="saveCalModalClassOverride()" class="btn-touch w-full py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
-            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          <button type="button" onclick="saveCalModalClassOverride()" class="btn-touch w-full py-2.5 rounded-xl text-xs font-semibold bg-dbo-navy hover:bg-black text-white flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
             <span>บันทึกเนื้อหาการสอน & สถานะคลาส</span>
           </button>
         </div>
@@ -2419,8 +2418,8 @@
   <div id="editCourtDayModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="card-clean max-w-md w-full p-5 space-y-4 shadow-2xl bg-white rounded-2xl border border-slate-200">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center font-bold text-xs flex-shrink-0">
             <i data-lucide="edit-3" class="w-4 h-4"></i>
           </div>
           <div>
@@ -2428,7 +2427,7 @@
             <span class="text-[11px] text-slate-500 font-medium">อัตราค่าเช่าสนาม: 500 บาท / ชม.</span>
           </div>
         </div>
-        <button type="button" onclick="closeEditCourtDayModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+        <button type="button" onclick="closeEditCourtDayModal()" aria-label="ปิดแก้ไขค่าสนาม" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -2436,17 +2435,17 @@
       <div class="space-y-3.5 text-left">
         <!-- Status Choice Buttons -->
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">สถานะการใช้งานสนามในวันนี้:</label>
+          <span class="block text-xs font-bold text-slate-700 mb-1.5">สถานะการใช้งานสนามในวันนี้:</span>
           <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" id="btnCourtChoiceNormal" onclick="setCourtModalChoice('normal')" class="py-2 px-2 rounded-xl text-xs font-bold bg-emerald-600 text-white flex items-center justify-center gap-1 shadow-xs border border-emerald-500 cursor-pointer">
+            <button type="button" id="btnCourtChoiceNormal" onclick="setCourtModalChoice('normal')" class="min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold bg-dbo-navy text-white flex items-center justify-center gap-1 border border-dbo-navy cursor-pointer">
               <i data-lucide="check" class="w-3.5 h-3.5"></i>
               <span>คลาสปกติ</span>
             </button>
-            <button type="button" id="btnCourtChoiceCanceled" onclick="setCourtModalChoice('canceled')" class="py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200 cursor-pointer">
+            <button type="button" id="btnCourtChoiceCanceled" onclick="setCourtModalChoice('canceled')" class="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200 cursor-pointer">
               <i data-lucide="ban" class="w-3.5 h-3.5"></i>
               <span>งดคลาส (0 บ.)</span>
             </button>
-            <button type="button" id="btnCourtChoicePrivate" onclick="setCourtModalChoice('private')" class="py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200 cursor-pointer">
+            <button type="button" id="btnCourtChoicePrivate" onclick="setCourtModalChoice('private')" class="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center gap-1 border border-slate-200 cursor-pointer">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
               <span>ไพรเวท (+500/ชม)</span>
             </button>
@@ -2455,24 +2454,24 @@
 
         <!-- Canceled Reason Box (Appears when canceled) -->
         <div id="courtModalReasonBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
-          <label class="block text-xs font-bold text-rose-800">สาเหตุที่งดคลาส (ไม่คิดค่าสนาม):</label>
+          <label for="editCourtReasonInput" class="block text-xs font-bold text-rose-800">สาเหตุที่งดคลาส (ไม่คิดค่าสนาม):</label>
           <input type="text" id="editCourtReasonInput" placeholder="เช่น ฝนตกหนัก สนามเปียก, โรงเรียนจัดกิจกรรม..." class="w-full bg-white border border-rose-300 rounded-lg px-2.5 py-1.5 text-xs text-rose-950 focus:outline-none focus:border-rose-500">
         </div>
 
         <!-- Title & Details -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายการ / คลาส:</label>
+          <label for="editCourtTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายการ / คลาส:</label>
           <input type="text" id="editCourtTitleInput" placeholder="เช่น คลาสปกติ DBO 2 ชม., คลาสวันเสาร์, คลาสไพรเวท..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-900">
         </div>
 
         <!-- Hours & Timeslot -->
         <div class="grid grid-cols-2 gap-2.5">
           <div id="courtModalHoursBox">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนชั่วโมง (ชม.):</label>
+            <label for="editCourtHoursInput" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนชั่วโมง (ชม.):</label>
             <input type="number" step="0.5" min="0" max="8" id="editCourtHoursInput" oninput="updateCourtModalPreviewCalculation()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-dbo-navy focus:outline-none focus:border-slate-900">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ช่วงเวลาที่ใช้:</label>
+            <label for="editCourtTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">ช่วงเวลาที่ใช้:</label>
             <input type="text" id="editCourtTimeInput" placeholder="เช่น 17:30 - 19:30 น." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-slate-900">
           </div>
         </div>
@@ -2486,11 +2485,11 @@
         </div>
 
         <div class="pt-2 flex items-center gap-2">
-          <button type="button" onclick="saveEditCourtDayModal()" class="btn-touch flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
-            <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
+          <button type="button" onclick="saveEditCourtDayModal()" class="btn-touch flex-1 py-2.5 rounded-xl text-xs font-bold bg-dbo-navy hover:bg-black text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
             <span>บันทึกข้อมูล</span>
           </button>
-          <button type="button" onclick="resetCourtDayToDefault()" class="btn-touch px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition cursor-pointer" title="รีเซ็ตกลับเป็นค่าเริ่มต้นตามตาราง">
+          <button type="button" onclick="resetCourtDayToDefault()" class="btn-touch px-3.5 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition cursor-pointer" title="รีเซ็ตกลับเป็นค่าเริ่มต้นตามตาราง">
             รีเซ็ต
           </button>
         </div>
@@ -2504,8 +2503,8 @@
   <div id="addSpecialCourtDayModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="card-clean max-w-md w-full p-5 space-y-4 shadow-2xl bg-white rounded-2xl border border-slate-200">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs shadow-xs">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center font-bold text-xs flex-shrink-0">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
           </div>
           <div>
@@ -2513,40 +2512,40 @@
             <span class="text-[11px] text-slate-500 font-medium">คิดชั่วโมงละ 500 บาท นอกเหนือจากตารางปกติ</span>
           </div>
         </div>
-        <button type="button" onclick="closeAddSpecialCourtDayModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+        <button type="button" onclick="closeAddSpecialCourtDayModal()" aria-label="ปิดเพิ่มวันพิเศษ" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <div class="space-y-3 text-left">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ใช้งาน (YYYY-MM-DD):</label>
+          <label for="addSpecialDateInput" class="block text-xs font-semibold text-slate-700 mb-1">วันที่ใช้งาน:</label>
           <input type="date" id="addSpecialDateInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-dbo-navy focus:outline-none focus:border-slate-900">
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายการ:</label>
+          <label for="addSpecialTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายการ:</label>
           <input type="text" id="addSpecialTitleInput" value="คลาสไพรเวท DBO" placeholder="เช่น คลาสไพรเวท โค้ชโอ๊ต, ซ้อมพิเศษทีมแข่ง..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-900">
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนชั่วโมง (ชม.):</label>
+            <label for="addSpecialHoursInput" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนชั่วโมง (ชม.):</label>
             <input type="number" step="0.5" min="0.5" max="8" id="addSpecialHoursInput" value="1.0" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-dbo-navy focus:outline-none focus:border-slate-900">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ช่วงเวลา:</label>
+            <label for="addSpecialTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">ช่วงเวลา:</label>
             <input type="text" id="addSpecialTimeInput" value="17:00 - 18:00 น." placeholder="เช่น 17:00 - 18:00 น." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-slate-900">
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุเพิ่มเติม (ถ้ามี):</label>
+          <label for="addSpecialReasonInput" class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุเพิ่มเติม (ถ้ามี):</label>
           <input type="text" id="addSpecialReasonInput" placeholder="เช่น เพิ่มเติมก่อนแข่ง, ฝึกทักษะเดี่ยว..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-slate-900">
         </div>
 
         <div class="pt-2 flex items-center gap-2">
-          <button type="button" onclick="saveAddSpecialCourtDay()" class="btn-touch flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+          <button type="button" onclick="saveAddSpecialCourtDay()" class="btn-touch flex-1 py-2.5 rounded-xl text-xs font-bold bg-dbo-navy hover:bg-black text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
             <i data-lucide="check" class="w-4 h-4"></i>
             <span>+ เพิ่มวันลงตาราง</span>
           </button>
@@ -2735,9 +2734,9 @@
             <span class="text-xs text-slate-600">กดปุ่ม - / + หรือพิมพ์ตัวเลขได้ทันที</span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div id="modalQuotaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <!-- Regular Quota Box -->
-            <div class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-2">
+            <div id="modalRegularQuotaBox" class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-2">
               <label for="modalStudentRemaining" class="block text-xs font-semibold text-slate-700">สิทธิ์คอร์สปกติคงเหลือ (ครั้ง) *</label>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="stepModalQuota('modalStudentRemaining', -1)" aria-label="ลดสิทธิ์ปกติ 1 ครั้ง" class="hit-44 w-9 h-9 rounded-lg bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft font-bold text-sm flex items-center justify-center transition-colors cursor-pointer flex-shrink-0">−1</button>
@@ -2753,7 +2752,7 @@
             </div>
 
             <!-- Saturday Quota Box -->
-            <div class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-2">
+            <div id="modalSaturdayQuotaBox" class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-2">
               <label for="modalStudentSaturdayRemaining" class="block text-xs font-semibold text-slate-700">สิทธิ์คอร์สวันเสาร์คงเหลือ (ครั้ง)</label>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="stepModalQuota('modalStudentSaturdayRemaining', -1)" aria-label="ลดสิทธิ์วันเสาร์ 1 ครั้ง" class="hit-44 w-9 h-9 rounded-lg bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft font-bold text-sm flex items-center justify-center transition-colors cursor-pointer flex-shrink-0">−1</button>
@@ -2776,19 +2775,19 @@
         </div>
 
         <!-- Sports Science Metrics -->
-        <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
-          <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
-            <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-600"></i>
+        <div class="p-3 bg-nike-cloud border border-nike-hairlineSoft rounded-xl space-y-2">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-nike-ink">
+            <i data-lucide="activity" class="w-3.5 h-3.5 text-nike-ash"></i>
             <span>สมรรถภาพทางกาย (Sports Science Metrics)</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label for="modalStudentVJump" class="block text-xs font-semibold text-slate-700 mb-0.5">Vertical Jump (ซม.)</label>
-              <input type="number" id="modalStudentVJump" placeholder="เช่น 42" class="w-full min-h-[44px] bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono font-bold text-emerald-900">
+              <input type="number" id="modalStudentVJump" placeholder="เช่น 42" class="w-full min-h-[44px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono font-bold text-dbo-navy">
             </div>
             <div>
               <label for="modalStudentLongJump" class="block text-xs font-semibold text-slate-700 mb-0.5">Long Jump (ซม.)</label>
-              <input type="number" id="modalStudentLongJump" placeholder="เช่น 168" class="w-full min-h-[44px] bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono font-bold text-emerald-900">
+              <input type="number" id="modalStudentLongJump" placeholder="เช่น 168" class="w-full min-h-[44px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono font-bold text-dbo-navy">
             </div>
           </div>
         </div>
@@ -2891,20 +2890,20 @@
           </div>
 
           <!-- Assistant Coaches Check-in (Who attended this session) -->
-          <div class="pt-2 border-t border-slate-200/80 space-y-2">
+          <div class="pt-2.5 border-t border-slate-200/80 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="user-check" class="w-3.5 h-3.5 text-purple-700"></i>
-                <span>เช็คชื่อผู้ช่วยโค้ชที่เข้าสอน</span>
+                <i data-lucide="user-check" class="w-3.5 h-3.5 text-nike-ash"></i>
+                <span>ผู้ช่วยโค้ชที่เข้าสอน</span>
               </span>
-              <span id="recordModalAsstCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-900">0 คน</span>
+              <span id="recordModalAsstCount" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-nike-ink border border-nike-hairlineSoft">0 คน</span>
             </div>
-            <div id="recordAssistantCoachesContainer" class="flex flex-wrap gap-1.5">
+            <div id="recordAssistantCoachesContainer" class="flex flex-wrap gap-2">
               <!-- Dynamically populated assistant coach toggle chips -->
             </div>
             <div class="flex items-center gap-1.5">
-              <input type="text" id="recordCustomAsstInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomAssistantToRecord();}" placeholder="พิมพ์ชื่อผู้ช่วยโค้ชเพิ่มเติมเฉพาะรอบนี้..." class="flex-1 min-h-[38px] bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-800 focus:outline-none focus:border-purple-700">
-              <button type="button" onclick="addCustomAssistantToRecord()" class="hit-44 h-[38px] px-3 rounded-lg text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 transition-colors cursor-pointer whitespace-nowrap">
+              <input type="text" id="recordCustomAsstInput" aria-label="ชื่อผู้ช่วยโค้ชเพิ่มเติม" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomAssistantToRecord();}" placeholder="พิมพ์ชื่อผู้ช่วยโค้ชเพิ่มเติม..." class="flex-1 min-h-[42px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-dbo-navy">
+              <button type="button" onclick="addCustomAssistantToRecord()" class="hit-44 h-[42px] px-3.5 rounded-lg text-xs font-semibold bg-white hover:bg-nike-cloud text-nike-ink border border-nike-hairlineSoft transition-colors cursor-pointer whitespace-nowrap">
                 + เพิ่มผู้ช่วย
               </button>
             </div>
@@ -2915,12 +2914,12 @@
         <div class="space-y-2.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="check-square" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <i data-lucide="check-square" class="w-3.5 h-3.5 text-nike-ash"></i>
               <span>รายชื่อนักเรียน</span>
             </span>
-            <!-- Quick filters & buttons (Slim 30px chips with 44px invisible hit area) -->
+            <!-- Quick filters & buttons (Slim 32px chips with 44px invisible hit area) -->
             <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="openQuickAddStudentFromCheckin()" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-bold bg-[#241044] hover:bg-[#38196B] text-[#DEB95B] border border-[#DEB95B]/60 inline-flex items-center gap-1 transition-colors cursor-pointer">
+              <button type="button" onclick="openQuickAddStudentFromCheckin()" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-semibold bg-nike-ink hover:bg-black text-white inline-flex items-center gap-1 transition-colors cursor-pointer">
                 <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                 <span>เพิ่มรายชื่อเด็ก</span>
               </button>
@@ -2945,30 +2944,30 @@
           </div>
 
           <!-- Section 2.5: Walk-in / Single-Session Students -->
-          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+          <div class="p-3.5 rounded-xl bg-nike-cloud border border-nike-hairlineSoft space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-amber-700"></i>
+              <span class="text-xs font-bold text-nike-ink flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-nike-ash"></i>
                 <span>นักเรียนรายครั้ง (Walk-in) รอบนี้</span>
               </span>
-              <span id="recordModalWalkInCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200/80 text-amber-950">0 คน</span>
+              <span id="recordModalWalkInCount" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-nike-ink border border-nike-hairlineSoft">0 คน</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
-              <input type="text" id="recordWalkInNameInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addWalkInStudentToRecord();}" placeholder="พิมพ์ชื่อน้องรายครั้ง เช่น น้องเปา" class="sm:col-span-6 min-h-[40px] bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-amber-600">
-              <input type="text" id="recordWalkInNoteInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addWalkInStudentToRecord();}" placeholder="หมายเหตุ/ค่าเรียน (ไม่บังคับ) เช่น 450 บ." class="sm:col-span-4 min-h-[40px] bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-amber-600">
-              <button type="button" onclick="addWalkInStudentToRecord()" class="sm:col-span-2 min-h-[40px] px-3 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-colors cursor-pointer whitespace-nowrap">
+              <input type="text" id="recordWalkInNameInput" aria-label="ชื่อนักเรียนรายครั้ง" onkeydown="if(event.key==='Enter'){event.preventDefault();addWalkInStudentToRecord();}" placeholder="พิมพ์ชื่อน้องรายครั้ง เช่น น้องเปา" class="sm:col-span-6 min-h-[42px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-dbo-navy">
+              <input type="text" id="recordWalkInNoteInput" aria-label="หมายเหตุหรือค่าเรียนรายครั้ง" onkeydown="if(event.key==='Enter'){event.preventDefault();addWalkInStudentToRecord();}" placeholder="หมายเหตุ/ค่าเรียน เช่น 450 บ." class="sm:col-span-4 min-h-[42px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-dbo-navy">
+              <button type="button" onclick="addWalkInStudentToRecord()" class="sm:col-span-2 min-h-[42px] px-3 rounded-lg text-xs font-semibold bg-nike-ink hover:bg-black text-white transition-colors cursor-pointer whitespace-nowrap">
                 + เพิ่มรายครั้ง
               </button>
             </div>
             <div id="recordWalkInListContainer" class="flex flex-wrap gap-1.5">
-              <span class="text-[11px] text-amber-800/70 italic">ยังไม่มีนักเรียนรายครั้งในรอบนี้</span>
+              <span class="text-[11px] text-nike-mute italic">ยังไม่มีนักเรียนรายครั้งในรอบนี้</span>
             </div>
           </div>
 
           <!-- Summary Count Bar inside modal -->
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 flex-wrap text-xs">
             <span class="text-slate-700">
-              มาเรียน: <strong id="recordModalAttendingCount" class="font-mono text-emerald-700 font-bold">0</strong> คน • รายครั้ง: <strong id="recordModalWalkInSummaryCount" class="font-mono text-amber-700 font-bold">0</strong> คน • ลา: <strong id="recordModalLeaveCount" class="font-mono text-amber-600 font-bold">0</strong> คน • ยังไม่ระบุ: <strong id="recordModalAbsentCount" class="font-mono text-slate-500 font-bold">54</strong> คน
+              มาเรียน: <strong id="recordModalAttendingCount" class="font-mono text-emerald-700 font-bold">0</strong> คน • รายครั้ง: <strong id="recordModalWalkInSummaryCount" class="font-mono text-nike-ink font-bold">0</strong> คน • ลา: <strong id="recordModalLeaveCount" class="font-mono text-amber-700 font-bold">0</strong> คน • ยังไม่ระบุ: <strong id="recordModalAbsentCount" class="font-mono text-slate-500 font-bold">54</strong> คน
             </span>
             <span class="text-xs text-slate-500 font-mono">
               *คอร์สปกติหักสิทธิ์ 1 ครั้ง (รายเดือน/รายครั้งไม่หักโควตา)
@@ -2977,14 +2976,14 @@
         </div>
 
         <!-- Section 3: Push Notification Toggle -->
-        <div id="recordPushOptions" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3">
+        <div id="recordPushOptions" class="p-3 rounded-xl bg-nike-cloud border border-nike-hairlineSoft flex items-center justify-between gap-3">
           <label for="recordSendPushCheckbox" class="flex items-center gap-2.5 min-h-[44px] cursor-pointer">
-            <input type="checkbox" id="recordSendPushCheckbox" checked class="w-5 h-5 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer flex-shrink-0">
-            <span class="text-xs font-semibold text-slate-900">
+            <input type="checkbox" id="recordSendPushCheckbox" checked class="w-5 h-5 accent-[#241044] rounded border-slate-300 cursor-pointer flex-shrink-0">
+            <span class="text-xs font-semibold text-nike-ink">
               แจ้งเตือนผู้ปกครอง
             </span>
           </label>
-          <span class="text-xs text-emerald-800 font-medium hidden sm:inline">แจ้งเวลาเข้าเรียน & สิทธิ์คงเหลือ</span>
+          <span class="text-xs text-nike-mute font-medium hidden sm:inline">แจ้งเวลาเข้าเรียน & สิทธิ์คงเหลือ</span>
         </div>
       </div>
 
@@ -2993,7 +2992,7 @@
         <button type="button" onclick="closeTeachingRecordModal()" class="btn-touch min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
           ยกเลิก
         </button>
-        <button type="button" onclick="saveTeachingRecordFromModal()" id="btnSaveTeachingRecord" class="btn-touch min-h-[44px] px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-2 transition-colors cursor-pointer">
+        <button type="button" onclick="saveTeachingRecordFromModal()" id="btnSaveTeachingRecord" class="btn-touch min-h-[44px] px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-dbo-navy hover:bg-black text-white flex items-center gap-2 transition-colors cursor-pointer">
           <i data-lucide="check-circle" class="w-4 h-4"></i>
           <span>บันทึกเช็กชื่อ</span>
         </button>
@@ -3006,7 +3005,7 @@
     <div class="card-clean max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-bold">
+          <div class="w-10 h-10 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center font-bold flex-shrink-0">
             <i data-lucide="calendar" class="w-5 h-5"></i>
           </div>
           <div>
@@ -3014,73 +3013,73 @@
             <p class="text-[11px] text-slate-500">ปรับเปลี่ยนข้อมูลคลาส หัวข้อซ้อม และโค้ชที่จะเข้าสอนในแต่ละวัน</p>
           </div>
         </div>
-        <button type="button" onclick="closeEditScheduleModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeEditScheduleModal()" aria-label="ปิดแก้ไขตารางฝึกซ้อม" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <div class="space-y-4 text-xs">
+      <div class="space-y-3.5 text-xs">
         <!-- Weekly Theme / Focus -->
-        <div class="p-3.5 rounded-2xl bg-[#FBF4DD] border border-[#DEB95B] space-y-1.5">
-          <strong class="text-[#241044] font-extrabold block text-sm">เป้าหมาย / หัวข้อหลักประจำสัปดาห์ (Weekly Focus)</strong>
-          <input type="text" id="schWeekTheme" placeholder="เช่น สัปดาห์นี้เน้น: การเคลื่อนที่โดยไม่มีบอล (Off-Ball Movement) & เกมรับโซน 2-3" class="w-full bg-white border border-[#DEB95B] rounded-xl px-3 py-2 text-xs text-[#241044] font-semibold">
+        <div class="p-3.5 rounded-2xl bg-nike-cloud border border-nike-hairlineSoft space-y-1.5">
+          <label for="schWeekTheme" class="text-[#241044] font-extrabold block text-sm">เป้าหมาย / หัวข้อหลักประจำสัปดาห์</label>
+          <input type="text" id="schWeekTheme" placeholder="เช่น สัปดาห์นี้เน้น: การเคลื่อนที่โดยไม่มีบอล & เกมรับโซน 2-3" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-[#241044] font-semibold">
         </div>
 
         <!-- Monday -->
-        <div class="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2">
-          <strong class="text-amber-950 font-bold block text-sm">วันจันทร์ (17:30 - 19:30 น.)</strong>
+        <div class="p-3.5 rounded-2xl bg-nike-cloud border border-nike-hairlineSoft space-y-2">
+          <strong class="text-nike-ink font-bold block text-sm">วันจันทร์ (17:30 - 19:30 น.)</strong>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
+            <label for="schCoachMon" class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
             <input type="text" id="schCoachMon" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-dbo-navy font-semibold">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
+            <label for="schTopicMon" class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
             <textarea id="schTopicMon" rows="2" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800"></textarea>
           </div>
         </div>
 
         <!-- Tuesday -->
-        <div class="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2">
-          <strong class="text-amber-950 font-bold block text-sm">วันอังคาร (17:30 - 19:30 น.)</strong>
+        <div class="p-3.5 rounded-2xl bg-nike-cloud border border-nike-hairlineSoft space-y-2">
+          <strong class="text-nike-ink font-bold block text-sm">วันอังคาร (17:30 - 19:30 น.)</strong>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
+            <label for="schCoachTue" class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
             <input type="text" id="schCoachTue" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-dbo-navy font-semibold">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
+            <label for="schTopicTue" class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
             <textarea id="schTopicTue" rows="2" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800"></textarea>
           </div>
         </div>
 
         <!-- Thursday -->
-        <div class="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2">
-          <strong class="text-amber-950 font-bold block text-sm">วันพฤหัสบดี (17:30 - 19:30 น.)</strong>
+        <div class="p-3.5 rounded-2xl bg-nike-cloud border border-nike-hairlineSoft space-y-2">
+          <strong class="text-nike-ink font-bold block text-sm">วันพฤหัสบดี (17:30 - 19:30 น.)</strong>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
+            <label for="schCoachThu" class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
             <input type="text" id="schCoachThu" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-dbo-navy font-semibold">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
+            <label for="schTopicThu" class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
             <textarea id="schTopicThu" rows="2" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800"></textarea>
           </div>
         </div>
 
         <!-- Saturday -->
-        <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-2">
-          <strong class="text-indigo-950 font-bold block text-sm">วันเสาร์ (16:00 - 17:30 น.)</strong>
+        <div class="p-3.5 rounded-2xl bg-nike-cloud border border-nike-hairlineSoft space-y-2">
+          <strong class="text-nike-ink font-bold block text-sm">วันเสาร์ (16:00 - 17:30 น.)</strong>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
+            <label for="schCoachSat" class="block text-[11px] font-semibold text-slate-700 mb-0.5">โค้ชที่จะเข้าสอน</label>
             <input type="text" id="schCoachSat" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-dbo-navy font-semibold">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
+            <label for="schTopicSat" class="block text-[11px] font-semibold text-slate-700 mb-0.5">หัวข้อฝึกซ้อม / รายละเอียดคลาส</label>
             <textarea id="schTopicSat" rows="2" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800"></textarea>
           </div>
         </div>
 
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="closeEditScheduleModal()" class="btn-touch flex-1 py-2 rounded-xl text-xs bg-slate-100 text-slate-700 hover:bg-slate-200 transition">ยกเลิก</button>
-          <button type="button" onclick="saveWeeklyScheduleData()" class="btn-touch flex-1 py-2 rounded-xl text-xs font-bold bg-dbo-navy text-white hover:bg-slate-800 transition shadow-xs">บันทึกตารางสัปดาห์</button>
+          <button type="button" onclick="saveWeeklyScheduleData()" class="btn-touch flex-1 py-2 rounded-xl text-xs font-bold bg-dbo-navy text-white hover:bg-black transition">บันทึกตารางสัปดาห์</button>
         </div>
       </div>
     </div>
@@ -3091,7 +3090,7 @@
     <div class="card-clean max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-bold">
+          <div class="w-10 h-10 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center font-bold flex-shrink-0">
             <i data-lucide="users-2" class="w-5 h-5"></i>
           </div>
           <div>
@@ -3099,7 +3098,7 @@
             <p class="text-[11px] text-slate-500">กำหนดเบอร์โทรเข้าสู่ระบบ และดูสรุปเวลาสอนเพื่อเบิกจ่ายค่าตอบแทน</p>
           </div>
         </div>
-        <button type="button" onclick="closeAssistantCoachModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeAssistantCoachModal()" aria-label="ปิดจัดการผู้ช่วยโค้ช" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -3112,15 +3111,15 @@
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
               <strong class="text-slate-900 text-sm">ผู้ช่วยโค้ชคนที่ 1</strong>
             </div>
-            <span id="asstSummary1Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">สอน 0 ครั้งเดือนนี้</span>
+            <span id="asstSummary1Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft">สอน 0 ครั้งเดือนนี้</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">ชื่อ-นามสกุล / ชื่อเรียก</label>
+              <label for="asstName1" class="block text-[11px] font-semibold text-slate-600 mb-0.5">ชื่อ-นามสกุล / ชื่อเรียก</label>
               <input type="text" id="asstName1" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-dbo-navy font-semibold">
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">เบอร์โทรศัพท์ (ใช้ล็อกอิน)</label>
+              <label for="asstPhone1" class="block text-[11px] font-semibold text-slate-600 mb-0.5">เบอร์โทรศัพท์ (ใช้ล็อกอิน)</label>
               <input type="tel" id="asstPhone1" placeholder="09x-xxx-xxxx" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-dbo-navy">
             </div>
           </div>
@@ -3136,15 +3135,15 @@
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
               <strong class="text-slate-900 text-sm">ผู้ช่วยโค้ชคนที่ 2</strong>
             </div>
-            <span id="asstSummary2Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">สอน 0 ครั้งเดือนนี้</span>
+            <span id="asstSummary2Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft">สอน 0 ครั้งเดือนนี้</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">ชื่อ-นามสกุล / ชื่อเรียก</label>
+              <label for="asstName2" class="block text-[11px] font-semibold text-slate-600 mb-0.5">ชื่อ-นามสกุล / ชื่อเรียก</label>
               <input type="text" id="asstName2" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-dbo-navy font-semibold">
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">เบอร์โทรศัพท์ (ใช้ล็อกอิน)</label>
+              <label for="asstPhone2" class="block text-[11px] font-semibold text-slate-600 mb-0.5">เบอร์โทรศัพท์ (ใช้ล็อกอิน)</label>
               <input type="tel" id="asstPhone2" placeholder="09x-xxx-xxxx" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-dbo-navy">
             </div>
           </div>
@@ -3181,14 +3180,14 @@
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 flex-shrink-0">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs">
+          <div class="w-10 h-10 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center font-bold flex-shrink-0">
             <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
           </div>
           <div>
             <h3 class="text-base sm:text-lg font-bold text-dbo-navy">ยอดเข้าเรียนรายวัน</h3>
           </div>
         </div>
-        <button type="button" onclick="closeAttendanceHistoryModal()" aria-label="ปิดยอดรายวัน" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeAttendanceHistoryModal()" aria-label="ปิดยอดรายวัน" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -3228,7 +3227,7 @@
     <div class="card-clean max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center font-semibold">
+          <div class="w-10 h-10 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center font-semibold flex-shrink-0">
             <i data-lucide="link" class="w-5 h-5"></i>
           </div>
           <div>
@@ -3236,14 +3235,14 @@
             <p class="text-[11px] text-slate-500">เชื่อมต่อเบอร์โทรศัพท์เพื่อดูจำนวนครั้งคงเหลือและประวัติการเรียนแบบเรียลไทม์</p>
           </div>
         </div>
-        <button type="button" onclick="closeParentLinkModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeParentLinkModal()" aria-label="ปิดผูกเบอร์โทรศัพท์" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <form onsubmit="handleParentLinkSubmit(event)" class="space-y-3.5 text-left text-xs">
         <div>
-          <label class="block font-medium text-slate-700 mb-1">เบอร์โทรศัพท์ผู้ปกครอง (10 หลัก) <span class="text-rose-500">*</span></label>
+          <label for="linkParentPhone" class="block font-medium text-slate-700 mb-1">เบอร์โทรศัพท์ผู้ปกครอง (10 หลัก) <span class="text-rose-500">*</span></label>
           <input 
             type="tel" 
             id="linkParentPhone" 
@@ -3252,11 +3251,11 @@
             required
             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm focus:outline-none focus:border-dbo-navy focus:bg-white"
           >
-          <p class="text-[10px] text-slate-400 mt-0.5">เบอร์นี้จะใช้ในการล็อกอินเข้าดูสิทธิ์คงเหลือของน้องในครั้งถัดไป</p>
+          <p class="text-[11px] text-nike-mute mt-0.5">เบอร์นี้จะใช้ในการล็อกอินเข้าดูสิทธิ์คงเหลือของน้องในครั้งถัดไป</p>
         </div>
 
         <div>
-          <label class="block font-medium text-slate-700 mb-1">ชื่อ-นามสกุล หรือชื่อเรียกของผู้ปกครอง <span class="text-rose-500">*</span></label>
+          <label for="linkParentName" class="block font-medium text-slate-700 mb-1">ชื่อ-นามสกุล หรือชื่อเรียกของผู้ปกครอง <span class="text-rose-500">*</span></label>
           <input 
             type="text" 
             id="linkParentName" 
@@ -3266,35 +3265,29 @@
           >
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block font-medium text-slate-700 mb-1">ความสัมพันธ์ <span class="text-rose-500">*</span></label>
-            <select id="linkRelation" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium focus:outline-none focus:border-dbo-navy focus:bg-white">
+            <label for="linkRelation" class="block font-medium text-slate-700 mb-1">ความสัมพันธ์ <span class="text-rose-500">*</span></label>
+            <select id="linkRelation" class="w-full min-h-[42px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium focus:outline-none focus:border-dbo-navy focus:bg-white">
               <option value="คุณแม่">คุณแม่</option>
               <option value="คุณพ่อ">คุณพ่อ</option>
               <option value="ผู้ปกครอง">ผู้ปกครอง / ญาติ</option>
             </select>
           </div>
           <div>
-            <label class="block font-medium text-slate-700 mb-1">เลือกลูกหลานในอคาเดมี่ <span class="text-rose-500">*</span></label>
-            <select id="linkStudentSelect" onchange="handleLinkStudentChange(this.value)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold focus:outline-none focus:border-dbo-navy focus:bg-white">
-              <!-- Injected student options sorted by name -->
-            </select>
+            <label for="linkStudentNameInput" class="block font-medium text-slate-700 mb-1">ชื่อเล่นของนักเรียน <span class="text-rose-500">*</span></label>
+            <input
+              type="text"
+              id="linkStudentNameInput"
+              placeholder="เช่น ต้นพุด, บอสตัน"
+              required
+              class="w-full min-h-[42px] px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold text-dbo-navy focus:outline-none focus:border-dbo-navy focus:bg-white"
+            >
           </div>
         </div>
 
-        <div id="linkOtherStudentBox" class="hidden">
-          <label class="block font-medium text-slate-700 mb-1">ชื่อ-นามสกุล หรือชื่อเล่นของน้อง (กรณีไม่มีในรายชื่อ)</label>
-          <input 
-            type="text" 
-            id="linkOtherStudentName" 
-            placeholder="ระบุชื่อน้อง..." 
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-dbo-navy focus:bg-white"
-          >
-        </div>
-
         <div>
-          <label class="block font-medium text-slate-700 mb-1">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+          <label for="linkNote" class="block font-medium text-slate-700 mb-1">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
           <input 
             type="text" 
             id="linkNote" 
@@ -3305,39 +3298,141 @@
 
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-[11px] space-y-1">
           <div class="font-semibold flex items-center gap-1.5 text-slate-900">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-            <span>การเชื่อมต่อและซิงค์ข้อมูลเรียลไทม์:</span>
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-nike-ash"></i>
+            <span>คุ้มครองข้อมูลส่วนบุคคล (PDPA):</span>
           </div>
-          <p>เมื่อเลือกชื่อบุตรหลานและกดยืนยัน ระบบจะผูกเบอร์โทรศัพท์และอัปเดตข้อมูลจำนวนครั้งคงเหลือให้ตรงกันทุกเครื่องทั้งผู้ปกครองและทีมโค้ชทันที</p>
+          <p>ระบบไม่แสดงรายชื่อนักเรียนทั้งหมดต่อสาธารณะ เมื่อกรอกชื่อเล่นน้องและกดส่งคำขอ ทีมโค้ชจะตรวจสอบและอนุมัติผูกเบอร์ให้ตรงกับบัญชีน้องทันที</p>
         </div>
 
         <div class="flex items-center gap-2 pt-2">
           <button type="button" onclick="closeParentLinkModal()" class="btn-touch flex-1 py-2.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
             ยกเลิก
           </button>
-          <button type="submit" class="btn-touch flex-1 py-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+          <button type="submit" class="btn-touch flex-1 py-2.5 rounded-lg text-xs font-semibold bg-dbo-navy hover:bg-black text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
             <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-            <span>ยืนยันผูกเบอร์ & ดูข้อมูลน้อง</span>
+            <span>ส่งคำขอผูกเบอร์</span>
           </button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- STAFF / ADMIN 4-DIGIT PIN VERIFICATION MODAL -->
+  <div id="staffPinModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="card-clean bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-nike-hairlineSoft space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-nike-hairlineSoft">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center flex-shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-base font-bold text-nike-ink">ยืนยันรหัส PIN ทีมงาน</h3>
+            <p id="staffPinStaffName" class="text-xs text-nike-mute truncate">ทีมงาน DBO</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStaffPinModal()" aria-label="ปิดหน้าต่างยืนยันรหัส PIN" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="staffPinForm" onsubmit="handleStaffPinSubmit(event)" class="space-y-3.5">
+        <div class="space-y-1.5">
+          <label for="staffPinInput" class="block text-xs font-semibold text-nike-ink">กรอกรหัส PIN 4 หลักเพื่อเข้าสู่โหมดผู้ดูแล</label>
+          <input
+            type="password"
+            id="staffPinInput"
+            inputmode="numeric"
+            pattern="[0-9๐-๙]*"
+            maxlength="4"
+            required
+            autocomplete="current-password"
+            placeholder="••••"
+            class="w-full h-12 px-4 bg-nike-cloud border border-nike-hairlineSoft rounded-xl text-center text-2xl font-mono font-bold tracking-[0.55em] text-nike-ink placeholder-nike-mute focus:outline-none focus:border-nike-ink focus:bg-white transition-colors"
+          >
+          <div id="staffPinError" role="alert" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeStaffPinModal()" class="btn-touch flex-1 h-10 rounded-xl text-xs font-semibold bg-nike-cloud hover:bg-neutral-200/80 text-nike-ink border border-nike-hairlineSoft cursor-pointer transition-colors">
+            ยกเลิก
+          </button>
+          <button type="submit" id="btnSubmitStaffPin" class="btn-touch flex-1 h-11 rounded-xl text-xs font-semibold bg-nike-ink hover:bg-black text-white flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+            <span>ยืนยันเข้าสู่ระบบ</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CHANGE STAFF PIN MODAL (Coach / Admin Self-Service) -->
+  <div id="changeStaffPinModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="card-clean bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-nike-hairlineSoft space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-nike-hairlineSoft">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-nike-ink text-dbo-gold flex items-center justify-center flex-shrink-0">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-base font-bold text-nike-ink">เปลี่ยนรหัส PIN ทีมงาน</h3>
+            <p id="changePinStaffLabel" class="text-xs text-nike-mute truncate">บัญชีทีมงาน</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeChangeStaffPinModal()" aria-label="ปิดหน้าต่างเปลี่ยนรหัส PIN" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="changeStaffPinForm" onsubmit="handleChangeStaffPinSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label for="currentStaffPinInput" class="block font-semibold text-nike-ink mb-1">รหัส PIN ปัจจุบัน (4 หลัก)</label>
+          <input type="password" id="currentStaffPinInput" inputmode="numeric" maxlength="4" required autocomplete="current-password" placeholder="••••" class="w-full h-11 px-3.5 bg-nike-cloud border border-nike-hairlineSoft rounded-xl text-center text-lg font-mono font-bold tracking-[0.45em] text-nike-ink focus:outline-none focus:border-nike-ink focus:bg-white">
+        </div>
+        <div>
+          <label for="newStaffPinInput" class="block font-semibold text-nike-ink mb-1">รหัส PIN ใหม่ (ตัวเลข 4 หลัก)</label>
+          <input type="password" id="newStaffPinInput" inputmode="numeric" maxlength="4" required autocomplete="new-password" placeholder="••••" class="w-full h-11 px-3.5 bg-nike-cloud border border-nike-hairlineSoft rounded-xl text-center text-lg font-mono font-bold tracking-[0.45em] text-nike-ink focus:outline-none focus:border-nike-ink focus:bg-white">
+        </div>
+        <div>
+          <label for="confirmStaffPinInput" class="block font-semibold text-nike-ink mb-1">ยืนยันรหัส PIN ใหม่อีกครั้ง</label>
+          <input type="password" id="confirmStaffPinInput" inputmode="numeric" maxlength="4" required autocomplete="new-password" placeholder="••••" class="w-full h-11 px-3.5 bg-nike-cloud border border-nike-hairlineSoft rounded-xl text-center text-lg font-mono font-bold tracking-[0.45em] text-nike-ink focus:outline-none focus:border-nike-ink focus:bg-white">
+        </div>
+        <div id="changeStaffPinError" role="alert" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeChangeStaffPinModal()" class="btn-touch flex-1 h-10 rounded-xl text-xs font-semibold bg-nike-cloud hover:bg-neutral-200/80 text-nike-ink border border-nike-hairlineSoft cursor-pointer">
+            ยกเลิก
+          </button>
+          <button type="submit" id="btnSaveNewStaffPin" class="btn-touch flex-1 h-11 rounded-xl text-xs font-semibold bg-nike-ink hover:bg-black text-white flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>บันทึกรหัส PIN ใหม่</span>
+          </button>
+        </div>
+      </form>
+
+      <details id="adminPinResetSection" class="hidden pt-3 border-t border-nike-hairlineSoft">
+        <summary class="text-xs font-bold text-nike-ink cursor-pointer select-none flex items-center justify-between min-h-[36px]">
+          <span>รีเซ็ตรหัส PIN ทีมงานกลับเป็น 0000 (กรณีลืมรหัส)</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-nike-mute"></i>
+        </summary>
+        <div id="adminPinResetList" class="space-y-2 pt-2.5 max-h-48 overflow-y-auto"></div>
+      </details>
+    </div>
+  </div>
+
   <!-- SIBLING / MULTI-STUDENT SELECTION POPUP MODAL (Clean popup to choose which child to view) -->
   <div id="siblingSelectModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-[#DEB95B] space-y-4 max-h-[90dvh] overflow-y-auto">
+    <div class="card-clean bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-nike-hairlineSoft space-y-4 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-nike-hairlineSoft">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-[#241044] text-[#DEB95B] border border-[#DEB95B] flex items-center justify-center shadow-xs">
+          <div class="w-10 h-10 rounded-2xl bg-[#241044] text-[#DEB95B] flex items-center justify-center flex-shrink-0">
             <i data-lucide="users" class="w-5 h-5 text-[#DEB95B]"></i>
           </div>
           <div>
-            <h2 class="text-base sm:text-lg font-black text-[#241044]" data-i18n="sibling_modal_title">เลือกข้อมูลบุตรหลาน</h2>
+            <h2 id="siblingModalHeading" class="text-base sm:text-lg font-black text-[#241044]" data-i18n="sibling_modal_title">เลือกข้อมูลบุตรหลาน</h2>
             <p class="text-[11px] text-nike-mute" data-i18n="sibling_modal_subtitle">เข้าสู่ระบบบัญชีครอบครัว DBO</p>
           </div>
         </div>
-        <button type="button" onclick="closeSiblingSelectModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-colors">
+        <button type="button" onclick="closeSiblingSelectModal()" aria-label="ปิดหน้าต่างเลือกบุตรหลาน" class="hit-44 w-9 h-9 rounded-full bg-nike-cloud hover:bg-neutral-200 text-nike-ink flex items-center justify-center cursor-pointer transition-colors flex-shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -3346,12 +3441,6 @@
 
       <div id="siblingSelectCardsContainer" class="space-y-2.5">
         <!-- Dynamically populated student cards -->
-      </div>
-
-      <div class="pt-2">
-        <button type="button" onclick="closeSiblingSelectModal()" class="w-full py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer" data-i18n="close_btn">
-          ปิดหน้าต่าง
-        </button>
       </div>
     </div>
   </div>
@@ -3427,7 +3516,7 @@
             <p class="text-xs text-slate-500">ใช้งานแบบเต็มจอ เร็วขึ้น และรับการแจ้งเตือนบนหน้าจอล็อค</p>
           </div>
         </div>
-        <button type="button" onclick="closeIOSInstallModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <button type="button" onclick="closeIOSInstallModal()" aria-label="ปิดติดตั้งแอป" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -3491,14 +3580,14 @@
         </ul>
       </div>
 
-      <label class="flex items-start gap-2.5 text-xs font-semibold text-[#241044] cursor-pointer select-none">
-        <input type="checkbox" id="pdpaConsentCheckbox" checked class="mt-0.5 w-4 h-4 accent-[#241044] rounded">
+      <label for="pdpaConsentCheckbox" class="flex items-center gap-3 min-h-[44px] py-1 text-xs font-semibold text-[#241044] cursor-pointer select-none">
+        <input type="checkbox" id="pdpaConsentCheckbox" checked class="w-5 h-5 accent-[#241044] rounded flex-shrink-0">
         <span>ข้าพเจ้ารับทราบและยินยอมให้ DBO Basketball Academy จัดเก็บและใช้ข้อมูลข้างต้นเพื่อการฝึกซ้อมและการส่งแข่งขันกีฬา</span>
       </label>
 
-      <button type="button" onclick="acceptPdpaConsent()" class="btn-touch w-full py-3 rounded-full font-extrabold text-xs sm:text-sm bg-[#241044] hover:bg-[#38196B] text-[#DEB95B] border border-[#DEB95B] flex items-center justify-center gap-2 cursor-pointer shadow-md">
+      <button type="button" onclick="acceptPdpaConsent()" class="btn-touch w-full py-3 rounded-full font-extrabold text-xs sm:text-sm bg-[#241044] hover:bg-black text-white flex items-center justify-center gap-2 cursor-pointer">
         <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-        <span>ยอมรับและเข้าใช้งานระบบ (Accept & Continue)</span>
+        <span>ยอมรับและเข้าใช้งานระบบ</span>
       </button>
     </div>
   </div>
@@ -3518,7 +3607,7 @@
             <p class="text-[11px] text-slate-500">ใช้คำนวณรุ่น U8–U18 อัตโนมัติสำหรับส่งแข่งขันบาสเกตบอล</p>
           </div>
         </div>
-        <button type="button" onclick="closeAthleteProfileModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <button type="button" onclick="closeAthleteProfileModal()" aria-label="ปิดข้อมูลนักกีฬา" class="hit-44 w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer flex-shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -3526,43 +3615,43 @@
       <form onsubmit="saveAthleteProfileModal(event)" class="space-y-3.5 text-xs">
         <input type="hidden" id="athleteModalStudentId">
 
-        <div class="p-3 rounded-xl bg-[#FBF4DD]/70 border border-[#DEB95B] flex items-center justify-between">
+        <div class="p-3 rounded-xl bg-nike-cloud border border-nike-hairlineSoft flex items-center justify-between">
           <span class="font-bold text-[#241044]">รุ่นอายุการแข่งขันปัจจุบัน:</span>
           <span id="athleteModalUCategoryBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-[#241044] text-[#DEB95B]">รอกรอกวันเกิด</span>
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">ชื่อ - นามสกุลจริง (ตามบัตรประชาชน / สูติบัตร)</label>
+          <label for="athleteModalFullName" class="block font-bold text-slate-700 mb-1">ชื่อ - นามสกุลจริง (ตามบัตรประชาชน / สูติบัตร)</label>
           <input type="text" id="athleteModalFullName" placeholder="เช่น ด.ช. วินแฟลค พัฒนาดี" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-[#241044] focus:outline-none focus:border-[#241044] focus:bg-white">
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">วัน/เดือน/ปีเกิด (ค.ศ.)</label>
+          <label for="athleteModalBirthDate" class="block font-bold text-slate-700 mb-1">วัน/เดือน/ปีเกิด (ค.ศ.)</label>
           <input type="date" id="athleteModalBirthDate" onchange="previewAthleteModalUCategory()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-[#241044] focus:outline-none focus:border-[#241044] focus:bg-white">
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">เลขประจำตัวประชาชน 13 หลัก (ใช้ขึ้นทะเบียนนักกีฬาแข่ง)</label>
+          <label for="athleteModalCitizenId" class="block font-bold text-slate-700 mb-1">เลขประจำตัวประชาชน 13 หลัก (ใช้ขึ้นทะเบียนนักกีฬาแข่ง)</label>
           <input type="text" id="athleteModalCitizenId" maxlength="17" placeholder="x-xxxx-xxxxx-xx-x (13 หลัก)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-semibold text-[#241044] focus:outline-none focus:border-[#241044] focus:bg-white">
-          <span class="text-[10px] text-slate-400 block mt-0.5">* ข้อมูลได้รับการคุ้มครองตาม PDPA สำหรับส่งรายชื่อแข่งขันเท่านั้น</span>
+          <span class="text-[11px] text-nike-mute block mt-0.5">* ข้อมูลได้รับการคุ้มครองตาม PDPA สำหรับส่งรายชื่อแข่งขันเท่านั้น</span>
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1.5">วันที่น้องลงเรียนประจำสัปดาห์ (แสดงชื่อในเพื่อนร่วมคลาสอัตโนมัติ)</label>
+          <span class="block font-bold text-slate-700 mb-1.5">วันที่น้องลงเรียนประจำสัปดาห์ (แสดงชื่อในเพื่อนร่วมคลาสอัตโนมัติ)</span>
           <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <label class="flex items-center gap-2 min-h-[44px] p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
               <input type="checkbox" id="athleteDay-mon" checked class="w-4 h-4 accent-[#241044]">
               <span class="font-semibold text-slate-800">วันจันทร์ (17:30-19:30)</span>
             </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <label class="flex items-center gap-2 min-h-[44px] p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
               <input type="checkbox" id="athleteDay-tue" checked class="w-4 h-4 accent-[#241044]">
               <span class="font-semibold text-slate-800">วันอังคาร (17:30-19:30)</span>
             </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <label class="flex items-center gap-2 min-h-[44px] p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
               <input type="checkbox" id="athleteDay-thu" checked class="w-4 h-4 accent-[#241044]">
               <span class="font-semibold text-slate-800">วันพฤหัสฯ (17:30-19:30)</span>
             </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <label class="flex items-center gap-2 min-h-[44px] p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
               <input type="checkbox" id="athleteDay-sat" class="w-4 h-4 accent-[#241044]">
               <span class="font-semibold text-slate-800">วันเสาร์ (16:00-17:30)</span>
             </label>
@@ -3571,7 +3660,7 @@
 
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="closeAthleteProfileModal()" class="btn-touch flex-1 py-2.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">ยกเลิก</button>
-          <button type="submit" class="btn-touch flex-1 py-2.5 rounded-full text-xs font-extrabold bg-[#241044] text-[#DEB95B] border border-[#DEB95B]">บันทึกข้อมูลนักกีฬา</button>
+          <button type="submit" class="btn-touch flex-1 py-2.5 rounded-full text-xs font-extrabold bg-[#241044] text-white hover:bg-black">บันทึกข้อมูลนักกีฬา</button>
         </div>
       </form>
     </div>
@@ -3638,21 +3727,21 @@
   <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT APPLICATION CORE (Node.js & Modules)  -->
   <!-- ======================================================== -->
-  <script src="js/config/constants.js?v=22.1"></script>
-  <script src="js/config/initialData.js?v=22.1"></script>
-  <script src="js/state/siblingSync.js?v=22.1"></script>
-  <script src="js/state/store.js?v=22.1"></script>
-  <script src="js/state/cloudSync.js?v=22.1"></script>
-  <script src="js/modules/notification.js?v=22.1"></script>
-  <script src="js/modules/i18n.js?v=22.1"></script>
-  <script src="js/modules/auth.js?v=22.1"></script>
-  <script src="js/modules/parent.js?v=22.1"></script>
-  <script src="js/modules/coach.js?v=22.1"></script>
-  <script src="js/modules/attendance.js?v=22.1"></script>
-  <script src="js/modules/courtExpenses.js?v=22.1"></script>
-  <script src="js/modules/schedule.js?v=22.1"></script>
-  <script src="js/modules/coachBoard.js?v=22.1"></script>
-  <script src="js/modules/pwa.js?v=22.1"></script>
-  <script src="js/app.js?v=22.1"></script>
+  <script src="js/config/constants.js?v=23.0"></script>
+  <script src="js/config/initialData.js?v=23.0"></script>
+  <script src="js/state/siblingSync.js?v=23.0"></script>
+  <script src="js/state/store.js?v=23.0"></script>
+  <script src="js/state/cloudSync.js?v=23.0"></script>
+  <script src="js/modules/notification.js?v=23.0"></script>
+  <script src="js/modules/i18n.js?v=23.0"></script>
+  <script src="js/modules/auth.js?v=23.0"></script>
+  <script src="js/modules/parent.js?v=23.0"></script>
+  <script src="js/modules/coach.js?v=23.0"></script>
+  <script src="js/modules/attendance.js?v=23.0"></script>
+  <script src="js/modules/courtExpenses.js?v=23.0"></script>
+  <script src="js/modules/schedule.js?v=23.0"></script>
+  <script src="js/modules/coachBoard.js?v=23.0"></script>
+  <script src="js/modules/pwa.js?v=23.0"></script>
+  <script src="js/app.js?v=23.0"></script>
 </body>
 </html>

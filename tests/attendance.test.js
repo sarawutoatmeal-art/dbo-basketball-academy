@@ -330,3 +330,606 @@ test('Coach Board landscape mode spreads 5v5 tokens across distinct coordinates'
   assert.equal(halfTokens.filter(t => t.kind === 'defense').length, 3);
   assert.equal(halfTokens.filter(t => t.kind === 'ball').length, 1);
 });
+
+test('Sibling switch stays silent and preserves current tab when requested', () => {
+  const c1 = { id: 14, name: 'บอสตัน', phone: '0902672805', remaining: 4, pdpaConsentAcceptedAt: '2026-11-01T00:00:00Z' };
+  const c2 = { id: 15, name: 'ฮาเด้น', phone: '0902672805', remaining: 6, pdpaConsentAcceptedAt: '2026-11-01T00:00:00Z' };
+  const toasts = [];
+  const tabs = [];
+  const app = vm.createContext({
+    window: { innerWidth: 393 },
+    students: [c1, c2],
+    loggedInStudent: c1,
+    isCoachAuth: false,
+    currentStaff: null,
+    localStorage: { setItem() {}, removeItem() {} },
+    sessionStorage: { setItem() {}, removeItem() {} },
+    document: { getElementById: () => null, querySelector: () => null },
+    lucide: { createIcons() {} },
+    showToast: msg => toasts.push(msg),
+    triggerTelegramPush: () => assert.fail('Login/sibling switch should not fire top banner'),
+    switchTab: tab => tabs.push(tab),
+    renderParentView() {}
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
+
+  app.switchSibling(15, true);
+  assert.equal(app.loggedInStudent.id, 15);
+  assert.equal(toasts.length, 0);
+  assert.equal(tabs.length, 0);
+});
+
+test('Calendar day modal hides parent RSVP actions when logged in as staff/admin', () => {
+  const mkClassList = () => {
+    const set = new Set();
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const els = {
+    calendarDayModal: { classList: mkClassList(), firstElementChild: { scrollTop: 0 } },
+    calModalTitle: { innerText: '' },
+    calModalCoachPanel: { classList: mkClassList() },
+    calModalParentActionBox: { classList: mkClassList() }
+  };
+  const app = loadAttendance({
+    isCoachAuth: true,
+    currentStaff: { name: 'คุณไอริส', role: 'ฝ่ายประสานงานดูแลระบบ' },
+    calendarDayOverrides: {},
+    document: { getElementById: id => els[id] || null, querySelectorAll: () => [] },
+    lucide: { createIcons() {} }
+  });
+  app.getTodayDateKey = () => '2026-12-04';
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/schedule.js'), 'utf8'), app);
+
+  app.openCalendarDayModal(5, 6, true, false, '2026-12-05', true);
+  assert.equal(els.calModalCoachPanel.classList.contains('hidden'), false);
+  assert.equal(els.calModalParentActionBox.classList.contains('hidden'), true);
+});
+
+test('Student form modal progressively discloses course-specific fields and strips duplicate น้อง prefix', () => {
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const els = {
+    modalStudentCourseType: { value: 'regular', dataset: { originalCourseType: 'regular' } },
+    modalStudentStartDate: { value: '2026-12-04' },
+    modalCourseCycleNoticeBox: { className: '', innerHTML: '' },
+    modalStartDateContainer: { classList: mkClassList() },
+    modalQuotaControlBox: { classList: mkClassList() },
+    modalQuotaGrid: { className: '' },
+    modalRegularQuotaBox: { classList: mkClassList() },
+    modalSaturdayQuotaBox: { classList: mkClassList() },
+    modalStudentRemaining: { value: '10', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } },
+    modalStudentSaturdayRemaining: { value: '0' },
+    modalStudentId: { value: '' },
+    modalStudentName: { value: '  น้อง   เปา  ' },
+    modalStudentPhone: { value: '0811112222' },
+    modalStudentRemark: { value: '' },
+    modalStudentRemarkOat: { value: '' },
+    modalStudentRemarkOak: { value: '' },
+    modalStudentVJump: { value: '' },
+    modalStudentLongJump: { value: '' },
+    studentFormModal: { classList: mkClassList() }
+  };
+  const students = [];
+  const app = vm.createContext({
+    students,
+    currentStaff: { name: 'คุณไอริส', role: 'ฝ่ายประสานงานดูแลระบบ' },
+    loggedInStudent: null,
+    dailyAttendance: {},
+    document: { getElementById: id => els[id] || null, querySelectorAll: () => [] },
+    window: {},
+    lucide: { createIcons() {} },
+    calculateMonthlyNextRenewal: () => '2027-01-04',
+    formatThaiDateFull: s => s,
+    getTodayDateKey: () => '2026-12-04',
+    saveState() {},
+    showToast() {},
+    confirm: () => true
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/coach.js'), 'utf8'), app);
+
+  app.handleModalCourseTypeChange(false);
+  assert.equal(els.modalStartDateContainer.classList.contains('hidden'), true);
+  assert.equal(els.modalRegularQuotaBox.classList.contains('hidden'), false);
+  assert.equal(els.modalSaturdayQuotaBox.classList.contains('hidden'), true);
+
+  els.modalStudentCourseType.value = 'both';
+  app.handleModalCourseTypeChange(true);
+  assert.equal(els.modalStartDateContainer.classList.contains('hidden'), true);
+  assert.equal(els.modalRegularQuotaBox.classList.contains('hidden'), false);
+  assert.equal(els.modalSaturdayQuotaBox.classList.contains('hidden'), false);
+  assert.equal(els.modalStudentSaturdayRemaining.value, 4);
+
+  els.modalStudentCourseType.value = 'monthly';
+  app.handleModalCourseTypeChange(true);
+  assert.equal(els.modalStartDateContainer.classList.contains('hidden'), false);
+  assert.equal(els.modalQuotaControlBox.classList.contains('hidden'), true);
+
+  app.handleSaveStudent({ preventDefault() {} });
+  assert.equal(students[0].name, 'เปา');
+});
+
+test('HTML labels and CSS active contrast / viewport containment invariants hold', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../css/style.css'), 'utf8');
+
+  // Every <label> in index.html must either have a for="..." attribute or wrap an <input>/<select>/<textarea>
+  const labelMatches = [...html.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/gi)];
+  const orphanLabels = labelMatches.filter(([, attrs, inner]) =>
+    !/\bfor\s*=\s*["'][^"']+["']/i.test(attrs) && !/<(?:input|select|textarea)\b/i.test(inner)
+  );
+  assert.equal(orphanLabels.length, 0, `Found ${orphanLabels.length} unassociated <label> tag(s)`);
+
+  // Active filter chip must not override text color back to dark purple on dark background
+  assert.doesNotMatch(css, /\.roster-filters\s+\.filter-chip\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--dbo-purple\)/);
+  assert.match(css, /#app-viewport-scaler[\s\S]*?min-width:\s*0/);
+  assert.match(html, /<body[^>]*data-auth-state="guest"/);
+  assert.match(css, /body\[data-auth-state="guest"\][\s\S]*?#mobileBottomNav[\s\S]*?display:\s*none\s*!important/);
+});
+
+test('Strict Login-only gate locks unauthenticated navigation and clears zombie tab session on logout', () => {
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const local = new Map([['dbo_parent_logged_v14', JSON.stringify({ id: 15, name: 'ฮาเด้น' })]]);
+  const session = new Map([
+    ['dbo_tab_parent_logged', JSON.stringify({ id: 15, name: 'ฮาเด้น' })],
+    ['dbo_active_tab', 'calendar']
+  ]);
+  const storageApi = map => ({
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: k => map.delete(k)
+  });
+
+  const tabs = ['parent-portal', 'daily-attendance', 'renew-payment', 'register-new', 'calendar', 'coach-board', 'coach-roster'];
+  const els = {
+    desktopTopNav: { classList: mkClassList('hidden', 'lg:flex') },
+    mobileBottomNav: { classList: mkClassList('hidden') }
+  };
+  tabs.forEach(t => {
+    els[`tab-${t}`] = { classList: mkClassList(t === 'parent-portal' ? undefined : 'hidden') };
+    els[`nav-${t}`] = { classList: mkClassList('inactive') };
+    els[`nav-m-${t}`] = { classList: mkClassList() };
+  });
+
+  const body = { dataset: { authState: 'parent' } };
+  const app = vm.createContext({
+    APP_VERSION: 'v22.3',
+    isCoachAuth: false,
+    currentStaff: null,
+    loggedInStudent: { id: 15, name: 'ฮาเด้น', phone: '0902672805' },
+    students: [{ id: 15, name: 'ฮาเด้น', phone: '0902672805' }],
+    localStorage: storageApi(local),
+    sessionStorage: storageApi(session),
+    navigator: {},
+    window: { innerWidth: 393, scrollTo() {}, addEventListener() {} },
+    document: {
+      readyState: 'loading',
+      body,
+      getElementById: id => els[id] || null,
+      querySelector: () => null,
+      addEventListener() {}
+    },
+    lucide: { createIcons() {} },
+    setTimeout() {},
+    clearTimeout() {},
+    renderNextTraining() {},
+    renderTrainingWeek() {},
+    renderDailyAttendanceBoard() {},
+    renderMasterCalendar() {},
+    initCoachBoard() {},
+    showToast() {},
+    confirm: () => true
+  });
+
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8'), app);
+
+  // While logged in, parent can open calendar and nav bars are unlocked
+  app.switchTab('calendar');
+  assert.equal(body.dataset.authState, 'parent');
+  assert.equal(els.mobileBottomNav.classList.contains('hidden'), false);
+  assert.equal(els['tab-calendar'].classList.contains('hidden'), false);
+
+  // Logout clears BOTH localStorage and sessionStorage and returns to guest login screen
+  app.appLogout();
+  assert.equal(app.loggedInStudent, null);
+  assert.equal(local.has('dbo_parent_logged_v14'), false);
+  assert.equal(session.has('dbo_tab_parent_logged'), false);
+  assert.equal(session.has('dbo_active_tab'), false);
+  assert.equal(body.dataset.authState, 'guest');
+  assert.equal(els.mobileBottomNav.classList.contains('hidden'), true);
+  assert.equal(els.desktopTopNav.classList.contains('lg:flex'), false);
+  assert.equal(els['tab-parent-portal'].classList.contains('hidden'), false);
+  assert.equal(els['tab-calendar'].classList.contains('hidden'), true);
+
+  // Unauthenticated attempts to open other tabs stay strictly locked on parent-portal (Login)
+  for (const blockedTab of ['calendar', 'daily-attendance', 'renew-payment', 'coach-board', 'coach-roster', 'register-new']) {
+    app.switchTab(blockedTab);
+    assert.equal(els['tab-parent-portal'].classList.contains('hidden'), false, `${blockedTab} should redirect to login`);
+    assert.equal(els[`tab-${blockedTab}`].classList.contains('hidden'), true, `${blockedTab} should remain hidden`);
+  }
+
+  // Explicit inline enrollment CTA on the login card is permitted without exposing nav bars
+  app.switchTab('register-new', { allowGuestRegister: true });
+  assert.equal(els['tab-register-new'].classList.contains('hidden'), false);
+  assert.equal(els.mobileBottomNav.classList.contains('hidden'), true);
+});
+
+test('Daily Attendance Board hides other students names and leave reasons from parents while keeping full roster for staff', () => {
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const mkContainer = () => ({
+    innerHTML: '',
+    innerText: '',
+    textContent: '',
+    children: [],
+    classList: mkClassList(),
+    appendChild(child) { this.children.push(child); }
+  });
+
+  const els = {
+    dailyBoardDateLabel: mkContainer(),
+    dailyBoardSessionLabel: mkContainer(),
+    dailyBoardTopic: mkContainer(),
+    dailyBoardTopicText: mkContainer(),
+    dailyBoardCoachActions: mkContainer(),
+    dailyBoardParentActions: mkContainer(),
+    dailyBoardFamilyActions: mkContainer(),
+    dailyStatLeaveBox: mkContainer(),
+    dailyStatUnconfirmedBox: mkContainer(),
+    dailyRosterStaffSection: mkContainer(),
+    dailyParentOwnSummaryCard: mkContainer(),
+    boardAttendingList: mkContainer(),
+    boardLeaveList: mkContainer(),
+    boardUnconfirmedList: mkContainer(),
+    boardAttendingCount: mkContainer(),
+    boardLeaveCount: mkContainer(),
+    boardUnconfirmedCount: mkContainer(),
+    boardAttendingBadge: mkContainer(),
+    boardLeaveBadge: mkContainer(),
+    boardUnconfirmedBadge: mkContainer(),
+    homeAttendingCount: mkContainer(),
+    homeLeaveCount: mkContainer(),
+    homeUnconfirmedCount: mkContainer()
+  };
+
+  const ownChild = { id: 15, name: 'ฮาเด้น', phone: '0902672805', courseType: 'regular' };
+  const otherAttending = { id: 21, name: 'ต้นพุด', phone: '0899999999', courseType: 'regular' };
+  const otherLeave = { id: 22, name: 'ภูมิ', phone: '0811111111', courseType: 'regular' };
+  const otherUnconfirmed = { id: 23, name: 'มีน', phone: '0822222222', courseType: 'regular' };
+
+  const app = loadAttendance({
+    isCoachAuth: false,
+    loggedInStudent: ownChild,
+    students: [ownChild, otherAttending, otherLeave, otherUnconfirmed],
+    calendarDayOverrides: {},
+    dailyAttendance: {
+      '2026-12-07': {
+        15: { status: 'attending', time: '16:10 น.' },
+        21: { status: 'attending', time: '16:15 น.' },
+        22: { status: 'leave', leaveReason: 'ลาป่วยไข้หวัด', time: '15:00 น.' }
+      }
+    },
+    document: {
+      getElementById: id => els[id] || null,
+      createElement: tag => ({ tag, className: '', innerHTML: '', innerText: '' })
+    },
+    lucide: { createIcons() {} },
+    getTrainingDay: () => ({ kind: 'regular', title: 'คลาสปกติ', time: '17:30 - 19:30 น.', weekday: 1 }),
+    getDayCurriculumDetails: () => ({ topic: 'Ball Handling' })
+  });
+  app.getTodayDateKey = () => '2026-12-07';
+  app.renderAttendanceTrend = () => {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
+
+  // 1. Parent view: sees headcount (2) + ONLY own child status; zero other children's names or leave reasons
+  app.renderDailyAttendanceBoard();
+  assert.equal(String(els.boardAttendingCount.innerText), '2');
+  assert.equal(els.dailyRosterStaffSection.classList.contains('hidden'), true);
+  assert.equal(els.dailyStatLeaveBox.classList.contains('hidden'), true);
+  assert.equal(els.dailyStatUnconfirmedBox.classList.contains('hidden'), true);
+  assert.equal(els.dailyParentOwnSummaryCard.classList.contains('hidden'), false);
+  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /ฮาเด้น/);
+  assert.doesNotMatch(els.dailyParentOwnSummaryCard.innerHTML, /ต้นพุด|ภูมิ|มีน|ลาป่วยไข้หวัด/);
+  assert.equal(els.boardAttendingList.children.length, 0);
+  assert.equal(els.boardLeaveList.children.length, 0);
+  assert.equal(els.boardUnconfirmedList.children.length, 0);
+
+  // 2. Staff/Admin view: sees full roster of attending, leave (with reason), and unconfirmed students
+  app.isCoachAuth = true;
+  app.loggedInStudent = null;
+  app.renderDailyAttendanceBoard();
+  assert.equal(els.dailyRosterStaffSection.classList.contains('hidden'), false);
+  assert.equal(els.dailyParentOwnSummaryCard.classList.contains('hidden'), true);
+  assert.equal(els.boardAttendingList.children.length, 2);
+  assert.equal(els.boardLeaveList.children.length, 1);
+  assert.match(els.boardLeaveList.children[0].innerHTML, /ภูมิ/);
+  assert.match(els.boardLeaveList.children[0].innerHTML, /ลาป่วยไข้หวัด/);
+  assert.equal(els.boardUnconfirmedList.children.length, 1);
+  assert.match(els.boardUnconfirmedList.children[0].innerText, /มีน/);
+});
+
+test('Parent link modal uses typed student nickname without exposing student roster dropdown to guests', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.doesNotMatch(html, /id="linkStudentSelect"/);
+  assert.match(html, /id="linkStudentNameInput"/);
+
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      contains: c => set.has(c)
+    };
+  };
+  const els = {
+    linkParentPhone: { value: '081-555-7777' },
+    linkParentName: { value: 'คุณแม่สมศรี' },
+    linkRelation: { value: 'คุณแม่' },
+    linkStudentNameInput: { value: '  น้อง ต้นพุด  ' },
+    linkNote: { value: '' },
+    parentPhoneInput: { value: '' },
+    parentLinkModal: { classList: mkClassList() },
+    parentApprovalSection: { classList: mkClassList('hidden') },
+    parentPendingList: { innerHTML: '', children: [], appendChild(c) { this.children.push(c); } },
+    parentPendingCount: { innerText: '0' }
+  };
+
+  const targetStudent = { id: 21, name: 'ต้นพุด', phone: '', remaining: 8 };
+  const otherStudent = { id: 22, name: 'บอสตัน', phone: '0902672805', remaining: 5 };
+  const parentRegistrations = [];
+
+  const app = loadAttendance({
+    AUTHORIZED_STAFF: {},
+    isCoachAuth: false,
+    currentStaff: null,
+    students: [targetStudent, otherStudent],
+    dailyAttendance: {},
+    parentRegistrations,
+    document: {
+      getElementById: id => els[id] || null,
+      createElement: tag => ({ tag, className: '', innerHTML: '' })
+    },
+    lucide: { createIcons() {} },
+    saveState() {},
+    showToast() {},
+    playNotificationChime() {},
+    triggerTelegramPush() {},
+    handleParentPhoneLogin() {}
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
+
+  app.openParentLinkModal('0815557777');
+  app.handleParentLinkSubmit({ preventDefault() {} });
+
+  // Guest state: pending request created cleanly, and #parentPendingList stays empty when !isCoachAuth
+  assert.equal(parentRegistrations.length, 1);
+  assert.equal(parentRegistrations[0].status, 'pending');
+  assert.equal(parentRegistrations[0].studentName, 'ต้นพุด');
+  assert.equal(parentRegistrations[0].studentId, 21);
+  assert.equal(els.parentPendingList.children.length, 0);
+
+  // Staff state: Admin sees the pending request with auto-matched student #21 and approves it cleanly
+  app.isCoachAuth = true;
+  app.currentStaff = { title: 'คุณไอริส' };
+  app.renderParentRegistrations();
+  assert.equal(els.parentPendingList.children.length, 1);
+  assert.match(els.parentPendingList.children[0].innerHTML, /ผูกกับบัญชีเดิม: น้อง ต้นพุด \(#21\)/);
+
+  els[`approveTargetStudent-${parentRegistrations[0].id}`] = { value: '21' };
+  app.approveParentRegistration(parentRegistrations[0].id);
+  assert.equal(targetStudent.phone, '0815557777');
+  assert.equal(parentRegistrations[0].status, 'approved');
+});
+
+test('Staff login requires 4-digit SHA-256 PIN verification and supports per-staff PIN change', () => {
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const els = {
+    parentPhoneInput: { value: '0803745694' },
+    loginFeedback: { classList: mkClassList('hidden'), innerHTML: '' },
+    staffPinModal: { classList: mkClassList('hidden') },
+    staffPinStaffName: { textContent: '' },
+    staffPinInput: { value: '', focus() {} },
+    staffPinError: { classList: mkClassList('hidden'), textContent: '' },
+    changeStaffPinModal: { classList: mkClassList('hidden') },
+    changePinStaffLabel: { textContent: '' },
+    currentStaffPinInput: { value: '', focus() {} },
+    newStaffPinInput: { value: '' },
+    confirmStaffPinInput: { value: '' },
+    changeStaffPinError: { classList: mkClassList('hidden'), textContent: '' },
+    defaultPinWarningBanner: { classList: mkClassList('hidden') },
+    desktopTopNav: { classList: mkClassList('hidden') },
+    mobileBottomNav: { classList: mkClassList('hidden') }
+  };
+
+  const body = { dataset: { authState: 'guest' } };
+  const staffPins = {};
+  const app = vm.createContext({
+    window: { innerWidth: 393, location: { hostname: 'localhost', search: '' } },
+    isCoachAuth: false,
+    currentStaff: null,
+    loggedInStudent: null,
+    students: [],
+    assistantCoaches: [],
+    parentRegistrations: [],
+    staffPins,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: { body, getElementById: id => els[id] || null, querySelector: () => null },
+    lucide: { createIcons() {} },
+    setTimeout() {},
+    saveState() {},
+    switchTab() {},
+    showToast() {},
+    confirm: () => true
+  });
+
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/config/constants.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
+
+  // SHA-256 hash matches DEFAULT_STAFF_PIN_HASH (initial 0000) for both Arabic and Thai digits
+  const expectedDefaultHash = vm.runInContext('DEFAULT_STAFF_PIN_HASH', app);
+  assert.equal(app.computeStaffPinHash('0000'), expectedDefaultHash);
+  assert.equal(app.computeStaffPinHash('๐๐๐๐'), expectedDefaultHash);
+
+  // Entering Admin phone opens #staffPinModal while keeping guest auth state
+  app.handleParentPhoneLogin({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, false);
+  assert.equal(body.dataset.authState, 'guest');
+  assert.equal(els.staffPinModal.classList.contains('hidden'), false);
+
+  // Wrong PIN is rejected
+  els.staffPinInput.value = '1111';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, false);
+  assert.equal(els.staffPinError.classList.contains('hidden'), false);
+
+  // Initial PIN 0000 succeeds, unlocks staff session, and displays the setup reminder banner
+  els.staffPinInput.value = '0000';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, true);
+  assert.equal(app.currentStaff.id, 'admin_iris');
+  assert.equal(body.dataset.authState, 'staff');
+  assert.equal(els.staffPinModal.classList.contains('hidden'), true);
+  assert.equal(els.defaultPinWarningBanner.classList.contains('hidden'), false);
+
+  // Admin changes PIN from 0000 -> 8899 inside dashboard, hiding the reminder banner
+  app.openChangeStaffPinModal();
+  els.currentStaffPinInput.value = '0000';
+  els.newStaffPinInput.value = '8899';
+  els.confirmStaffPinInput.value = '8899';
+  app.handleChangeStaffPinSubmit({ preventDefault() {} });
+  assert.equal(els.changeStaffPinModal.classList.contains('hidden'), true);
+  assert.equal(els.defaultPinWarningBanner.classList.contains('hidden'), true);
+  assert.ok(staffPins.admin_iris && staffPins.admin_iris.hash === app.computeStaffPinHash('8899'));
+
+  // Logout -> re-login rejects old PIN 0000 and accepts new PIN 8899
+  app.appLogout();
+  assert.equal(app.isCoachAuth, false);
+  app.handleParentPhoneLogin({ preventDefault() {} });
+  els.staffPinInput.value = '0000';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, false);
+  els.staffPinInput.value = '8899';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, true);
+});
+
+test('Server api/sync merges staffPins, Admin can reset staff PIN to 0000, and 2-child parents get inline RSVP buttons', () => {
+  // 1. Verify api/sync.js mergeStates preserves and timestamp-merges staffPins (including hash: null reset)
+  const syncSrc = fs.readFileSync(path.join(__dirname, '../api/sync.js'), 'utf8');
+  assert.match(syncSrc, /result\.staffPins\s*=\s*mergedPins/);
+
+  // 2. Verify Admin can reset another staff member's PIN back to 0000, while Assistant Coach is blocked
+  const staffPins = { admin_aom: { hash: 'customhash123', updatedAt: 1000 } };
+  const app = vm.createContext({
+    window: { location: { hostname: 'localhost', search: '' } },
+    isCoachAuth: true,
+    currentStaff: { id: 'asst_1', name: 'ผู้ช่วย', isAssistant: true },
+    staffPins,
+    localStorage: { setItem() {} },
+    document: { getElementById: () => null },
+    saveState() {},
+    showToast() {},
+    confirm: () => true
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/config/constants.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
+
+  assert.equal(app.resetStaffPinToDefault('admin_aom', 'ออม'), false);
+  assert.equal(staffPins.admin_aom.hash, 'customhash123');
+
+  app.currentStaff = { id: 'admin_iris', name: 'ไอริส', isAssistant: false };
+  assert.equal(app.resetStaffPinToDefault('admin_aom', 'ออม'), true);
+  assert.equal(staffPins.admin_aom.hash, null);
+  assert.equal(app.getExpectedStaffPinHash({ id: 'admin_aom' }), vm.runInContext('DEFAULT_STAFF_PIN_HASH', app));
+
+  // 3. Verify 2-child parent gets direct per-child RSVP/Leave buttons in #dailyParentOwnSummaryCard
+  const mkClassList = () => {
+    const set = new Set();
+    return { add: (...c) => c.forEach(x => set.add(x)), remove: (...c) => c.forEach(x => set.delete(x)), toggle: (c, f) => (f ? set.add(c) : set.delete(c)), contains: c => set.has(c) };
+  };
+  const mkEl = () => ({ innerHTML: '', innerText: '', textContent: '', classList: mkClassList() });
+  const els = {
+    dailyBoardDateLabel: mkEl(), dailyBoardSessionLabel: mkEl(), dailyBoardTopic: mkEl(), dailyBoardTopicText: mkEl(),
+    dailyBoardCoachActions: mkEl(), dailyBoardParentActions: mkEl(), dailyBoardFamilyActions: mkEl(),
+    dailyStatLeaveBox: mkEl(), dailyStatUnconfirmedBox: mkEl(), dailyRosterStaffSection: mkEl(),
+    dailyParentOwnSummaryCard: mkEl(), boardAttendingList: mkEl(), boardLeaveList: mkEl(), boardUnconfirmedList: mkEl(),
+    boardAttendingCount: mkEl(), boardLeaveCount: mkEl(), boardUnconfirmedCount: mkEl()
+  };
+  const c1 = { id: 14, name: 'บอสตัน', phone: '0902672805', siblingGroupId: 'sib_bh' };
+  const c2 = { id: 15, name: 'ฮาเด้น', phone: '0902672805', siblingGroupId: 'sib_bh' };
+  const attApp = loadAttendance({
+    isCoachAuth: false,
+    loggedInStudent: c1,
+    students: [c1, c2],
+    calendarDayOverrides: {},
+    dailyAttendance: {},
+    document: { getElementById: id => els[id] || null },
+    lucide: { createIcons() {} },
+    getTrainingDay: () => ({ kind: 'regular', title: 'คลาสปกติ', time: '17:30 - 19:30 น.', weekday: 1 }),
+    getDayCurriculumDetails: () => ({ topic: 'Shooting' })
+  });
+  attApp.getTodayDateKey = () => '2026-12-07';
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), attApp);
+
+  attApp.renderDailyAttendanceBoard();
+  assert.equal(els.dailyBoardFamilyActions.classList.contains('hidden'), true);
+  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /setTodayAttendanceForSibling\(14, 'attending'\)/);
+  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /openLeaveModalForSibling\(15\)/);
+});

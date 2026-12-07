@@ -4,7 +4,7 @@
 
 function syncSiblingState(stList) {
   if (!stList || !Array.isArray(stList)) return;
-  SIBLING_DEFINITIONS.forEach(def => {
+  (typeof SIBLING_DEFINITIONS !== 'undefined' && Array.isArray(SIBLING_DEFINITIONS) ? SIBLING_DEFINITIONS : []).forEach(def => {
     const members = stList.filter(s => def.names.includes(s.name));
     if (members.length >= 2) {
       // If any member has phone, copy to all siblings
@@ -49,15 +49,14 @@ function getLinkedStudents(student) {
   });
 }
 
-function switchSibling(studentId) {
+function switchSibling(studentId, keepTab = false) {
   const target = getLinkedStudents(loggedInStudent).find(student => String(student.id) === String(studentId));
   if (!target) return;
   if (typeof loginAsStudent === 'function') {
-    loginAsStudent(target);
+    loginAsStudent(target, { silent: true, keepTab: Boolean(keepTab) });
   } else {
     loggedInStudent = target;
     localStorage.setItem('dbo_parent_logged_v14', JSON.stringify(loggedInStudent));
     renderParentView();
-    showToast(`สลับดูข้อมูลน้อง ${target.name} แล้ว`);
   }
 }

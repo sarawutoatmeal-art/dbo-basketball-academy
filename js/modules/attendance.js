@@ -337,6 +337,19 @@ function buildAttendanceWeeks(recordsByDate, today) {
   const shortDate = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
   const anchor = new Date(getTodayDateKey(today) + 'T12:00:00Z');
   const dateAt = offset => new Date(anchor.valueOf() + offset * 86400000);
+  const trByDate = new Map();
+  if (typeof teachingRecords !== 'undefined' && Array.isArray(teachingRecords)) {
+    for (const rec of teachingRecords) {
+      if (!isAttendanceDateKey(rec?.date)) continue;
+      const prev = trByDate.get(rec.date) || { att: 0, has: false };
+      const attCount = (rec.attendingStudents?.length || 0) + (rec.walkInStudents?.length || 0);
+      const leaveCount = (rec.leaveStudents?.length || 0);
+      trByDate.set(rec.date, {
+        att: Math.max(prev.att, attCount),
+        has: prev.has || attCount > 0 || leaveCount > 0
+      });
+    }
+  }
   return Array.from({ length: 4 }, (_, index) => {
     const firstDay = -27 + index * 7;
     const start = dateAt(firstDay);
@@ -347,8 +360,11 @@ function buildAttendanceWeeks(recordsByDate, today) {
       const date = dateAt(firstDay + offset);
       const key = getTodayDateKey(date);
       const entries = Object.values(recordsByDate[key] || {});
-      recorded ||= entries.some(entry => entry?.status === 'attending' || entry?.status === 'leave');
-      attendance += entries.filter(entry => entry?.status === 'attending').length;
+      const dailyAtt = entries.filter(entry => entry?.status === 'attending').length;
+      const dailyHas = entries.some(entry => entry?.status === 'attending' || entry?.status === 'leave');
+      const trInfo = trByDate.get(key);
+      recorded ||= dailyHas || Boolean(trInfo?.has);
+      attendance += Math.max(dailyAtt, trInfo?.att || 0);
     }
     return { label: shortDate.format(start), period: shortDate.format(start) + ' – ' + shortDate.format(end), attendance, recorded };
   });
@@ -407,7 +423,7 @@ function renderDailyClassSummary(todayKey) {
   const isFamily = isParent && getLinkedStudents(loggedInStudent).length > 1;
   document.getElementById('dailyBoardCoachActions').classList.toggle('hidden', !isCoachAuth);
   document.getElementById('dailyBoardParentActions').classList.toggle('hidden', !hasClass || !isParent || isFamily);
-  document.getElementById('dailyBoardFamilyActions').classList.toggle('hidden', !hasClass || !isFamily);
+  document.getElementById('dailyBoardFamilyActions').classList.add('hidden');
 }
 
 function renderDailyAttendanceBoard() {
@@ -447,10 +463,95 @@ function renderDailyAttendanceBoard() {
   if (attendingCountEl) attendingCountEl.innerText = attending.length;
   if (leaveCountEl) leaveCountEl.innerText = leave.length;
   if (unconfirmedCountEl) unconfirmedCountEl.innerText = unconfirmed.length;
-  document.getElementById('homeAttendingCount').textContent = attending.length;
-  document.getElementById('homeLeaveCount').textContent = leave.length;
-  document.getElementById('homeUnconfirmedCount').textContent = unconfirmed.length;
-  if (isCoachAuth) renderAttendanceTrend();
+  const homeAttEl = document.getElementById('homeAttendingCount');
+  const homeLeaveEl = document.getElementById('homeLeaveCount');
+  const homeUnconfEl = document.getElementById('homeUnconfirmedCount');
+  if (homeAttEl) homeAttEl.textContent = attending.length;
+  if (homeLeaveEl) homeLeaveEl.textContent = leave.length;
+  if (homeUnconfEl) homeUnconfEl.textContent = unconfirmed.length;
+
+  const showFullRoster = Boolean(typeof isCoachAuth !== 'undefined' && isCoachAuth);
+  if (showFullRoster) renderAttendanceTrend();
+
+  document.getElementById('dailyStatLeaveBox')?.classList.toggle('hidden', !showFullRoster);
+  document.getElementById('dailyStatUnconfirmedBox')?.classList.toggle('hidden', !showFullRoster);
+  document.getElementById('dailyRosterStaffSection')?.classList.toggle('hidden', !showFullRoster);
+  const ownCardEl = document.getElementById('dailyParentOwnSummaryCard');
+
+  if (!showFullRoster) {
+    attendingListEl.innerHTML = '';
+    leaveListEl.innerHTML = '';
+    unconfirmedListEl.innerHTML = '';
+    if (ownCardEl && typeof loggedInStudent !== 'undefined' && loggedInStudent) {
+      const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
+      const myStudents = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
+      const todaySession = (typeof getTrainingDay === 'function') ? getTrainingDay(new Date(todayKey + 'T12:00:00')) : { kind: 'regular' };
+      const hasClassToday = Boolean(todaySession && todaySession.kind && todaySession.kind !== 'canceled');
+      const isMultiChild = myStudents.length > 1;
+      const rowsHtml = myStudents.map(child => {
+        const rec = records[child.id];
+        const cleanNick = String(child.name || '').replace(/^น้อง\s*/, '').trim();
+        const dispName = (typeof getStudentDisplayName === 'function')
+          ? getStudentDisplayName(child.name, isEn)
+          : (isEn ? cleanNick : `น้อง ${cleanNick}`);
+        const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s));
+        let badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-nike-cloud text-nike-ash border border-nike-hairlineSoft whitespace-nowrap">${isEn ? 'Not responded' : 'ยังไม่แจ้ง'}</span>`;
+        if (rec && rec.status === 'attending') {
+          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">${isEn ? 'Attending' : 'มาเรียนแล้ว'}${rec.time ? ` · ${esc(rec.time)}` : ''}</span>`;
+        } else if (rec && rec.status === 'leave') {
+          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">${isEn ? 'On leave' : 'แจ้งลาแล้ว'}${rec.leaveReason ? ` · ${esc(rec.leaveReason)}` : ''}</span>`;
+        }
+        const siblingActionsHtml = (isMultiChild && hasClassToday) ? `
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-nike-hairlineSoft/70">
+            <button type="button" onclick="setTodayAttendanceForSibling(${Number(child.id)}, 'attending')" class="hit-44 h-9 px-3 rounded-xl text-xs font-semibold ${rec && rec.status === 'attending' ? 'bg-emerald-700 text-white' : 'bg-nike-ink hover:bg-black text-white'} flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>${isEn ? 'Attending' : 'แจ้งเข้าเรียน'}</span>
+            </button>
+            <button type="button" onclick="openLeaveModalForSibling(${Number(child.id)})" class="hit-44 h-9 px-3 rounded-xl text-xs font-semibold ${rec && rec.status === 'leave' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white hover:bg-nike-cloud text-nike-ink border-nike-hairlineSoft'} border flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <i data-lucide="calendar-x" class="w-3.5 h-3.5"></i>
+              <span>${isEn ? 'Leave' : 'แจ้งลา'}</span>
+            </button>
+          </div>
+        ` : '';
+        return `
+          <div class="p-3 rounded-xl bg-nike-cloud/60 border border-nike-hairlineSoft space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-full bg-nike-ink text-white text-xs font-bold flex items-center justify-center flex-shrink-0">${esc(cleanNick.charAt(0) || 'D')}</span>
+                <strong class="text-xs sm:text-sm font-bold text-nike-ink">${esc(dispName)}</strong>
+              </div>
+              <div class="flex-shrink-0">${badgeHtml}</div>
+            </div>
+            ${siblingActionsHtml}
+          </div>
+        `;
+      }).join('');
+
+      ownCardEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-nike-hairlineSoft">
+          <h3 class="text-xs sm:text-sm font-bold text-nike-ink">${isEn ? "Your Student's Status Today" : 'สถานะบุตรหลานของคุณวันนี้'}</h3>
+          <span class="text-[11px] text-nike-mute">${isEn ? 'Private view' : 'ข้อมูลส่วนตัว'}</span>
+        </div>
+        <div class="space-y-2">${rowsHtml}</div>
+        <p class="text-[11px] text-nike-mute leading-relaxed pt-1">
+          ${isEn
+            ? 'For student privacy (PDPA), other students’ names and leave details are visible only to coaching staff.'
+            : 'สงวนรายชื่อนักเรียนท่านอื่นและรายละเอียดการลาเฉพาะทีมโค้ชผู้สอน เพื่อคุ้มครองความเป็นส่วนตัวของนักเรียนทุกคน'}
+        </p>
+      `;
+      ownCardEl.classList.remove('hidden');
+    } else if (ownCardEl) {
+      ownCardEl.classList.add('hidden');
+      ownCardEl.innerHTML = '';
+    }
+    lucide.createIcons();
+    return;
+  }
+
+  if (ownCardEl) {
+    ownCardEl.classList.add('hidden');
+    ownCardEl.innerHTML = '';
+  }
 
   if (attendingBadge) attendingBadge.innerText = attending.length;
   if (leaveBadge) leaveBadge.innerText = leave.length;
@@ -620,7 +721,7 @@ function renderTeachingRecordsList(filterMonth = null) {
     `).join('');
 
     const asstSummaryLine = asstPresent.length > 0
-      ? `<div class="flex flex-wrap items-center gap-1.5 mb-2">${asstPresent.map(a => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-900 border border-purple-200"><span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>ผู้ช่วย: ${escapeHtml(a.name)}</span>`).join('')}</div>`
+      ? `<div class="flex flex-wrap items-center gap-1.5 mb-2">${asstPresent.map(a => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft"><span class="w-1.5 h-1.5 rounded-full bg-[#241044]"></span>ผู้ช่วย: ${escapeHtml(a.name)}</span>`).join('')}</div>`
       : '';
 
     const totalPresent = attendingStudents.length + walkInStudents.length;
@@ -837,8 +938,8 @@ function renderRecordAssistantCoachesUI() {
     const safeName = typeof escapeHtml === 'function' ? escapeHtml(asst.name) : asst.name;
     const safeId = typeof escapeHtml === 'function' ? escapeHtml(asst.id) : asst.id;
     return `
-      <button type="button" onclick="toggleRecordAssistantCoach('${safeId.replace(/'/g, "\\'")}', '${safeName.replace(/'/g, "\\'")}')" aria-pressed="${isSelected}" class="hit-44 h-9 px-3 rounded-full text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-[#DEB95B] border-[#DEB95B] shadow-2xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-purple-50'}">
-        <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044]' : 'bg-slate-200 text-slate-500'}">${isSelected ? '✓' : '+'}</span>
+      <button type="button" onclick="toggleRecordAssistantCoach('${safeId.replace(/'/g, "\\'")}', '${safeName.replace(/'/g, "\\'")}')" aria-pressed="${isSelected}" class="hit-44 h-9 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-white border-[#241044]' : 'bg-white text-nike-ink border-nike-hairlineSoft hover:bg-nike-cloud'}">
+        <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044] font-bold' : 'bg-nike-cloud text-nike-mute'}">${isSelected ? '✓' : '+'}</span>
         <span>${safeName}</span>
       </button>
     `;
@@ -888,7 +989,7 @@ function renderRecordWalkInList() {
   if (!container) return;
 
   if (modalWalkInStudents.length === 0) {
-    container.innerHTML = '<span class="text-[11px] text-amber-800/70 italic">ยังไม่มีนักเรียนรายครั้งในรอบนี้</span>';
+    container.innerHTML = '<span class="text-[11px] text-nike-mute italic">ยังไม่มีนักเรียนรายครั้งในรอบนี้</span>';
     return;
   }
 
@@ -897,10 +998,10 @@ function renderRecordWalkInList() {
     const safeNote = w.note ? (typeof escapeHtml === 'function' ? escapeHtml(w.note) : w.note) : '';
     const safeId = typeof escapeHtml === 'function' ? escapeHtml(w.id) : w.id;
     return `
-      <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-bold bg-white text-amber-950 border border-amber-300 shadow-2xs">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-        <span>${safeName}${safeNote ? ` <small class="font-normal text-amber-700">(${safeNote})</small>` : ''}</span>
-        <button type="button" onclick="removeWalkInStudentFromRecord('${safeId}')" aria-label="ลบ ${safeName}" class="w-5 h-5 rounded-full hover:bg-rose-100 text-slate-400 hover:text-rose-600 inline-flex items-center justify-center cursor-pointer">✕</button>
+      <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-semibold bg-white text-nike-ink border border-nike-hairlineSoft">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#241044]"></span>
+        <span>${safeName}${safeNote ? ` <small class="font-normal text-nike-mute">(${safeNote})</small>` : ''}</span>
+        <button type="button" onclick="removeWalkInStudentFromRecord('${safeId}')" aria-label="ลบ ${safeName}" class="hit-44 w-6 h-6 rounded-full hover:bg-rose-100 text-nike-mute hover:text-rose-600 inline-flex items-center justify-center cursor-pointer">✕</button>
       </span>
     `;
   }).join('');

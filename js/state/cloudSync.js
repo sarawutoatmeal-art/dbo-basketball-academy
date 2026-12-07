@@ -18,7 +18,8 @@ function buildFullStateSnapshot() {
     teachingRecords,
     assistantCoaches,
     weeklySchedule,
-    calendarDayOverrides
+    calendarDayOverrides,
+    staffPins: (typeof staffPins !== 'undefined' && staffPins) ? staffPins : {}
   };
 }
 
@@ -66,6 +67,9 @@ function saveState(broadcastRemote = true, actionDesc = '', isExplicitSubmit = f
   localStorage.setItem('dbo_assistant_coaches_v14', JSON.stringify(assistantCoaches));
   localStorage.setItem('dbo_weekly_schedule_v16', JSON.stringify(weeklySchedule));
   localStorage.setItem('dbo_calendar_overrides_v1', JSON.stringify(calendarDayOverrides));
+  if (typeof staffPins !== 'undefined' && staffPins) {
+    localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(staffPins));
+  }
   localStorage.setItem('dbo_deleted_students_v16', JSON.stringify(deletedStudentIds));
   localStorage.setItem('dbo_processed_slips_v16', JSON.stringify(processedSlipIds));
   localStorage.setItem('dbo_last_submitted_at_v16', String(lastSubmittedAt));
@@ -458,12 +462,27 @@ function applyIncomingState(incomingData, actionDesc = '') {
     if (typeof updateLiveDateBanner === 'function') updateLiveDateBanner();
   }
 
+  // 10. Merge Staff PIN Hashes (Timestamp-ordered per staff ID, supports reset hash: null, no plaintext PINs)
+  if (incomingData.staffPins && typeof incomingData.staffPins === 'object' && typeof staffPins !== 'undefined') {
+    let pinsChanged = false;
+    Object.keys(incomingData.staffPins).forEach(sKey => {
+      const incPin = incomingData.staffPins[sKey];
+      const curPin = staffPins[sKey];
+      const validHash = incPin && (typeof incPin.hash === 'string' || incPin.hash === null);
+      if (validHash && (!curPin || (incPin.updatedAt || 0) > (curPin.updatedAt || 0))) {
+        staffPins[sKey] = { hash: incPin.hash, updatedAt: incPin.updatedAt || 0 };
+        pinsChanged = true;
+      }
+    });
+    if (pinsChanged) {
+      localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(staffPins));
+      if (typeof updateDefaultPinBannerUI === 'function') updateDefaultPinBannerUI();
+      hasChanges = true;
+    }
+  }
+
   if (hasChanges) {
-    const activeStudent = loggedInStudent || (function() {
-      try {
-        return JSON.parse(sessionStorage.getItem('dbo_tab_parent_logged')) || JSON.parse(localStorage.getItem('dbo_parent_logged_v14'));
-      } catch(e) { return null; }
-    })();
+    const activeStudent = (!isCoachAuth && loggedInStudent && localStorage.getItem('dbo_parent_logged_v14')) ? loggedInStudent : null;
 
     if (activeStudent) {
       const prevRem = activeStudent.remaining;
@@ -572,7 +591,10 @@ function handleIncomingMqttMessage(topic, message) {
           if ((payload.phone && myPhone === payload.phone) || ids.includes(Number(loggedInStudent.id))) {
             loggedInStudent = null;
             localStorage.removeItem('dbo_parent_logged_v14');
+            localStorage.removeItem('dbo_active_sibling_id');
             sessionStorage.removeItem('dbo_tab_parent_logged');
+            sessionStorage.removeItem('dbo_active_tab');
+            if (typeof syncAuthGateState === 'function') syncAuthGateState();
             if (typeof updateCoachStateUI === 'function') updateCoachStateUI();
             if (typeof updateHeaderProfileUI === 'function') updateHeaderProfileUI();
             if (typeof renderParentView === 'function') renderParentView();
@@ -621,11 +643,7 @@ function handleIncomingMqttMessage(topic, message) {
 
       // 2. Coach Check-In Record -> Notify Parent Devices
       else if (payload.type === 'COACH_CHECKIN_EVENT') {
-        const activeStudent = loggedInStudent || (function() {
-          try {
-            return JSON.parse(sessionStorage.getItem('dbo_tab_parent_logged')) || JSON.parse(localStorage.getItem('dbo_parent_logged_v14'));
-          } catch(e) { return null; }
-        })();
+        const activeStudent = (!isCoachAuth && loggedInStudent && localStorage.getItem('dbo_parent_logged_v14')) ? loggedInStudent : null;
 
         if (activeStudent) {
           const siblingIds = (typeof getSiblingStudentIds === 'function') 
@@ -736,7 +754,7 @@ function initRealtimeEngine() {
       window.dboRealtimeBC.onmessage = (event) => {
         if (event.data && event.data.type === 'STATE_CHANGED' && event.data.data) {
           applyIncomingState(event.data.data, event.data.actionDesc);
-        } else if (event.data && (event.data.type === 'COACH_CLASS_STATUS_EVENT' || event.data.type === 'COACH_CHECKIN_EVENT' || event.data.type === 'PARENT_ATTENDANCE_EVENT')) {
+        } else if (event.data && (event.data.type === 'FORCE_LOGOUT_ALL_DEVICES' || event.data.type === 'COACH_CLASS_STATUS_EVENT' || event.data.type === 'COACH_CHECKIN_EVENT' || event.data.type === 'PARENT_ATTENDANCE_EVENT')) {
           handleIncomingMqttMessage(REALTIME_SYNC_TOPIC, JSON.stringify(event.data));
         }
       };
@@ -745,10 +763,28 @@ function initRealtimeEngine() {
     console.log('BroadcastChannel init error:', e);
   }
 
-  // Storage event listener fallback
+  // Storage event listener fallback (including cross-tab login/logout synchronization)
   window.addEventListener('storage', (e) => {
     if (e.key === 'dbo_students_v14' || e.key === 'dbo_daily_attendance_v14' || e.key === 'dbo_parent_registrations_v14') {
       reloadStateFromStorage();
+    } else if (e.key === 'dbo_parent_logged_v14' || e.key === 'dbo_is_coach_v14' || e.key === 'dbo_current_staff') {
+      try {
+        isCoachAuth = localStorage.getItem('dbo_is_coach_v14') === 'true';
+        currentStaff = isCoachAuth ? (JSON.parse(localStorage.getItem('dbo_current_staff')) || null) : null;
+        const pRaw = localStorage.getItem('dbo_parent_logged_v14');
+        if (!pRaw) {
+          loggedInStudent = null;
+          sessionStorage.removeItem('dbo_tab_parent_logged');
+          sessionStorage.removeItem('dbo_active_tab');
+        } else if (!isCoachAuth) {
+          loggedInStudent = JSON.parse(pRaw);
+        }
+        if (typeof updateCoachStateUI === 'function') updateCoachStateUI();
+        if (typeof updateHeaderProfileUI === 'function') updateHeaderProfileUI();
+        if (!isCoachAuth && !loggedInStudent && typeof switchTab === 'function') {
+          switchTab('parent-portal');
+        }
+      } catch (err) {}
     }
   });
 

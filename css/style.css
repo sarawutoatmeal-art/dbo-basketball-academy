@@ -287,16 +287,16 @@ button, input, select, textarea {
   font-weight: 700;
 }
 
-/* Telegram Style Toast */
+/* Telegram Style Toast (Positioned cleanly below sticky slim header) */
 .telegram-toast {
   position: fixed;
-  top: 16px;
+  top: calc(56px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 100;
+  z-index: 60;
   width: calc(100% - 24px);
-  max-width: 440px;
-  animation: dropDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 420px;
+  animation: dropDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes dropDown {
   from { opacity: 0; transform: translate(-50%, -20px); }
@@ -751,11 +751,35 @@ header.dbo-slim-header .app-header-identity {
     padding-block: 8px 16px;
   }
   #tab-coach-roster .staff-account {
-    font-size: 14px;
-    color: var(--nike-ash);
+    font-size: 13px;
+    color: var(--nike-ink);
+    background: var(--nike-canvas);
+    border: 1px solid var(--nike-hairline-soft);
+    border-radius: 12px;
+    padding: 0 14px;
   }
-  .staff-account summary { width: fit-content; padding: 10px 0; cursor: pointer; }
-  .staff-account[open] summary { margin-bottom: 8px; }
+  .staff-account summary {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 0;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .staff-account summary::-webkit-details-marker { display: none; }
+  .staff-account summary::after {
+    content: "▾";
+    font-size: 13px;
+    color: var(--nike-mute);
+    transition: transform 0.15s ease;
+  }
+  .staff-account[open] summary::after { transform: rotate(180deg); }
+  .staff-account[open] { padding-bottom: 12px; }
+  .staff-account[open] summary { margin-bottom: 8px; border-bottom: 1px solid var(--nike-hairline-soft); }
   #tab-daily-attendance > .team-scoreboard { border-radius: 16px; }
   #tab-daily-attendance > .team-scoreboard p { margin-top: 8px; font-size: 14px; }
   #tab-register-new > .card-clean { max-width: 44rem; }
@@ -1099,8 +1123,20 @@ header.dbo-slim-header .app-header-identity {
     box-shadow: inset 0 -3px var(--dbo-gold);
   }
   .roster-filters .filter-chip[aria-pressed="true"] {
-    color: var(--dbo-purple);
-    border-color: var(--dbo-purple);
+    background: var(--dbo-purple-deep);
+    color: #FFFFFF;
+    border-color: var(--dbo-purple-deep);
+  }
+  .roster-filters .filter-chip[aria-pressed="true"] .roster-count {
+    color: var(--dbo-gold);
+  }
+  :is(.pcat-pill, #calendarSubViewNav > button, .coach-tabs > button) :is(svg.lucide, i) {
+    color: currentColor !important;
+    stroke: currentColor !important;
+  }
+  .coach-tabs button[aria-pressed="true"] .coach-tab-badge {
+    background: var(--dbo-purple-deep);
+    color: var(--dbo-gold);
   }
   header nav .pill-tab svg { color: inherit; }
   .calendar-date[aria-current="date"] .calendar-date-number {
@@ -1994,82 +2030,81 @@ body.dbo-board-fs-active > nav.mobile-bottom-nav {
   z-index: 45;
 }
 
-/* ENLARGED PRO TOKENS (Matching BLUELINDEN Coach Tactic Board Screenshot) */
+/* MATTE PRO TACTICAL TOKENS (High-Contrast on Dark Slate / Purple Arena) */
 .dbo-token-disc {
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  font-weight: 900;
-  font-size: 21px;
-  letter-spacing: -0.5px;
-  border: 3.5px solid #FFFFFF;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.35);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  font-weight: 800;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
 .dbo-token-offense .dbo-token-disc {
-  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #1E40AF 100%);
+  background: #2563EB;
   color: #FFFFFF;
-  border: 3.5px solid #FFFFFF;
+  border: 2px solid rgba(255, 255, 255, 0.92);
 }
 
 .dbo-token-defense .dbo-token-disc {
-  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 50%, #991B1B 100%);
+  background: #DC2626;
   color: #FFFFFF;
-  border: 3.5px solid #FFFFFF;
+  border: 2px solid rgba(255, 255, 255, 0.92);
 }
 
 .dbo-token-ball-circle {
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   border-radius: 9999px;
-  background: radial-gradient(circle at 32% 32%, #F97316, #C2410C);
-  border: 3px solid #FFFFFF;
+  background: radial-gradient(circle at 35% 32%, #FB923C, #C2410C);
+  border: 2px solid rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65);
+  font-size: 20px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
 .dbo-token-cone-circle {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border-radius: 9999px;
-  background: rgba(36, 16, 68, 0.9);
-  border: 3px solid #F59E0B;
+  background: rgba(18, 12, 31, 0.92);
+  border: 2px solid #DEB95B;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  font-size: 18px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 }
 
 .dbo-token-nameplate {
-  margin-top: 2px;
-  padding: 1px 7px;
+  margin-top: 3px;
+  padding: 1px 6px;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.75);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.2;
+  background: rgba(11, 7, 20, 0.84);
+  color: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
-  max-width: 95px;
+  max-width: 92px;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .dbo-token-defense .dbo-token-nameplate {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(40, 10, 15, 0.82);
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(30, 8, 14, 0.84);
 }
 
 /* Sideline Bench Tokens (Photo 2) */
@@ -2094,13 +2129,13 @@ body.dbo-board-fs-active > nav.mobile-bottom-nav {
     min-height: 44px;
   }
   .dbo-court-stage[data-court-mode="full"] {
-    max-height: min(420px, calc(100dvh - 420px));
+    max-height: min(560px, calc(100dvh - 260px));
   }
   .dbo-token-disc {
     width: 34px;
     height: 34px;
     font-size: 13px;
-    border-width: 2.5px;
+    border-width: 2px;
   }
   .dbo-token-ball-circle {
     width: 30px;
@@ -2292,8 +2327,8 @@ body.dbo-board-fs-active > nav.mobile-bottom-nav {
   .dbo-board-shell:not(.dbo-board-fullscreen) { display: flex; flex-direction: column; gap: 8px; }
   .dbo-board-shell:not(.dbo-board-fullscreen) > * { margin-block: 0; }
   .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-topbar { order: 0; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-dock { order: 1; }
-  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container { order: 2; }
+  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-court-viewport-container { order: 1; }
+  .dbo-board-shell:not(.dbo-board-fullscreen) .dbo-board-dock { order: 2; }
 }
 .dbo-board-dock.dbo-dock-collapsed { display: none !important; }
 @media screen and (max-width: 350px) {
@@ -2505,12 +2540,90 @@ header.dbo-slim-header .app-header-actions :is(#pushStatusBadge, #btnInstallAppH
 }
 #btnFloatingToolCycle { min-width: 64px; }
 
+/* Strict Login-Only Gate: Unauthenticated visitors see ONLY the Login screen (zero nav bars, zero extra chrome) */
+body[data-auth-state="guest"] {
+  padding-bottom: 0 !important;
+}
+html body[data-auth-state="guest"] :is(#desktopTopNav, #mobileBottomNav, #userHeaderArea, #testDemoModeBanner),
+html body[data-auth-state="guest"] header.dbo-slim-header .app-header-actions > :is(#btnEnableNotifications, #btnHeaderManualRefresh, #btnInstallAppHeader):not([hidden]) {
+  display: none !important;
+}
+body:not([data-auth-state="guest"]) :is(#guestRegisterBackRow, #btnBackToLoginFromRegister) {
+  display: none !important;
+}
+body[data-auth-state="guest"] #app-viewport-scaler > main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+html body[data-auth-state="guest"] main #parent-login-box {
+  width: 100%;
+  max-width: min(25rem, 100%);
+  margin: clamp(8px, 3vh, 32px) auto;
+}
+
+/* Parent Privacy Gate: Hide other students' names, leave reasons, and full roster from non-staff accounts */
+body:not([data-auth-state="staff"]) :is(
+  #dailyRosterStaffSection,
+  #dailyStatLeaveBox,
+  #dailyStatUnconfirmedBox,
+  #pcat-btn-classmates,
+  #parentCatPanel-classmates,
+  #btnBoardDrawer-lineup,
+  #coachBoardDrawer-lineup
+) {
+  display: none !important;
+}
+body:not([data-auth-state="staff"]) #tab-daily-attendance .scoreboard-stats {
+  grid-template-columns: minmax(0, 1fr);
+}
+body[data-auth-state="staff"] #dailyParentOwnSummaryCard {
+  display: none !important;
+}
+@media screen and (max-width: 480px) {
+  .compact-parent-tabs > #pcat-btn-schedule {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Strict mobile viewport width containment + accessible focus + reduced motion */
+#app-viewport-scaler,
+#app-viewport-scaler > main,
+main > section,
+main .card-clean,
+.training-week,
+.calendar-weekdays,
+#masterCalendarGrid,
+.compact-calendar-month {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.training-week > button {
+  min-width: 0;
+  padding-inline: 2px;
+}
+
+.compact-calendar-month > div {
+  min-width: 0;
+}
+
+.compact-calendar-month #btnCalCurrentMonth {
+  min-height: 36px;
+  padding-inline: 10px;
+}
+
+#globalToast {
+  pointer-events: none;
+  z-index: 70;
+}
+
 /* Mobile Bottom Nav single-line & touch ergonomics + focus visibility + reduced motion */
 .mobile-bottom-nav .mobile-tab-btn {
   min-height: 52px;
-  min-width: 44px;
+  min-width: 0;
   padding: 6px 2px;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.2;
 }
 .mobile-bottom-nav .mobile-tab-btn > span {
@@ -2526,15 +2639,9 @@ header.dbo-slim-header .app-header-actions :is(#pushStatusBadge, #btnInstallAppH
 }
 
 @media screen and (max-width: 639px) {
-  :is(#studentFormModal, #teachingRecordModal, #calendarDayModal, #leaveModal, #parentLinkModal, #athleteProfileModal) :is(input:not([type="radio"], [type="checkbox"], [type="file"], [type="hidden"]), select, textarea) {
+  body [id$="Modal"] :is(input:not([type="radio"], [type="checkbox"], [type="file"], [type="hidden"]), select, textarea) {
     font-size: 16px;
     min-height: 44px;
-  }
-  .staff-account summary {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    padding: 8px 12px;
   }
 }
 
