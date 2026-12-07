@@ -18,7 +18,8 @@ function buildFullStateSnapshot() {
     teachingRecords,
     assistantCoaches,
     weeklySchedule,
-    calendarDayOverrides
+    calendarDayOverrides,
+    staffPins: (typeof staffPins !== 'undefined' && staffPins) ? staffPins : {}
   };
 }
 
@@ -66,6 +67,9 @@ function saveState(broadcastRemote = true, actionDesc = '', isExplicitSubmit = f
   localStorage.setItem('dbo_assistant_coaches_v14', JSON.stringify(assistantCoaches));
   localStorage.setItem('dbo_weekly_schedule_v16', JSON.stringify(weeklySchedule));
   localStorage.setItem('dbo_calendar_overrides_v1', JSON.stringify(calendarDayOverrides));
+  if (typeof staffPins !== 'undefined' && staffPins) {
+    localStorage.setItem('dbo_staff_pins_v1', JSON.stringify(staffPins));
+  }
   localStorage.setItem('dbo_deleted_students_v16', JSON.stringify(deletedStudentIds));
   localStorage.setItem('dbo_processed_slips_v16', JSON.stringify(processedSlipIds));
   localStorage.setItem('dbo_last_submitted_at_v16', String(lastSubmittedAt));
@@ -456,6 +460,23 @@ function applyIncomingState(incomingData, actionDesc = '') {
     localStorage.setItem('dbo_calendar_overrides_v1', JSON.stringify(calendarDayOverrides));
     if (typeof renderMasterCalendarGrid === 'function') renderMasterCalendarGrid();
     if (typeof updateLiveDateBanner === 'function') updateLiveDateBanner();
+  }
+
+  // 10. Merge Staff PIN Hashes (Timestamp-ordered per staff ID, no plaintext PINs)
+  if (incomingData.staffPins && typeof incomingData.staffPins === 'object' && typeof staffPins !== 'undefined') {
+    let pinsChanged = false;
+    Object.keys(incomingData.staffPins).forEach(sKey => {
+      const incPin = incomingData.staffPins[sKey];
+      const curPin = staffPins[sKey];
+      if (incPin && typeof incPin.hash === 'string' && (!curPin || (incPin.updatedAt || 0) > (curPin.updatedAt || 0))) {
+        staffPins[sKey] = { hash: incPin.hash, updatedAt: incPin.updatedAt || 0 };
+        pinsChanged = true;
+      }
+    });
+    if (pinsChanged) {
+      localStorage.setItem('dbo_staff_pins_v1', JSON.stringify(staffPins));
+      hasChanges = true;
+    }
   }
 
   if (hasChanges) {

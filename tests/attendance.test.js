@@ -764,3 +764,105 @@ test('Parent link modal uses typed student nickname without exposing student ros
   assert.equal(targetStudent.phone, '0815557777');
   assert.equal(parentRegistrations[0].status, 'approved');
 });
+
+test('Staff login requires 4-digit SHA-256 PIN verification and supports per-staff PIN change', () => {
+  const mkClassList = (...initial) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach(c => set.add(c)),
+      remove: (...cls) => cls.forEach(c => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) { set.has(c) ? set.delete(c) : set.add(c); }
+        else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains: c => set.has(c)
+    };
+  };
+  const els = {
+    parentPhoneInput: { value: '0803745694' },
+    loginFeedback: { classList: mkClassList('hidden'), innerHTML: '' },
+    staffPinModal: { classList: mkClassList('hidden') },
+    staffPinStaffName: { textContent: '' },
+    staffPinInput: { value: '', focus() {} },
+    staffPinError: { classList: mkClassList('hidden'), textContent: '' },
+    changeStaffPinModal: { classList: mkClassList('hidden') },
+    changePinStaffLabel: { textContent: '' },
+    currentStaffPinInput: { value: '', focus() {} },
+    newStaffPinInput: { value: '' },
+    confirmStaffPinInput: { value: '' },
+    changeStaffPinError: { classList: mkClassList('hidden'), textContent: '' },
+    desktopTopNav: { classList: mkClassList('hidden') },
+    mobileBottomNav: { classList: mkClassList('hidden') }
+  };
+
+  const body = { dataset: { authState: 'guest' } };
+  const staffPins = {};
+  const app = vm.createContext({
+    window: { innerWidth: 393, location: { hostname: 'localhost', search: '' } },
+    isCoachAuth: false,
+    currentStaff: null,
+    loggedInStudent: null,
+    students: [],
+    assistantCoaches: [],
+    parentRegistrations: [],
+    staffPins,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: { body, getElementById: id => els[id] || null, querySelector: () => null },
+    lucide: { createIcons() {} },
+    setTimeout() {},
+    saveState() {},
+    switchTab() {},
+    showToast() {},
+    confirm: () => true
+  });
+
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/config/constants.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
+
+  // SHA-256 hash matches DEFAULT_STAFF_PIN_HASH for both Arabic and Thai digits
+  const expectedDefaultHash = vm.runInContext('DEFAULT_STAFF_PIN_HASH', app);
+  assert.equal(app.computeStaffPinHash('2569'), expectedDefaultHash);
+  assert.equal(app.computeStaffPinHash('๒๕๖๙'), expectedDefaultHash);
+
+  // Entering Admin phone opens #staffPinModal while keeping guest auth state
+  app.handleParentPhoneLogin({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, false);
+  assert.equal(body.dataset.authState, 'guest');
+  assert.equal(els.staffPinModal.classList.contains('hidden'), false);
+
+  // Wrong PIN is rejected
+  els.staffPinInput.value = '1111';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, false);
+  assert.equal(els.staffPinError.classList.contains('hidden'), false);
+
+  // Default PIN 2569 succeeds and unlocks staff session
+  els.staffPinInput.value = '2569';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, true);
+  assert.equal(app.currentStaff.id, 'admin_iris');
+  assert.equal(body.dataset.authState, 'staff');
+  assert.equal(els.staffPinModal.classList.contains('hidden'), true);
+
+  // Admin changes PIN from 2569 -> 8899
+  app.openChangeStaffPinModal();
+  els.currentStaffPinInput.value = '2569';
+  els.newStaffPinInput.value = '8899';
+  els.confirmStaffPinInput.value = '8899';
+  app.handleChangeStaffPinSubmit({ preventDefault() {} });
+  assert.equal(els.changeStaffPinModal.classList.contains('hidden'), true);
+  assert.ok(staffPins.admin_iris && staffPins.admin_iris.hash === app.computeStaffPinHash('8899'));
+
+  // Logout -> re-login rejects old PIN 2569 and accepts new PIN 8899
+  app.appLogout();
+  assert.equal(app.isCoachAuth, false);
+  app.handleParentPhoneLogin({ preventDefault() {} });
+  els.staffPinInput.value = '2569';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, false);
+  els.staffPinInput.value = '8899';
+  app.handleStaffPinSubmit({ preventDefault() {} });
+  assert.equal(app.isCoachAuth, true);
+});

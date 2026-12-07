@@ -18,6 +18,12 @@ try {
 }
 
 let assistantCoaches = JSON.parse(localStorage.getItem('dbo_assistant_coaches_v14')) || defaultAssistantCoaches;
+let staffPins = {};
+try {
+  staffPins = JSON.parse(localStorage.getItem('dbo_staff_pins_v1')) || {};
+} catch (e) {
+  staffPins = {};
+}
 let calendarDayOverrides = JSON.parse(localStorage.getItem('dbo_calendar_overrides_v1')) || {};
 if (calendarDayOverrides && typeof calendarDayOverrides === 'object') {
   let dirtyOverrides = false;
@@ -376,6 +382,7 @@ function reloadStateFromStorage() {
     parentRegistrations = JSON.parse(localStorage.getItem('dbo_parent_registrations_v14')) || parentRegistrations;
     pendingSlips = JSON.parse(localStorage.getItem('dbo_pending_slips_v14')) || pendingSlips;
     calendarDayOverrides = JSON.parse(localStorage.getItem('dbo_calendar_overrides_v1')) || calendarDayOverrides;
+    staffPins = JSON.parse(localStorage.getItem('dbo_staff_pins_v1')) || staffPins;
     if (typeof refreshAllViews === 'function') refreshAllViews();
   } catch (e) {
     console.log('Reload storage error:', e);

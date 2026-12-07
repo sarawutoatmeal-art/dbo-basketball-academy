@@ -54,34 +54,18 @@ function handleParentPhoneLogin(e, forcedInput = null) {
     feedbackEl.innerHTML = '';
   }
 
-  // 1. Check Authorized Staff Whitelist
+  // 1. Check Authorized Staff Whitelist (Requires 4-digit Staff PIN verification)
   if (AUTHORIZED_STAFF[cleanPhone]) {
     const staff = AUTHORIZED_STAFF[cleanPhone];
-    isCoachAuth = true;
-    currentStaff = staff;
-    localStorage.setItem('dbo_is_coach_v14', 'true');
-    localStorage.setItem('dbo_current_staff', JSON.stringify(staff));
-    loggedInStudent = null;
-    localStorage.removeItem('dbo_parent_logged_v14');
-    sessionStorage.removeItem('dbo_tab_parent_logged');
-
-    syncAuthGateState();
-    updateCoachStateUI();
-    updateHeaderProfileUI();
-    switchTab('coach-roster');
-    showToast(`ยินดีต้อนรับ ${staff.fullName} เข้าสู่ระบบแอดมิน DBO`);
-    if (typeof registerWebPushSubscription === 'function' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      registerWebPushSubscription(false);
-    }
+    openStaffPinModal(staff, cleanPhone);
     return;
   }
 
-  // 1.5 Check Assistant Coaches Whitelist (Only if this phone does NOT belong to a student/parent)
+  // 1.5 Check Assistant Coaches Whitelist (Only if this phone does NOT belong to a student/parent; requires Staff PIN)
   const isStudentParentPhone = students.some(s => (s.phone || '').replace(/[^\d]/g, '') === cleanPhone);
   const matchedAsst = !isStudentParentPhone && assistantCoaches.find(a => (a.phone || '').replace(/[^\d]/g, '') === cleanPhone && cleanPhone !== '');
   if (matchedAsst) {
-    isCoachAuth = true;
-    currentStaff = {
+    const asstStaff = {
       id: matchedAsst.id,
       name: matchedAsst.name,
       fullName: matchedAsst.name,
@@ -92,20 +76,7 @@ function handleParentPhoneLogin(e, forcedInput = null) {
       desc: matchedAsst.desc || 'ผู้ช่วยฝึกสอนในสนาม บันทึกเวลาสอน เช็คชื่อนักเรียน และวัดสมรรถภาพทางกาย',
       isAssistant: true
     };
-    localStorage.setItem('dbo_is_coach_v14', 'true');
-    localStorage.setItem('dbo_current_staff', JSON.stringify(currentStaff));
-    loggedInStudent = null;
-    localStorage.removeItem('dbo_parent_logged_v14');
-    sessionStorage.removeItem('dbo_tab_parent_logged');
-
-    syncAuthGateState();
-    updateCoachStateUI();
-    updateHeaderProfileUI();
-    switchTab('coach-roster');
-    showToast(`ยินดีต้อนรับ ${matchedAsst.name} เข้าสู่ระบบผู้ช่วยโค้ช DBO`);
-    if (typeof registerWebPushSubscription === 'function' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      registerWebPushSubscription(false);
-    }
+    openStaffPinModal(asstStaff, cleanPhone);
     return;
   }
 
@@ -502,3 +473,330 @@ window.openSiblingSelectModal = openSiblingSelectModal;
 window.closeSiblingSelectModal = closeSiblingSelectModal;
 window.selectLoginStudent = selectLoginStudent;
 window.loginAsStudent = loginAsStudent;
+
+// ========================================================
+// STAFF / ADMIN 4-DIGIT PIN VERIFICATION & CHANGE PIN (SHA-256)
+// ========================================================
+let pendingStaffLoginCandidate = null;
+let pendingStaffLoginPhone = '';
+let staffPinFailedAttempts = 0;
+let staffPinLockedUntil = 0;
+
+function sha256Hex(ascii) {
+  const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+  const mathPow = Math.pow;
+  const maxWord = mathPow(2, 32);
+  let result = '';
+  const words = [];
+  const asciiBitLength = ascii.length * 8;
+  const hash = [];
+  const k = [];
+  let primeCounter = 0;
+  const isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += '\x80';
+  while ((ascii.length % 64) - 56) ascii += '\x00';
+  for (let i = 0; i < ascii.length; i++) {
+    const j = ascii.charCodeAt(i);
+    words[i >> 2] |= j << (((3 - i) % 4) * 8);
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+
+  for (let j = 0; j < words.length;) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = hash.slice(0, 8);
+    for (let i = 0; i < 64; i++) {
+      if (i >= 16) {
+        const w15 = w[i - 15];
+        const w2 = w[i - 2];
+        const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
+        const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      const a = hash[0], b = hash[1], c = hash[2], d = hash[3];
+      const e = hash[4], f = hash[5], g = hash[6], h = hash[7];
+      const S1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + k[i] + w[i]) | 0;
+      const S0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) | 0;
+      hash[7] = g;
+      hash[6] = f;
+      hash[5] = e;
+      hash[4] = (d + temp1) | 0;
+      hash[3] = c;
+      hash[2] = b;
+      hash[1] = a;
+      hash[0] = (temp1 + temp2) | 0;
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += (b < 16 ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+function normalizeStaffPinDigits(raw) {
+  let val = String(raw || '').trim();
+  const thaiDigits = ['๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙'];
+  thaiDigits.forEach((td, idx) => {
+    val = val.split(td).join(String(idx));
+  });
+  return val.replace(/\s+/g, '');
+}
+
+function computeStaffPinHash(rawPin) {
+  const cleanPin = normalizeStaffPinDigits(rawPin);
+  const salt = (typeof STAFF_PIN_SALT !== 'undefined') ? STAFF_PIN_SALT : 'dbo_staff_pin_v1:';
+  return sha256Hex(salt + cleanPin);
+}
+
+function getExpectedStaffPinHash(staffObj, cleanPhone = '') {
+  const fallback = (typeof DEFAULT_STAFF_PIN_HASH !== 'undefined')
+    ? DEFAULT_STAFF_PIN_HASH
+    : 'ef43accfd14e3314312e8f1944f92871bfa1a9ca52f3071650b4d92548c8bb2f';
+  if (typeof staffPins !== 'undefined' && staffPins && typeof staffPins === 'object') {
+    if (staffObj && staffObj.id && staffPins[staffObj.id] && staffPins[staffObj.id].hash) {
+      return staffPins[staffObj.id].hash;
+    }
+    const phoneKey = cleanPhone || (staffObj && staffObj.phone ? String(staffObj.phone).replace(/[^\d]/g, '') : '');
+    if (phoneKey && staffPins[phoneKey] && staffPins[phoneKey].hash) {
+      return staffPins[phoneKey].hash;
+    }
+  }
+  return fallback;
+}
+
+function openStaffPinModal(staffObj, cleanPhone = '') {
+  if (!staffObj) return;
+  pendingStaffLoginCandidate = staffObj;
+  pendingStaffLoginPhone = cleanPhone;
+
+  // Keep session strictly unauthenticated (guest) until PIN is verified
+  isCoachAuth = false;
+  currentStaff = null;
+  loggedInStudent = null;
+  syncAuthGateState();
+
+  const modal = document.getElementById('staffPinModal');
+  const titleEl = document.getElementById('staffPinStaffName');
+  const inputEl = document.getElementById('staffPinInput');
+  const errEl = document.getElementById('staffPinError');
+
+  if (titleEl) titleEl.textContent = staffObj.fullName || staffObj.name || 'ทีมงาน DBO';
+  if (inputEl) inputEl.value = '';
+  if (errEl) {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  }
+  if (modal) modal.classList.remove('hidden');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (inputEl && typeof setTimeout === 'function') {
+    setTimeout(() => { try { inputEl.focus(); } catch (e) {} }, 60);
+  }
+}
+
+function closeStaffPinModal() {
+  pendingStaffLoginCandidate = null;
+  pendingStaffLoginPhone = '';
+  const modal = document.getElementById('staffPinModal');
+  const inputEl = document.getElementById('staffPinInput');
+  const errEl = document.getElementById('staffPinError');
+  if (inputEl) inputEl.value = '';
+  if (errEl) {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  }
+  if (modal) modal.classList.add('hidden');
+}
+
+function finalizeStaffLogin(staff) {
+  isCoachAuth = true;
+  currentStaff = staff;
+  localStorage.setItem('dbo_is_coach_v14', 'true');
+  localStorage.setItem('dbo_current_staff', JSON.stringify(staff));
+  loggedInStudent = null;
+  localStorage.removeItem('dbo_parent_logged_v14');
+  sessionStorage.removeItem('dbo_tab_parent_logged');
+
+  closeStaffPinModal();
+  syncAuthGateState();
+  updateCoachStateUI();
+  updateHeaderProfileUI();
+  switchTab('coach-roster');
+  const label = staff.isAssistant ? 'ผู้ช่วยโค้ช DBO' : 'แอดมิน DBO';
+  showToast(`ยินดีต้อนรับ ${staff.fullName || staff.name} เข้าสู่ระบบ${label}`);
+  if (typeof registerWebPushSubscription === 'function' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    registerWebPushSubscription(false);
+  }
+}
+
+function handleStaffPinSubmit(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  const errEl = document.getElementById('staffPinError');
+  const inputEl = document.getElementById('staffPinInput');
+  const showPinError = msg => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    } else if (typeof showToast === 'function') {
+      showToast(msg);
+    }
+  };
+
+  if (!pendingStaffLoginCandidate) {
+    closeStaffPinModal();
+    return;
+  }
+
+  const now = Date.now();
+  if (staffPinLockedUntil > now) {
+    const secs = Math.max(1, Math.ceil((staffPinLockedUntil - now) / 1000));
+    showPinError(`กรอกรหัสผิดเกินกำหนด กรุณารอ ${secs} วินาทีแล้วลองใหม่`);
+    return;
+  }
+
+  const cleanPin = normalizeStaffPinDigits(inputEl ? inputEl.value : '');
+  if (!/^\d{4}$/.test(cleanPin)) {
+    showPinError('กรุณากรอกรหัส PIN ตัวเลข 4 หลัก');
+    return;
+  }
+
+  const expectedHash = getExpectedStaffPinHash(pendingStaffLoginCandidate, pendingStaffLoginPhone);
+  const enteredHash = computeStaffPinHash(cleanPin);
+
+  if (enteredHash !== expectedHash) {
+    staffPinFailedAttempts += 1;
+    if (inputEl) inputEl.value = '';
+    if (staffPinFailedAttempts >= 5) {
+      staffPinLockedUntil = now + 30000;
+      staffPinFailedAttempts = 0;
+      showPinError('กรอกรหัส PIN ไม่ถูกต้องครบ 5 ครั้ง ระบบพักการลองใหม่ 30 วินาที');
+    } else {
+      showPinError(`รหัส PIN ไม่ถูกต้อง (เหลือโอกาสลองอีก ${5 - staffPinFailedAttempts} ครั้ง)`);
+    }
+    return;
+  }
+
+  staffPinFailedAttempts = 0;
+  staffPinLockedUntil = 0;
+  finalizeStaffLogin(pendingStaffLoginCandidate);
+}
+
+function openChangeStaffPinModal() {
+  if (!isCoachAuth || !currentStaff) return;
+  const modal = document.getElementById('changeStaffPinModal');
+  const nameEl = document.getElementById('changePinStaffLabel');
+  const curEl = document.getElementById('currentStaffPinInput');
+  const newEl = document.getElementById('newStaffPinInput');
+  const cfmEl = document.getElementById('confirmStaffPinInput');
+  const errEl = document.getElementById('changeStaffPinError');
+
+  if (nameEl) nameEl.textContent = currentStaff.fullName || currentStaff.name || 'บัญชีทีมงาน';
+  if (curEl) curEl.value = '';
+  if (newEl) newEl.value = '';
+  if (cfmEl) cfmEl.value = '';
+  if (errEl) {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  }
+  if (modal) modal.classList.remove('hidden');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (curEl && typeof setTimeout === 'function') {
+    setTimeout(() => { try { curEl.focus(); } catch (e) {} }, 60);
+  }
+}
+
+function closeChangeStaffPinModal() {
+  const modal = document.getElementById('changeStaffPinModal');
+  ['currentStaffPinInput', 'newStaffPinInput', 'confirmStaffPinInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const errEl = document.getElementById('changeStaffPinError');
+  if (errEl) {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  }
+  if (modal) modal.classList.add('hidden');
+}
+
+function handleChangeStaffPinSubmit(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (!isCoachAuth || !currentStaff) return;
+
+  const curPin = normalizeStaffPinDigits(document.getElementById('currentStaffPinInput')?.value || '');
+  const newPin = normalizeStaffPinDigits(document.getElementById('newStaffPinInput')?.value || '');
+  const cfmPin = normalizeStaffPinDigits(document.getElementById('confirmStaffPinInput')?.value || '');
+  const errEl = document.getElementById('changeStaffPinError');
+  const showErr = msg => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    } else if (typeof showToast === 'function') {
+      showToast(msg);
+    }
+  };
+
+  if (!/^\d{4}$/.test(curPin)) {
+    showErr('กรุณากรอกรหัส PIN ปัจจุบัน 4 หลัก');
+    return;
+  }
+  const expectedHash = getExpectedStaffPinHash(currentStaff);
+  if (computeStaffPinHash(curPin) !== expectedHash) {
+    showErr('รหัส PIN ปัจจุบันไม่ถูกต้อง');
+    return;
+  }
+  if (!/^\d{4}$/.test(newPin)) {
+    showErr('รหัส PIN ใหม่ต้องเป็นตัวเลข 4 หลัก');
+    return;
+  }
+  if (newPin !== cfmPin) {
+    showErr('รหัส PIN ใหม่ทั้ง 2 ช่องไม่ตรงกัน');
+    return;
+  }
+  if (newPin === curPin) {
+    showErr('รหัส PIN ใหม่ต้องไม่ซ้ำกับรหัสเดิม');
+    return;
+  }
+
+  const key = currentStaff.id || String(currentStaff.phone || '').replace(/[^\d]/g, '');
+  if (!key) return;
+  if (typeof staffPins === 'undefined' || !staffPins) {
+    window.staffPins = {};
+  }
+  const targetMap = (typeof staffPins !== 'undefined' && staffPins) ? staffPins : window.staffPins;
+  targetMap[key] = {
+    hash: computeStaffPinHash(newPin),
+    updatedAt: Date.now()
+  };
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('dbo_staff_pins_v1', JSON.stringify(targetMap));
+  }
+  if (typeof saveState === 'function') {
+    saveState(true, `อัปเดตรหัส PIN ความปลอดภัยบัญชี ${currentStaff.name}`, true);
+  }
+  closeChangeStaffPinModal();
+  if (typeof showToast === 'function') {
+    showToast(`เปลี่ยนรหัส PIN สำหรับ ${currentStaff.name} เรียบร้อยแล้ว`);
+  }
+}
+
+window.openStaffPinModal = openStaffPinModal;
+window.closeStaffPinModal = closeStaffPinModal;
+window.handleStaffPinSubmit = handleStaffPinSubmit;
+window.openChangeStaffPinModal = openChangeStaffPinModal;
+window.closeChangeStaffPinModal = closeChangeStaffPinModal;
+window.handleChangeStaffPinSubmit = handleChangeStaffPinSubmit;
