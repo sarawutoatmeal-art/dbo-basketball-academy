@@ -68,7 +68,7 @@ function saveState(broadcastRemote = true, actionDesc = '', isExplicitSubmit = f
   localStorage.setItem('dbo_weekly_schedule_v16', JSON.stringify(weeklySchedule));
   localStorage.setItem('dbo_calendar_overrides_v1', JSON.stringify(calendarDayOverrides));
   if (typeof staffPins !== 'undefined' && staffPins) {
-    localStorage.setItem('dbo_staff_pins_v1', JSON.stringify(staffPins));
+    localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(staffPins));
   }
   localStorage.setItem('dbo_deleted_students_v16', JSON.stringify(deletedStudentIds));
   localStorage.setItem('dbo_processed_slips_v16', JSON.stringify(processedSlipIds));
@@ -474,7 +474,7 @@ function applyIncomingState(incomingData, actionDesc = '') {
       }
     });
     if (pinsChanged) {
-      localStorage.setItem('dbo_staff_pins_v1', JSON.stringify(staffPins));
+      localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(staffPins));
       hasChanges = true;
     }
   }

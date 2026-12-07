@@ -252,6 +252,7 @@ function updateCoachStateUI() {
   const btnEditSch = document.getElementById('btnEditWeeklySchedule');
 
   if (isCoachAuth && currentStaff) {
+    if (typeof updateDefaultPinBannerUI === 'function') updateDefaultPinBannerUI();
     if (coachTab) coachTab.classList.remove('hidden');
     if (coachMTab) coachMTab.classList.remove('hidden');
     if (boardTab) boardTab.classList.remove('hidden');
@@ -308,6 +309,7 @@ function updateCoachStateUI() {
     if (typeof renderAttendanceTrend === 'function') renderAttendanceTrend();
     if (typeof renderParentView === 'function') renderParentView();
   } else {
+    if (typeof updateDefaultPinBannerUI === 'function') updateDefaultPinBannerUI();
     if (coachTab) coachTab.classList.add('hidden');
     if (coachMTab) coachMTab.classList.add('hidden');
     const authedParent = Boolean(typeof loggedInStudent !== 'undefined' && loggedInStudent);
@@ -566,7 +568,7 @@ function computeStaffPinHash(rawPin) {
 function getExpectedStaffPinHash(staffObj, cleanPhone = '') {
   const fallback = (typeof DEFAULT_STAFF_PIN_HASH !== 'undefined')
     ? DEFAULT_STAFF_PIN_HASH
-    : 'ef43accfd14e3314312e8f1944f92871bfa1a9ca52f3071650b4d92548c8bb2f';
+    : '038dc4768d30041f6588933d4760cee7ad0294f224ab8876571ffed2be865481';
   if (typeof staffPins !== 'undefined' && staffPins && typeof staffPins === 'object') {
     if (staffObj && staffObj.id && staffPins[staffObj.id] && staffPins[staffObj.id].hash) {
       return staffPins[staffObj.id].hash;
@@ -577,6 +579,21 @@ function getExpectedStaffPinHash(staffObj, cleanPhone = '') {
     }
   }
   return fallback;
+}
+
+function isUsingDefaultStaffPin(staffObj) {
+  if (!staffObj) return false;
+  const fallback = (typeof DEFAULT_STAFF_PIN_HASH !== 'undefined')
+    ? DEFAULT_STAFF_PIN_HASH
+    : '038dc4768d30041f6588933d4760cee7ad0294f224ab8876571ffed2be865481';
+  return getExpectedStaffPinHash(staffObj) === fallback;
+}
+
+function updateDefaultPinBannerUI() {
+  const banner = document.getElementById('defaultPinWarningBanner');
+  if (!banner) return;
+  const shouldWarn = Boolean(isCoachAuth && currentStaff && isUsingDefaultStaffPin(currentStaff));
+  banner.classList.toggle('hidden', !shouldWarn);
 }
 
 function openStaffPinModal(staffObj, cleanPhone = '') {
@@ -767,6 +784,10 @@ function handleChangeStaffPinSubmit(e) {
     showErr('รหัส PIN ใหม่ทั้ง 2 ช่องไม่ตรงกัน');
     return;
   }
+  if (newPin === '0000') {
+    showErr('กรุณาตั้งรหัส PIN ส่วนตัวที่ไม่ใช่รหัสเริ่มต้น 0000');
+    return;
+  }
   if (newPin === curPin) {
     showErr('รหัส PIN ใหม่ต้องไม่ซ้ำกับรหัสเดิม');
     return;
@@ -783,8 +804,9 @@ function handleChangeStaffPinSubmit(e) {
     updatedAt: Date.now()
   };
   if (typeof localStorage !== 'undefined') {
-    localStorage.setItem('dbo_staff_pins_v1', JSON.stringify(targetMap));
+    localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(targetMap));
   }
+  updateDefaultPinBannerUI();
   if (typeof saveState === 'function') {
     saveState(true, `อัปเดตรหัส PIN ความปลอดภัยบัญชี ${currentStaff.name}`, true);
   }

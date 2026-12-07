@@ -792,6 +792,7 @@ test('Staff login requires 4-digit SHA-256 PIN verification and supports per-sta
     newStaffPinInput: { value: '' },
     confirmStaffPinInput: { value: '' },
     changeStaffPinError: { classList: mkClassList('hidden'), textContent: '' },
+    defaultPinWarningBanner: { classList: mkClassList('hidden') },
     desktopTopNav: { classList: mkClassList('hidden') },
     mobileBottomNav: { classList: mkClassList('hidden') }
   };
@@ -821,10 +822,10 @@ test('Staff login requires 4-digit SHA-256 PIN verification and supports per-sta
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/config/constants.js'), 'utf8'), app);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/auth.js'), 'utf8'), app);
 
-  // SHA-256 hash matches DEFAULT_STAFF_PIN_HASH for both Arabic and Thai digits
+  // SHA-256 hash matches DEFAULT_STAFF_PIN_HASH (initial 0000) for both Arabic and Thai digits
   const expectedDefaultHash = vm.runInContext('DEFAULT_STAFF_PIN_HASH', app);
-  assert.equal(app.computeStaffPinHash('2569'), expectedDefaultHash);
-  assert.equal(app.computeStaffPinHash('๒๕๖๙'), expectedDefaultHash);
+  assert.equal(app.computeStaffPinHash('0000'), expectedDefaultHash);
+  assert.equal(app.computeStaffPinHash('๐๐๐๐'), expectedDefaultHash);
 
   // Entering Admin phone opens #staffPinModal while keeping guest auth state
   app.handleParentPhoneLogin({ preventDefault() {} });
@@ -838,28 +839,30 @@ test('Staff login requires 4-digit SHA-256 PIN verification and supports per-sta
   assert.equal(app.isCoachAuth, false);
   assert.equal(els.staffPinError.classList.contains('hidden'), false);
 
-  // Default PIN 2569 succeeds and unlocks staff session
-  els.staffPinInput.value = '2569';
+  // Initial PIN 0000 succeeds, unlocks staff session, and displays the setup reminder banner
+  els.staffPinInput.value = '0000';
   app.handleStaffPinSubmit({ preventDefault() {} });
   assert.equal(app.isCoachAuth, true);
   assert.equal(app.currentStaff.id, 'admin_iris');
   assert.equal(body.dataset.authState, 'staff');
   assert.equal(els.staffPinModal.classList.contains('hidden'), true);
+  assert.equal(els.defaultPinWarningBanner.classList.contains('hidden'), false);
 
-  // Admin changes PIN from 2569 -> 8899
+  // Admin changes PIN from 0000 -> 8899 inside dashboard, hiding the reminder banner
   app.openChangeStaffPinModal();
-  els.currentStaffPinInput.value = '2569';
+  els.currentStaffPinInput.value = '0000';
   els.newStaffPinInput.value = '8899';
   els.confirmStaffPinInput.value = '8899';
   app.handleChangeStaffPinSubmit({ preventDefault() {} });
   assert.equal(els.changeStaffPinModal.classList.contains('hidden'), true);
+  assert.equal(els.defaultPinWarningBanner.classList.contains('hidden'), true);
   assert.ok(staffPins.admin_iris && staffPins.admin_iris.hash === app.computeStaffPinHash('8899'));
 
-  // Logout -> re-login rejects old PIN 2569 and accepts new PIN 8899
+  // Logout -> re-login rejects old PIN 0000 and accepts new PIN 8899
   app.appLogout();
   assert.equal(app.isCoachAuth, false);
   app.handleParentPhoneLogin({ preventDefault() {} });
-  els.staffPinInput.value = '2569';
+  els.staffPinInput.value = '0000';
   app.handleStaffPinSubmit({ preventDefault() {} });
   assert.equal(app.isCoachAuth, false);
   els.staffPinInput.value = '8899';
