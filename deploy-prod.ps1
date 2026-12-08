@@ -39,6 +39,11 @@ if ($status) {
     git push -u origin dev
 }
 
+Write-Host "📋 ตรวจสอบ CHANGELOG.md: แนบสรุปการแก้ไขสำหรับทีมงานไว้ใน Git ทุกครั้งที่ Deploy" -ForegroundColor Cyan
+if (-not (Test-Path "CHANGELOG.md")) {
+    Write-Host "⚠️ ไม่พบ CHANGELOG.md ในโฟลเดอร์โปรเจกต์ กรุณาอัปเดตบันทึกการแก้ไขก่อน Deploy" -ForegroundColor Yellow
+}
+
 Write-Host "🚀 กำลังรวมโค้ดจาก 'dev' เข้าสู่ 'main' เพื่อ Deploy ขึ้น Production โดย [$ownerEmail]..." -ForegroundColor Cyan
 git checkout main
 git merge dev --no-edit
