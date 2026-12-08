@@ -1291,14 +1291,11 @@ function populateRecordChecklist(stateMap = {}) {
       </div>
 
       <div class="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200 text-xs flex-shrink-0">
-        <button type="button" onclick="setRecordStudentStatus(${s.id}, 'attending')" data-record-status="attending" aria-pressed="${row.dataset.status === 'attending'}" class="btn-touch record-status-button">
+        <button type="button" onclick="toggleRecordStudentStatus(${s.id}, 'attending')" data-record-status="attending" aria-pressed="${row.dataset.status === 'attending'}" class="btn-touch record-status-button">
           มาเรียน
         </button>
-        <button type="button" onclick="setRecordStudentStatus(${s.id}, 'leave')" data-record-status="leave" aria-pressed="${row.dataset.status === 'leave'}" class="btn-touch record-status-button">
+        <button type="button" onclick="toggleRecordStudentStatus(${s.id}, 'leave')" data-record-status="leave" aria-pressed="${row.dataset.status === 'leave'}" class="btn-touch record-status-button">
           ลา
-        </button>
-        <button type="button" onclick="setRecordStudentStatus(${s.id}, 'absent')" data-record-status="absent" aria-pressed="${row.dataset.status === 'absent'}" class="btn-touch record-status-button">
-          ยังไม่ระบุ
         </button>
       </div>
     `;
@@ -1307,6 +1304,13 @@ function populateRecordChecklist(stateMap = {}) {
   });
 
   updateRecordModalCounts();
+}
+
+function toggleRecordStudentStatus(studentId, status) {
+  const row = document.querySelector(`.record-student-row[data-student-id="${studentId}"]`);
+  if (!row) return;
+  const nextStatus = row.dataset.status === status ? 'absent' : status;
+  setRecordStudentStatus(studentId, nextStatus, true);
 }
 
 function setRecordStudentStatus(studentId, status, updateCounts = true) {

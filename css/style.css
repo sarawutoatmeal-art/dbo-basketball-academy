@@ -1748,7 +1748,7 @@ header.dbo-slim-header .app-header-identity {
   }
   .record-student-row > :last-child {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
   }
   .record-student-row .record-status-button {
@@ -1765,10 +1765,6 @@ header.dbo-slim-header .app-header-identity {
   .record-status-button[aria-pressed="true"][data-record-status="leave"] {
     background: var(--dbo-gold);
     color: var(--dbo-purple-deep);
-  }
-  .record-status-button[aria-pressed="true"][data-record-status="absent"] {
-    background: var(--nike-hairline-soft);
-    color: var(--nike-ink);
   }
   #recordStudentChecklistContainer > .record-student-row > :first-child { min-width: 0; }
   #recordStudentChecklistContainer .record-student-row strong { white-space: normal; overflow-wrap: anywhere; }
