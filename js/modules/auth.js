@@ -280,6 +280,7 @@ function updateCoachStateUI() {
         asstDutyCard.classList.remove('hidden');
         if (typeof updateAssistantDutyUI === 'function') updateAssistantDutyUI();
       }
+      if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
       const staffCalDesc = document.getElementById('staffHomeCalendarDesc');
       if (staffCalDesc) staffCalDesc.textContent = 'ดูตารางฝึกซ้อมและหัวข้อประจำสัปดาห์';
     } else {
@@ -289,6 +290,7 @@ function updateCoachStateUI() {
       if (btnCSV) btnCSV.classList.remove('hidden');
       if (btnAddSt) btnAddSt.classList.remove('hidden');
       if (asstDutyCard) asstDutyCard.classList.add('hidden');
+      if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
       const staffCalDesc = document.getElementById('staffHomeCalendarDesc');
       if (staffCalDesc) staffCalDesc.textContent = 'ดูตารางฝึกซ้อมและสรุปค่าสนาม';
     }

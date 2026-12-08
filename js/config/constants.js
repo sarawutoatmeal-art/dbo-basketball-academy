@@ -2,7 +2,7 @@
 // DBO Basketball Academy - Configuration & Constants
 // ========================================================
 
-const APP_VERSION = 'v23.0';
+const APP_VERSION = 'v23.1';
 
 const STAFF_PIN_SALT = 'dbo_staff_pin_v1:';
 const DEFAULT_STAFF_PIN_HASH = '038dc4768d30041f6588933d4760cee7ad0294f224ab8876571ffed2be865481';
@@ -208,6 +208,8 @@ const defaultAssistantCoaches = [
     badge: 'ผู้ช่วยโค้ช',
     desc: 'ผู้ช่วยฝึกสอนในสนาม บันทึกเวลาสอน เช็คชื่อนักเรียน และวัดสมรรถภาพทางกาย',
     isAssistant: true,
+    teachingCount: 0,
+    payoutHistory: [],
     workLogs: []
   },
   {
@@ -218,6 +220,8 @@ const defaultAssistantCoaches = [
     badge: 'ผู้ช่วยโค้ช',
     desc: 'ผู้ช่วยฝึกสอนในสนาม บันทึกเวลาสอน เช็คชื่อนักเรียน และวัดสมรรถภาพทางกาย',
     isAssistant: true,
+    teachingCount: 0,
+    payoutHistory: [],
     workLogs: []
   }
 ];
