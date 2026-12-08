@@ -79,7 +79,7 @@
   </script>
 
   <!-- Stylesheet categorized into css/style.css -->
-  <link rel="stylesheet" href="css/style.css?v=23.0">
+  <link rel="stylesheet" href="css/style.css?v=23.1">
 </head>
 <body data-auth-state="guest" class="min-h-screen flex flex-col pb-24 xl:pb-12">
 
@@ -1515,8 +1515,11 @@
                 <p class="text-[11px] text-nike-mute">บันทึกเวลาเข้าสอนสำหรับสรุปรอบค่าตอบแทน</p>
               </div>
             </div>
-            <div class="px-3 py-1 rounded-full text-xs font-semibold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft self-start sm:self-auto">
-              เดือนนี้สอนแล้ว: <span id="asstDutyCountThisMonth" class="font-mono text-nike-ink font-bold">0</span> ครั้ง
+            <div class="px-3 py-1 rounded-full text-xs font-semibold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft self-start sm:self-auto inline-flex items-center gap-1.5">
+              <span>รอบนี้สอนแล้ว:</span>
+              <span id="asstDutyCountThisMonth" class="font-mono text-nike-ink font-bold">0</span>
+              <span class="text-nike-mute">/ 10 ครั้ง</span>
+              <span id="asstDutyPayoutReadyBadge" class="hidden ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">ครบ 10 ครั้ง รอจ่ายค่าสอน</span>
             </div>
           </div>
 
@@ -1534,6 +1537,24 @@
                 <span>บันทึกสิ้นสุดการสอน</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- Assistant Coach Payout Alert Banner (Shown for Head Coach/Admin when an assistant reaches 10+ sessions) -->
+        <div id="assistantPayoutAlertSection" class="hidden p-3.5 rounded-xl border border-amber-300 bg-amber-50/90 space-y-2.5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-200">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+              <h4 class="text-xs sm:text-sm font-bold text-amber-950">
+                แจ้งเตือนจ่ายเงินค่าสอนผู้ช่วยโค้ช (ครบ 10 ครั้ง)
+              </h4>
+            </div>
+            <button type="button" onclick="openAssistantCoachModal()" class="text-[11px] font-bold text-amber-900 underline hover:text-black cursor-pointer">
+              จัดการทั้งหมด
+            </button>
+          </div>
+          <div id="assistantPayoutAlertList" class="space-y-2">
+            <!-- Dynamically populated payout alerts -->
           </div>
         </div>
 
@@ -2854,7 +2875,7 @@
             <span>รอบซ้อม</span>
           </span>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <!-- Date -->
             <div>
               <label for="recordDateInput" class="block text-xs font-semibold text-slate-600 mb-1">วันที่ซ้อม</label>
@@ -2871,15 +2892,26 @@
                 <option value="คลาสพิเศษ / Private Training">คลาสพิเศษ / ฝึกส่วนตัว</option>
               </select>
             </div>
+          </div>
 
-            <!-- Coach -->
-            <div>
-              <label for="recordCoachSelect" class="block text-xs font-semibold text-slate-600 mb-1">โค้ชผู้สอน</label>
-              <select id="recordCoachSelect" class="w-full min-h-[44px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-medium text-slate-800 focus:outline-none">
-                <option value="โค้ชโอ๊ต (Head Coach)">โค้ชโอ๊ต (Head Coach)</option>
-                <option value="โค้ชโอ๊ค">โค้ชโอ๊ค</option>
-                <option value="ผู้ช่วยโค้ช (Assistant)">ผู้ช่วยโค้ช (Assistant)</option>
-              </select>
+          <!-- Lead Coaches Multi-select -->
+          <div class="pt-2 border-t border-slate-200/80 space-y-2">
+            <input type="hidden" id="recordCoachSelect" value="โค้ชโอ๊ต (Head Coach)">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="award" class="w-3.5 h-3.5 text-nike-ash"></i>
+                <span>โค้ชผู้สอน (เลือกได้มากกว่า 1 คน)</span>
+              </span>
+              <span id="recordModalLeadCoachCount" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-nike-ink border border-nike-hairlineSoft">1 คน</span>
+            </div>
+            <div id="recordLeadCoachesContainer" class="flex flex-wrap gap-2">
+              <!-- Dynamically populated multi-select lead coach chips -->
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="recordCustomLeadCoachInput" aria-label="พิมพ์ชื่อโค้ชผู้สอนเพิ่มเติม" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomLeadCoachToRecord();}" placeholder="พิมพ์ชื่อโค้ชผู้สอนเพิ่มเติม (คนที่ 3+)..." class="flex-1 min-h-[40px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-dbo-navy">
+              <button type="button" onclick="addCustomLeadCoachToRecord()" class="hit-44 h-[40px] px-3.5 rounded-lg text-xs font-semibold bg-white hover:bg-nike-cloud text-nike-ink border border-nike-hairlineSoft transition-colors cursor-pointer whitespace-nowrap">
+                + เพิ่มโค้ช
+              </button>
             </div>
           </div>
 
@@ -2894,12 +2926,15 @@
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                 <i data-lucide="user-check" class="w-3.5 h-3.5 text-nike-ash"></i>
-                <span>ผู้ช่วยโค้ชที่เข้าสอน</span>
+                <span>ผู้ช่วยโค้ชที่เข้าสอน (สะสม +1/ครั้ง • ครบ 10 ครั้งแจ้งเตือนจ่ายค่าสอน)</span>
               </span>
               <span id="recordModalAsstCount" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-nike-ink border border-nike-hairlineSoft">0 คน</span>
             </div>
-            <div id="recordAssistantCoachesContainer" class="flex flex-wrap gap-2">
-              <!-- Dynamically populated assistant coach toggle chips -->
+            <div id="recordAsstPayoutAlert" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-[11px] font-semibold text-amber-950 flex items-center justify-between gap-2">
+              <!-- Dynamically filled when any assistant coach reaches >= 10 sessions -->
+            </div>
+            <div id="recordAssistantCoachesContainer" class="space-y-2">
+              <!-- Dynamically populated assistant coach check-in rows with + / - counter -->
             </div>
             <div class="flex items-center gap-1.5">
               <input type="text" id="recordCustomAsstInput" aria-label="ชื่อผู้ช่วยโค้ชเพิ่มเติม" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomAssistantToRecord();}" placeholder="พิมพ์ชื่อผู้ช่วยโค้ชเพิ่มเติม..." class="flex-1 min-h-[42px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-dbo-navy">
@@ -3105,13 +3140,13 @@
 
       <div class="space-y-4 text-xs">
         <!-- Assistant Coach 1 -->
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between">
+        <div id="asstCard1" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
               <strong class="text-slate-900 text-sm">ผู้ช่วยโค้ชคนที่ 1</strong>
             </div>
-            <span id="asstSummary1Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft">สอน 0 ครั้งเดือนนี้</span>
+            <span id="asstSummary1Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft">สอน 0/10 ครั้ง</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
@@ -3123,19 +3158,38 @@
               <input type="tel" id="asstPhone1" placeholder="09x-xxx-xxxx" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-dbo-navy">
             </div>
           </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-600">ปรับจำนวนสอน:</span>
+              <button type="button" onclick="adjustAssistantSessionCount('asst_1', -1)" class="hit-44 w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer" title="ลด 1 ครั้ง">-</button>
+              <span id="asstCounter1Value" class="w-8 text-center font-mono text-xs font-bold text-slate-900">0</span>
+              <button type="button" onclick="adjustAssistantSessionCount('asst_1', 1)" class="hit-44 w-7 h-7 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer" title="เพิ่ม 1 ครั้ง">+</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="asstPay1Btn" onclick="settleAssistantCoachPayout('asst_1', 'deduct10')" class="hidden hit-44 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition-colors cursor-pointer">
+                จ่ายค่าสอนแล้ว (-10)
+              </button>
+              <button type="button" onclick="settleAssistantCoachPayout('asst_1', 'reset')" class="hit-44 px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer">
+                รีเซ็ต 0
+              </button>
+            </div>
+          </div>
+          <div id="asstPayoutNotice1" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-[11px] font-bold text-amber-950">
+            🔔 สอนครบ 10 ครั้งแล้ว กรุณาจ่ายเงินค่าสอนและกด "จ่ายค่าสอนแล้ว (-10)"
+          </div>
           <div id="asstLog1Preview" class="p-2 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600">
             ยังไม่มีประวัติการลงชื่อเข้าสอนในรอบเดือนนี้
           </div>
         </div>
 
         <!-- Assistant Coach 2 -->
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between">
+        <div id="asstCard2" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
               <strong class="text-slate-900 text-sm">ผู้ช่วยโค้ชคนที่ 2</strong>
             </div>
-            <span id="asstSummary2Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft">สอน 0 ครั้งเดือนนี้</span>
+            <span id="asstSummary2Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft">สอน 0/10 ครั้ง</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
@@ -3146,6 +3200,25 @@
               <label for="asstPhone2" class="block text-[11px] font-semibold text-slate-600 mb-0.5">เบอร์โทรศัพท์ (ใช้ล็อกอิน)</label>
               <input type="tel" id="asstPhone2" placeholder="09x-xxx-xxxx" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-dbo-navy">
             </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-600">ปรับจำนวนสอน:</span>
+              <button type="button" onclick="adjustAssistantSessionCount('asst_2', -1)" class="hit-44 w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer" title="ลด 1 ครั้ง">-</button>
+              <span id="asstCounter2Value" class="w-8 text-center font-mono text-xs font-bold text-slate-900">0</span>
+              <button type="button" onclick="adjustAssistantSessionCount('asst_2', 1)" class="hit-44 w-7 h-7 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer" title="เพิ่ม 1 ครั้ง">+</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="asstPay2Btn" onclick="settleAssistantCoachPayout('asst_2', 'deduct10')" class="hidden hit-44 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition-colors cursor-pointer">
+                จ่ายค่าสอนแล้ว (-10)
+              </button>
+              <button type="button" onclick="settleAssistantCoachPayout('asst_2', 'reset')" class="hit-44 px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer">
+                รีเซ็ต 0
+              </button>
+            </div>
+          </div>
+          <div id="asstPayoutNotice2" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-[11px] font-bold text-amber-950">
+            🔔 สอนครบ 10 ครั้งแล้ว กรุณาจ่ายเงินค่าสอนและกด "จ่ายค่าสอนแล้ว (-10)"
           </div>
           <div id="asstLog2Preview" class="p-2 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600">
             ยังไม่มีประวัติการลงชื่อเข้าสอนในรอบเดือนนี้
@@ -3727,21 +3800,21 @@
   <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT APPLICATION CORE (Node.js & Modules)  -->
   <!-- ======================================================== -->
-  <script src="js/config/constants.js?v=23.0"></script>
-  <script src="js/config/initialData.js?v=23.0"></script>
-  <script src="js/state/siblingSync.js?v=23.0"></script>
-  <script src="js/state/store.js?v=23.0"></script>
-  <script src="js/state/cloudSync.js?v=23.0"></script>
-  <script src="js/modules/notification.js?v=23.0"></script>
-  <script src="js/modules/i18n.js?v=23.0"></script>
-  <script src="js/modules/auth.js?v=23.0"></script>
-  <script src="js/modules/parent.js?v=23.0"></script>
-  <script src="js/modules/coach.js?v=23.0"></script>
-  <script src="js/modules/attendance.js?v=23.0"></script>
-  <script src="js/modules/courtExpenses.js?v=23.0"></script>
-  <script src="js/modules/schedule.js?v=23.0"></script>
-  <script src="js/modules/coachBoard.js?v=23.0"></script>
-  <script src="js/modules/pwa.js?v=23.0"></script>
-  <script src="js/app.js?v=23.0"></script>
+  <script src="js/config/constants.js?v=23.1"></script>
+  <script src="js/config/initialData.js?v=23.1"></script>
+  <script src="js/state/siblingSync.js?v=23.1"></script>
+  <script src="js/state/store.js?v=23.1"></script>
+  <script src="js/state/cloudSync.js?v=23.1"></script>
+  <script src="js/modules/notification.js?v=23.1"></script>
+  <script src="js/modules/i18n.js?v=23.1"></script>
+  <script src="js/modules/auth.js?v=23.1"></script>
+  <script src="js/modules/parent.js?v=23.1"></script>
+  <script src="js/modules/coach.js?v=23.1"></script>
+  <script src="js/modules/attendance.js?v=23.1"></script>
+  <script src="js/modules/courtExpenses.js?v=23.1"></script>
+  <script src="js/modules/schedule.js?v=23.1"></script>
+  <script src="js/modules/coachBoard.js?v=23.1"></script>
+  <script src="js/modules/pwa.js?v=23.1"></script>
+  <script src="js/app.js?v=23.1"></script>
 </body>
 </html>

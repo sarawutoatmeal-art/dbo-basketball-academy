@@ -788,10 +788,13 @@ function openNewTeachingRecordModal(dateKey = activeAttendanceDate || getTodayDa
   
   document.getElementById('recordDateInput').value = dateKey;
 
-  const coachSelect = document.getElementById('recordCoachSelect');
-  if (coachSelect && currentStaff) {
-    coachSelect.value = currentStaff.role.includes('ผู้ช่วย') ? 'ผู้ช่วยโค้ช (Assistant)' : (currentStaff.name.includes('โอ๊ค') ? 'โค้ชโอ๊ค' : 'โค้ชโอ๊ต (Head Coach)');
-  }
+  modalCustomLeadCoaches = [];
+  const defaultCoach = currentStaff
+    ? (currentStaff.role.includes('ผู้ช่วย')
+        ? 'ผู้ช่วยโค้ช (Assistant)'
+        : (currentStaff.name.includes('โอ๊ค') ? 'โค้ชโอ๊ค (Head Coach)' : 'โค้ชโอ๊ต (Head Coach)'))
+    : 'โค้ชโอ๊ต (Head Coach)';
+  populateRecordLeadCoaches([defaultCoach]);
 
   selectTeachingSlot(dateKey);
   if (openExistingTeachingSlot(dateKey)) return;
@@ -868,8 +871,8 @@ function openEditTeachingRecordModal(recordId) {
     slotSelect.value = rec.slot;
   }
 
-  const coachSelect = document.getElementById('recordCoachSelect');
-  if (coachSelect && rec.coach) coachSelect.value = rec.coach;
+  modalCustomLeadCoaches = [];
+  populateRecordLeadCoaches(parseLeadCoachesFromRecord(rec.coach, rec.coaches));
 
   document.getElementById('recordTopicInput').value = rec.topic || '';
   document.getElementById('recordStudentSearchInput').value = '';
@@ -894,11 +897,130 @@ function openEditTeachingRecordModal(recordId) {
 }
 
 // ========================================================
-// Assistant Coaches Check-in & Walk-in Students inside Teaching Record Modal
+// Multi-select Lead Coaches, Assistant Coaches Check-in & Walk-in Students
 // ========================================================
+const PRESET_LEAD_COACHES = ['โค้ชโอ๊ต (Head Coach)', 'โค้ชโอ๊ค (Head Coach)', 'ผู้ช่วยโค้ช (Assistant)'];
+let modalSelectedLeadCoaches = ['โค้ชโอ๊ต (Head Coach)'];
+let modalCustomLeadCoaches = [];
+
+function normalizeLeadCoachName(name) {
+  const clean = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!clean) return '';
+  if (clean === 'โค้ชโอ๊ต') return 'โค้ชโอ๊ต (Head Coach)';
+  if (clean === 'โค้ชโอ๊ค') return 'โค้ชโอ๊ค (Head Coach)';
+  return clean;
+}
+
+function parseLeadCoachesFromRecord(coachStr, coachesArr) {
+  const rawList = Array.isArray(coachesArr) && coachesArr.length > 0
+    ? coachesArr
+    : String(coachStr || '').split(/\s*(?:,|&|\+)\s*/);
+  const seen = new Set();
+  const result = [];
+  rawList.forEach(item => {
+    const norm = normalizeLeadCoachName(item);
+    if (norm && !seen.has(norm)) {
+      seen.add(norm);
+      result.push(norm);
+    }
+  });
+  return result.length > 0 ? result : ['โค้ชโอ๊ต (Head Coach)'];
+}
+
+function syncHiddenLeadCoachInput() {
+  const coachInput = document.getElementById('recordCoachSelect');
+  if (coachInput) {
+    coachInput.value = modalSelectedLeadCoaches.join(', ');
+  }
+}
+
+function populateRecordLeadCoaches(selectedList = ['โค้ชโอ๊ต (Head Coach)']) {
+  const seen = new Set();
+  modalSelectedLeadCoaches = [];
+  (Array.isArray(selectedList) ? selectedList : [selectedList]).forEach(c => {
+    const norm = normalizeLeadCoachName(c);
+    if (norm && !seen.has(norm)) {
+      seen.add(norm);
+      modalSelectedLeadCoaches.push(norm);
+      if (!PRESET_LEAD_COACHES.includes(norm) && !modalCustomLeadCoaches.includes(norm)) {
+        modalCustomLeadCoaches.push(norm);
+      }
+    }
+  });
+  syncHiddenLeadCoachInput();
+  renderRecordLeadCoachesUI();
+}
+
+function renderRecordLeadCoachesUI() {
+  const container = document.getElementById('recordLeadCoachesContainer');
+  const countBadge = document.getElementById('recordModalLeadCoachCount');
+  if (countBadge) countBadge.innerText = `${modalSelectedLeadCoaches.length} คน`;
+  if (!container) return;
+
+  const allOptions = [...PRESET_LEAD_COACHES, ...modalCustomLeadCoaches.filter(c => !PRESET_LEAD_COACHES.includes(c))];
+  container.innerHTML = allOptions.map(coachName => {
+    const isSelected = modalSelectedLeadCoaches.includes(coachName);
+    const safeName = typeof escapeHtml === 'function' ? escapeHtml(coachName) : coachName;
+    const attrName = safeName.replace(/'/g, "\\'");
+    return `
+      <button type="button" onclick="toggleRecordLeadCoach('${attrName}')" aria-pressed="${isSelected}" class="hit-44 h-9 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-white border-[#241044]' : 'bg-white text-nike-ink border-nike-hairlineSoft hover:bg-nike-cloud'}">
+        <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044] font-bold' : 'bg-nike-cloud text-nike-mute'}">${isSelected ? '✓' : '+'}</span>
+        <span>${safeName}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function toggleRecordLeadCoach(coachName) {
+  const norm = normalizeLeadCoachName(coachName);
+  if (!norm) return;
+  const idx = modalSelectedLeadCoaches.indexOf(norm);
+  if (idx >= 0) {
+    modalSelectedLeadCoaches.splice(idx, 1);
+  } else {
+    modalSelectedLeadCoaches.push(norm);
+  }
+  syncHiddenLeadCoachInput();
+  renderRecordLeadCoachesUI();
+}
+
+function addCustomLeadCoachToRecord() {
+  const input = document.getElementById('recordCustomLeadCoachInput');
+  if (!input) return;
+  const name = normalizeLeadCoachName(input.value);
+  if (!name) {
+    input.focus();
+    return;
+  }
+  if (!PRESET_LEAD_COACHES.includes(name) && !modalCustomLeadCoaches.includes(name)) {
+    modalCustomLeadCoaches.push(name);
+  }
+  if (!modalSelectedLeadCoaches.includes(name)) {
+    modalSelectedLeadCoaches.push(name);
+  }
+  input.value = '';
+  syncHiddenLeadCoachInput();
+  renderRecordLeadCoachesUI();
+}
+
 let modalWalkInStudents = [];
 let modalSelectedAssistants = [];
 let modalCustomAssistants = [];
+
+function getSafeAssistantCount(asst) {
+  if (typeof getAssistantSessionCount === 'function') return getAssistantSessionCount(asst);
+  if (!asst) return 0;
+  if (typeof asst.teachingCount === 'number' && Number.isFinite(asst.teachingCount)) {
+    return Math.max(0, Math.round(asst.teachingCount));
+  }
+  return Array.isArray(asst.workLogs) ? asst.workLogs.length : 0;
+}
+
+function adjustAssistantCountFromRecordModal(asstId, delta) {
+  if (typeof adjustAssistantSessionCount === 'function') {
+    adjustAssistantSessionCount(asstId, delta);
+  }
+}
 
 function populateRecordAssistantCoaches(selectedList = []) {
   modalSelectedAssistants = Array.isArray(selectedList) ? selectedList.map(a => ({ id: String(a.id || a.name), name: String(a.name || '') })) : [];
@@ -919,31 +1041,106 @@ function populateRecordAssistantCoaches(selectedList = []) {
 function renderRecordAssistantCoachesUI() {
   const container = document.getElementById('recordAssistantCoachesContainer');
   const countBadge = document.getElementById('recordModalAsstCount');
+  const payoutAlertEl = document.getElementById('recordAsstPayoutAlert');
   if (countBadge) countBadge.innerText = `${modalSelectedAssistants.length} คน`;
   if (!container) return;
 
+  const editingId = document.getElementById('editingRecordId')?.value || '';
+  const canAdjust = !(typeof currentStaff !== 'undefined' && currentStaff && currentStaff.isAssistant);
   const baseList = (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) ? assistantCoaches : [];
-  const combined = [
-    ...baseList.map(a => ({ id: String(a.id), name: a.name })),
-    ...modalCustomAssistants
-  ];
 
-  if (combined.length === 0) {
+  if (baseList.length === 0 && modalCustomAssistants.length === 0) {
     container.innerHTML = '<span class="text-[11px] text-slate-400 italic">ยังไม่มีรายชื่อผู้ช่วยโค้ช (พิมพ์เพิ่มด้านล่างได้)</span>';
+    if (payoutAlertEl) payoutAlertEl.classList.add('hidden');
     return;
   }
 
-  container.innerHTML = combined.map(asst => {
+  const dueAlerts = [];
+
+  const baseRowsHtml = baseList.map(asst => {
     const isSelected = modalSelectedAssistants.some(s => String(s.id) === String(asst.id) || s.name === asst.name);
+    const baseCount = getSafeAssistantCount(asst);
+    const hadLogInRec = Boolean(editingId && Array.isArray(asst.workLogs) && asst.workLogs.some(l => l.recordId === editingId));
+    let previewCount = baseCount;
+    let deltaText = '';
+    if (!editingId && isSelected) {
+      previewCount = baseCount + 1;
+      deltaText = '+1 รอบนี้';
+    } else if (editingId && isSelected && !hadLogInRec) {
+      previewCount = baseCount + 1;
+      deltaText = '+1 รอบนี้';
+    } else if (editingId && !isSelected && hadLogInRec) {
+      previewCount = Math.max(0, baseCount - 1);
+      deltaText = '-1';
+    }
+
+    const isDue = previewCount >= 10;
+    if (isDue) {
+      dueAlerts.push(`${asst.name} (${previewCount}/10 ครั้ง)`);
+    }
+
     const safeName = typeof escapeHtml === 'function' ? escapeHtml(asst.name) : asst.name;
-    const safeId = typeof escapeHtml === 'function' ? escapeHtml(asst.id) : asst.id;
+    const safeId = typeof escapeHtml === 'function' ? escapeHtml(String(asst.id)) : String(asst.id);
+    const attrId = safeId.replace(/'/g, "\\'");
+    const attrName = safeName.replace(/'/g, "\\'");
+
+    const counterBadge = isDue
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300">สอน ${previewCount}/10 ครั้ง${deltaText ? ` (${deltaText})` : ''} 🔔 ครบ 10 ครั้งจ่ายค่าสอน!</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isSelected ? 'bg-[#DEB95B]/25 text-[#241044] border border-[#DEB95B]/60' : 'bg-slate-100 text-slate-600 border border-slate-200'}">สอนแล้ว ${previewCount}/10 ครั้ง${deltaText ? ` (${deltaText})` : ''}</span>`;
+
+    const adjustControls = canAdjust ? `
+      <div class="inline-flex items-center gap-1 flex-shrink-0 bg-slate-50 border border-slate-200 rounded-lg p-0.5">
+        <button type="button" onclick="adjustAssistantCountFromRecordModal('${attrId}', -1)" title="ลด 1 ครั้ง" class="hit-44 w-7 h-7 rounded-md bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer border border-slate-200">-</button>
+        <span class="w-6 text-center font-mono text-xs font-bold text-slate-900">${baseCount}</span>
+        <button type="button" onclick="adjustAssistantCountFromRecordModal('${attrId}', 1)" title="เพิ่ม 1 ครั้ง" class="hit-44 w-7 h-7 rounded-md bg-white hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer border border-slate-200">+</button>
+      </div>
+    ` : '';
+
     return `
-      <button type="button" onclick="toggleRecordAssistantCoach('${safeId.replace(/'/g, "\\'")}', '${safeName.replace(/'/g, "\\'")}')" aria-pressed="${isSelected}" class="hit-44 h-9 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-white border-[#241044]' : 'bg-white text-nike-ink border-nike-hairlineSoft hover:bg-nike-cloud'}">
-        <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044] font-bold' : 'bg-nike-cloud text-nike-mute'}">${isSelected ? '✓' : '+'}</span>
-        <span>${safeName}</span>
-      </button>
+      <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl border transition-colors ${isDue ? 'bg-amber-50/70 border-amber-300' : (isSelected ? 'bg-white border-[#241044]/40' : 'bg-white border-slate-200')}">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <button type="button" onclick="toggleRecordAssistantCoach('${attrId}', '${attrName}')" aria-pressed="${isSelected}" class="hit-44 h-8 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-white border-[#241044]' : 'bg-white text-nike-ink border-nike-hairlineSoft hover:bg-nike-cloud'}">
+            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044] font-bold' : 'bg-nike-cloud text-nike-mute'}">${isSelected ? '✓' : '+'}</span>
+            <span>${safeName}</span>
+          </button>
+          ${counterBadge}
+        </div>
+        ${adjustControls}
+      </div>
     `;
   }).join('');
+
+  const customPillsHtml = modalCustomAssistants.length > 0 ? `
+    <div class="flex flex-wrap gap-1.5 pt-1">
+      ${modalCustomAssistants.map(asst => {
+        const isSelected = modalSelectedAssistants.some(s => String(s.id) === String(asst.id) || s.name === asst.name);
+        const safeName = typeof escapeHtml === 'function' ? escapeHtml(asst.name) : asst.name;
+        const safeId = typeof escapeHtml === 'function' ? escapeHtml(String(asst.id)) : String(asst.id);
+        return `
+          <button type="button" onclick="toggleRecordAssistantCoach('${safeId.replace(/'/g, "\\'")}', '${safeName.replace(/'/g, "\\'")}')" aria-pressed="${isSelected}" class="hit-44 h-8 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${isSelected ? 'bg-[#241044] text-white border-[#241044]' : 'bg-white text-nike-ink border-nike-hairlineSoft hover:bg-nike-cloud'}">
+            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-[#DEB95B] text-[#241044] font-bold' : 'bg-nike-cloud text-nike-mute'}">${isSelected ? '✓' : '+'}</span>
+            <span>${safeName}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  container.innerHTML = baseRowsHtml + customPillsHtml;
+
+  if (payoutAlertEl) {
+    if (dueAlerts.length > 0) {
+      const safeAlerts = typeof escapeHtml === 'function' ? escapeHtml(dueAlerts.join(', ')) : dueAlerts.join(', ');
+      payoutAlertEl.innerHTML = `
+        <span>🔔 <strong>แจ้งเตือนจ่ายค่าสอน (ครบ 10 ครั้ง):</strong> ${safeAlerts}</span>
+        ${canAdjust ? `<button type="button" onclick="if(typeof openAssistantCoachModal==='function') openAssistantCoachModal();" class="px-2 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold whitespace-nowrap cursor-pointer">จัดการจ่ายค่าสอน</button>` : ''}
+      `;
+      payoutAlertEl.classList.remove('hidden');
+    } else {
+      payoutAlertEl.classList.add('hidden');
+      payoutAlertEl.innerHTML = '';
+    }
+  }
 }
 
 function toggleRecordAssistantCoach(asstId, asstName) {
@@ -1227,13 +1424,17 @@ async function saveTeachingRecordFromModal() {
   const editingId = document.getElementById('editingRecordId').value;
   const dateVal = document.getElementById('recordDateInput').value;
   const slotVal = document.getElementById('recordSlotSelect').value;
-  const coachVal = document.getElementById('recordCoachSelect').value;
+  const coachVal = (document.getElementById('recordCoachSelect')?.value || '').trim();
   const topicVal = document.getElementById('recordTopicInput').value.trim();
   const sendPushCheckbox = document.getElementById('recordSendPushCheckbox');
   const sendPush = sendPushCheckbox ? sendPushCheckbox.checked : true;
 
   if (!isAttendanceDateKey(dateVal) || !slotVal) {
     showToast('เลือกวันที่และรอบซ้อม');
+    return;
+  }
+  if (!coachVal) {
+    showToast('กรุณาเลือกโค้ชผู้สอนอย่างน้อย 1 คน');
     return;
   }
 
@@ -1257,12 +1458,14 @@ async function saveTeachingRecordFromModal() {
     else if (row.dataset.status === 'leave') leave.push(entry);
   }
 
+  const coachList = coachVal.split(/\s*,\s*/).map(c => c.trim()).filter(Boolean);
   const savedRecord = {
     id: previousRecord?.id || ('rec_' + dateVal.replace(/-/g, '') + '_' + nowTs.toString(36)),
     createdAt: previousRecord?.createdAt || nowTs,
     date: dateVal,
     slot: slotVal,
     coach: coachVal,
+    coaches: coachList,
     topic: topicVal,
     attendingCount: attending.length,
     leaveCount: leave.length,
@@ -1274,7 +1477,8 @@ async function saveTeachingRecordFromModal() {
     updatedAt: nowTs
   };
 
-  // Sync checked-in assistant coaches into assistantCoaches[].workLogs (keyed by recordId so edits/deletes stay clean)
+  // Sync checked-in assistant coaches into assistantCoaches[].workLogs + increment teachingCount (+1 per session, alert at 10)
+  const newlyDueAssistants = [];
   if (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) {
     const dateStrThai = (typeof formatThaiDateShort === 'function') ? formatThaiDateShort(dateVal) : dateVal;
     const slotTimeMatch = (slotVal || '').match(/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/);
@@ -1283,6 +1487,8 @@ async function saveTeachingRecordFromModal() {
     assistantCoaches.forEach(asst => {
       if (!asst) return;
       if (!Array.isArray(asst.workLogs)) asst.workLogs = [];
+      const hadLogBefore = asst.workLogs.some(l => l.recordId === savedRecord.id);
+      const currentCount = getSafeAssistantCount(asst);
       asst.workLogs = asst.workLogs.filter(l => l.recordId !== savedRecord.id);
       const isCheckedIn = savedRecord.assistantCoachesPresent.some(p => String(p.id) === String(asst.id) || p.name === asst.name);
       if (isCheckedIn) {
@@ -1296,6 +1502,17 @@ async function saveTeachingRecordFromModal() {
           status: 'completed',
           checkedByCoach: coachVal
         });
+        if (!hadLogBefore) {
+          asst.teachingCount = currentCount + 1;
+          if (asst.teachingCount >= 10) {
+            newlyDueAssistants.push({ name: asst.name, count: asst.teachingCount });
+          }
+        } else if (typeof asst.teachingCount !== 'number') {
+          asst.teachingCount = currentCount;
+        }
+        asst.updatedAt = nowTs;
+      } else if (hadLogBefore) {
+        asst.teachingCount = Math.max(0, currentCount - 1);
         asst.updatedAt = nowTs;
       }
     });
@@ -1366,13 +1583,23 @@ async function saveTeachingRecordFromModal() {
   closeTeachingRecordModal();
   renderTeachingRecordsList();
   if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
+  if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
+  if (typeof updateAssistantDutyUI === 'function') updateAssistantDutyUI();
   updateSessionDateDisplay();
   renderDailyAttendanceBoard();
   if (loggedInStudent && typeof renderParentView === 'function') {
     renderParentView();
   }
 
-  showToast(`บันทึกแล้ว · มาเรียน ${attending.length} คน · ลา ${leave.length} คน`);
+  if (newlyDueAssistants.length > 0) {
+    const dueMsg = newlyDueAssistants.map(d => `${d.name} (${d.count} ครั้ง)`).join(', ');
+    if (typeof triggerTelegramPush === 'function') {
+      triggerTelegramPush(`🔔 แจ้งเตือนจ่ายเงินค่าสอนผู้ช่วยโค้ช (ครบ 10 ครั้ง): ${dueMsg}`, 'Assistant Coach Payout Alert');
+    }
+    showToast(`🔔 แจ้งเตือนจ่ายค่าสอน: ${dueMsg} สอนครบ 10 ครั้งแล้ว!`);
+  } else {
+    showToast(`บันทึกแล้ว · มาเรียน ${attending.length} คน · ลา ${leave.length} คน`);
+  }
 }
 
 function deleteTeachingRecord(recordId) {
@@ -1403,7 +1630,13 @@ function deleteTeachingRecord(recordId) {
   if (typeof assistantCoaches !== 'undefined' && Array.isArray(assistantCoaches)) {
     assistantCoaches.forEach(asst => {
       if (asst && Array.isArray(asst.workLogs)) {
-        asst.workLogs = asst.workLogs.filter(l => l.recordId !== rec.id);
+        const hadLog = asst.workLogs.some(l => l.recordId === rec.id);
+        if (hadLog) {
+          const prevCount = getSafeAssistantCount(asst);
+          asst.workLogs = asst.workLogs.filter(l => l.recordId !== rec.id);
+          asst.teachingCount = Math.max(0, prevCount - 1);
+          asst.updatedAt = nowTs;
+        }
       }
     });
   }
@@ -1413,6 +1646,8 @@ function deleteTeachingRecord(recordId) {
   saveState(true, `ลบ Record การสอนวันที่ ${rec.date} และคืนสิทธิ์นักเรียน`, true);
   renderTeachingRecordsList();
   if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
+  if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
+  if (typeof updateAssistantDutyUI === 'function') updateAssistantDutyUI();
   updateSessionDateDisplay();
   renderDailyAttendanceBoard();
 

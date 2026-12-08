@@ -407,7 +407,8 @@ function applyIncomingState(incomingData, actionDesc = '') {
     incomingData.assistantCoaches.forEach(inc => {
       if (!inc || !inc.id) return;
       const cur = asstMap.get(inc.id);
-      if (!cur || (inc.updatedAt || 0) > (cur.updatedAt || 0) || ((inc.workLogs || []).length > (cur.workLogs || []).length)) {
+      const incCountSet = typeof inc.teachingCount === 'number' && (!cur || typeof cur.teachingCount !== 'number') && (inc.updatedAt || 0) >= (cur?.updatedAt || 0);
+      if (!cur || (inc.updatedAt || 0) > (cur.updatedAt || 0) || ((inc.workLogs || []).length > (cur.workLogs || []).length) || incCountSet) {
         asstMap.set(inc.id, inc);
         hasChanges = true;
       }

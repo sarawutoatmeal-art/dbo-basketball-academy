@@ -1145,16 +1145,149 @@ function handleSlipSubmit(e) {
 }
 
 // Assistant Coach Management
+const ASSISTANT_PAYOUT_TARGET = 10;
+
+function getAssistantSessionCount(asst) {
+  if (!asst) return 0;
+  if (typeof asst.teachingCount === 'number' && Number.isFinite(asst.teachingCount)) {
+    return Math.max(0, Math.round(asst.teachingCount));
+  }
+  return Array.isArray(asst.workLogs) ? asst.workLogs.length : 0;
+}
+
+function renderAssistantPayoutBanner() {
+  const section = document.getElementById('assistantPayoutAlertSection');
+  const listEl = document.getElementById('assistantPayoutAlertList');
+  if (!section || !listEl) return;
+
+  if (!isCoachAuth || (currentStaff && currentStaff.isAssistant) || !Array.isArray(assistantCoaches)) {
+    section.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const dueCoaches = assistantCoaches.filter(a => a && getAssistantSessionCount(a) >= ASSISTANT_PAYOUT_TARGET);
+  if (dueCoaches.length === 0) {
+    section.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  section.classList.remove('hidden');
+  listEl.innerHTML = dueCoaches.map(asst => {
+    const count = getAssistantSessionCount(asst);
+    const safeName = typeof escapeHtml === 'function' ? escapeHtml(asst.name || 'ผู้ช่วยโค้ช') : (asst.name || 'ผู้ช่วยโค้ช');
+    const safeId = typeof escapeHtml === 'function' ? escapeHtml(String(asst.id)) : String(asst.id);
+    const attrId = safeId.replace(/'/g, "\\'");
+    return `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-amber-200">
+        <div class="text-xs text-slate-800">
+          <strong class="font-bold text-slate-900">${safeName}</strong>
+          <span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-300">
+            สอนครบ ${count}/${ASSISTANT_PAYOUT_TARGET} ครั้งแล้ว • แจ้งเตือนจ่ายเงินค่าสอน
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="adjustAssistantSessionCount('${attrId}', -1)" class="hit-44 h-7 px-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 cursor-pointer">-1</button>
+          <button type="button" onclick="adjustAssistantSessionCount('${attrId}', 1)" class="hit-44 h-7 px-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 cursor-pointer">+1</button>
+          <button type="button" onclick="settleAssistantCoachPayout('${attrId}', 'deduct10')" class="hit-44 h-8 px-3 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition-colors cursor-pointer">
+            จ่ายค่าสอนแล้ว (-10)
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function adjustAssistantSessionCount(asstId, delta) {
+  if (!isCoachAuth || (currentStaff && currentStaff.isAssistant)) {
+    if (typeof showToast === 'function') showToast('จำกัดสิทธิ์เฉพาะ Head Coach หรือแอดมินในการปรับยอดสอน');
+    return;
+  }
+  const asst = Array.isArray(assistantCoaches) ? assistantCoaches.find(a => String(a.id) === String(asstId)) : null;
+  if (!asst) return;
+
+  const prevCount = getAssistantSessionCount(asst);
+  const nextCount = Math.max(0, prevCount + Number(delta || 0));
+  asst.teachingCount = nextCount;
+  asst.updatedAt = Date.now();
+
+  saveState(true, `ปรับจำนวนสอนผู้ช่วย ${asst.name}: ${prevCount} → ${nextCount} ครั้ง`);
+  renderAssistantCoachModalDetails();
+  renderAssistantPayoutBanner();
+  updateAssistantDutyUI();
+  if (typeof renderRecordAssistantCoachesUI === 'function') renderRecordAssistantCoachesUI();
+
+  if (delta > 0 && nextCount >= ASSISTANT_PAYOUT_TARGET) {
+    if (prevCount < ASSISTANT_PAYOUT_TARGET && typeof triggerTelegramPush === 'function') {
+      triggerTelegramPush(`🔔 ${asst.name} สอนครบ ${nextCount} ครั้งแล้ว กรุณาตรวจสอบจ่ายเงินค่าสอน`, 'Assistant Coach Payout Alert');
+    }
+    if (typeof showToast === 'function') showToast(`🔔 แจ้งเตือนจ่ายค่าสอน: ${asst.name} สอนครบ ${nextCount} ครั้งแล้ว!`);
+  } else if (typeof showToast === 'function') {
+    showToast(`${asst.name}: สอนแล้ว ${nextCount}/${ASSISTANT_PAYOUT_TARGET} ครั้ง`);
+  }
+}
+
+function settleAssistantCoachPayout(asstId, mode = 'deduct10') {
+  if (!isCoachAuth || (currentStaff && currentStaff.isAssistant)) {
+    if (typeof showToast === 'function') showToast('จำกัดสิทธิ์เฉพาะ Head Coach หรือแอดมิน');
+    return;
+  }
+  const asst = Array.isArray(assistantCoaches) ? assistantCoaches.find(a => String(a.id) === String(asstId)) : null;
+  if (!asst) return;
+
+  const prevCount = getAssistantSessionCount(asst);
+  const nextCount = mode === 'reset' ? 0 : Math.max(0, prevCount - ASSISTANT_PAYOUT_TARGET);
+  const confirmMsg = mode === 'reset'
+    ? `ยืนยันรีเซ็ตจำนวนการสอนของ "${asst.name}" จาก ${prevCount} เป็น 0 ครั้ง ใช่หรือไม่?`
+    : `ยืนยันบันทึกจ่ายค่าสอนให้ "${asst.name}" และหักยอด 10 ครั้ง (${prevCount} → ${nextCount} ครั้ง) ใช่หรือไม่?`;
+  if (!confirm(confirmMsg)) return;
+
+  if (!Array.isArray(asst.payoutHistory)) asst.payoutHistory = [];
+  const todayKey = typeof getTodayDateKey === 'function' ? getTodayDateKey() : '';
+  const dateStr = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  asst.payoutHistory.unshift({
+    dateKey: todayKey,
+    dateStr,
+    mode,
+    previousCount: prevCount,
+    newCount: nextCount,
+    by: currentStaff?.name || 'Head Coach',
+    settledAt: Date.now()
+  });
+
+  asst.teachingCount = nextCount;
+  asst.updatedAt = Date.now();
+
+  saveState(true, `จ่ายค่าสอนผู้ช่วย ${asst.name} (${prevCount} → ${nextCount} ครั้ง)`);
+  renderAssistantCoachModalDetails();
+  renderAssistantPayoutBanner();
+  updateAssistantDutyUI();
+  if (typeof renderRecordAssistantCoachesUI === 'function') renderRecordAssistantCoachesUI();
+
+  if (typeof triggerTelegramPush === 'function') {
+    triggerTelegramPush(`บันทึกจ่ายค่าสอน ${asst.name} (${prevCount} → ${nextCount} ครั้ง) โดย ${currentStaff?.name || 'โค้ช'}`, 'Assistant Payout Settled');
+  }
+  if (typeof showToast === 'function') {
+    showToast(mode === 'reset'
+      ? `รีเซ็ตยอดสอนของ ${asst.name} เป็น 0 ครั้งแล้ว`
+      : `บันทึกจ่ายค่าสอน ${asst.name} แล้ว (คงเหลือรอบใหม่ ${nextCount} ครั้ง)`
+    );
+  }
+}
+
 function updateAssistantDutyUI() {
   if (!currentStaff || !currentStaff.isAssistant) return;
   const asst = assistantCoaches.find(a => a.id === currentStaff.id) || assistantCoaches[0];
   const countEl = document.getElementById('asstDutyCountThisMonth');
+  const payoutBadge = document.getElementById('asstDutyPayoutReadyBadge');
   const statusEl = document.getElementById('asstTodayDutyStatus');
   const btnStart = document.getElementById('btnAsstStartDuty');
   const btnEnd = document.getElementById('btnAsstEndDuty');
 
-  const count = (asst.workLogs || []).length;
+  const count = getAssistantSessionCount(asst);
   if (countEl) countEl.innerText = count;
+  if (payoutBadge) payoutBadge.classList.toggle('hidden', count < ASSISTANT_PAYOUT_TARGET);
 
   const todayKey = getTodayDateKey();
   const todayLog = (asst.workLogs || []).find(l => l.dateKey === todayKey);
@@ -1190,6 +1323,7 @@ function handleAssistantDutyAction(action) {
 
   if (action === 'start') {
     if (!todayLog) {
+      const prevCount = getAssistantSessionCount(asst);
       todayLog = {
         id: 'duty_' + Date.now(),
         dateKey: todayKey,
@@ -1200,14 +1334,19 @@ function handleAssistantDutyAction(action) {
         className: 'คลาสซ้อม DBO Academy'
       };
       asst.workLogs.unshift(todayLog);
+      asst.teachingCount = prevCount + 1;
+      if (asst.teachingCount >= ASSISTANT_PAYOUT_TARGET && prevCount < ASSISTANT_PAYOUT_TARGET) {
+        triggerTelegramPush(`🔔 ${asst.name} สอนครบ ${asst.teachingCount} ครั้งแล้ว ถึงรอบจ่ายเงินค่าสอน`, 'Assistant Coach Payout Alert');
+      }
     } else {
       todayLog.startTime = timeStr;
       todayLog.status = 'in_progress';
     }
-    showToast(`${asst.name} ลงชื่อเริ่มสอนเวลา ${timeStr} เรียบร้อยแล้ว`);
+    showToast(`${asst.name} ลงชื่อเริ่มสอนเวลา ${timeStr} (สอนแล้ว ${getAssistantSessionCount(asst)}/${ASSISTANT_PAYOUT_TARGET} ครั้ง)`);
     triggerTelegramPush(`${asst.name} ลงชื่อเข้าสอนในสนาม เวลา ${timeStr}`, 'Assistant Coach Duty Check-in');
   } else if (action === 'end') {
     if (!todayLog) {
+      const prevCount = getAssistantSessionCount(asst);
       todayLog = {
         id: 'duty_' + Date.now(),
         dateKey: todayKey,
@@ -1218,6 +1357,10 @@ function handleAssistantDutyAction(action) {
         className: 'คลาสซ้อม DBO Academy'
       };
       asst.workLogs.unshift(todayLog);
+      asst.teachingCount = prevCount + 1;
+      if (asst.teachingCount >= ASSISTANT_PAYOUT_TARGET && prevCount < ASSISTANT_PAYOUT_TARGET) {
+        triggerTelegramPush(`🔔 ${asst.name} สอนครบ ${asst.teachingCount} ครั้งแล้ว ถึงรอบจ่ายเงินค่าสอน`, 'Assistant Coach Payout Alert');
+      }
     } else {
       todayLog.endTime = timeStr;
       todayLog.status = 'completed';
@@ -1229,6 +1372,55 @@ function handleAssistantDutyAction(action) {
   asst.updatedAt = Date.now();
   saveState(true, `ผู้ช่วยโค้ช ${asst.name} บันทึกเวลาสอน`);
   updateCoachStateUI();
+}
+
+function renderAssistantCoachModalDetails() {
+  const list = [
+    { asst: assistantCoaches[0] || { id: 'asst_1', name: 'ผู้ช่วยโค้ชคนที่ 1', phone: '0900000001', workLogs: [] }, idx: 1 },
+    { asst: assistantCoaches[1] || { id: 'asst_2', name: 'ผู้ช่วยโค้ชคนที่ 2', phone: '0900000002', workLogs: [] }, idx: 2 }
+  ];
+
+  list.forEach(({ asst, idx }) => {
+    const count = getAssistantSessionCount(asst);
+    const isDue = count >= ASSISTANT_PAYOUT_TARGET;
+
+    const badge = document.getElementById(`asstSummary${idx}Badge`);
+    if (badge) {
+      badge.innerText = isDue ? `🔔 ครบ ${count}/${ASSISTANT_PAYOUT_TARGET} ครั้ง จ่ายค่าสอน!` : `สอนไปแล้ว ${count}/${ASSISTANT_PAYOUT_TARGET} ครั้ง`;
+      badge.className = isDue
+        ? 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300'
+        : 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nike-cloud text-nike-ink border border-nike-hairlineSoft';
+    }
+
+    const counterVal = document.getElementById(`asstCounter${idx}Value`);
+    if (counterVal) counterVal.innerText = count;
+
+    const payBtn = document.getElementById(`asstPay${idx}Btn`);
+    const noticeEl = document.getElementById(`asstPayoutNotice${idx}`);
+    if (payBtn) payBtn.classList.toggle('hidden', !isDue);
+    if (noticeEl) noticeEl.classList.toggle('hidden', !isDue);
+
+    const card = document.getElementById(`asstCard${idx}`);
+    if (card) {
+      card.className = isDue
+        ? 'p-4 rounded-2xl bg-amber-50/60 border border-amber-300 space-y-2.5'
+        : 'p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5';
+    }
+
+    const prev = document.getElementById(`asstLog${idx}Preview`);
+    if (prev) {
+      const logs = Array.isArray(asst.workLogs) ? asst.workLogs : [];
+      const lastPay = Array.isArray(asst.payoutHistory) && asst.payoutHistory.length > 0 ? asst.payoutHistory[0] : null;
+      const payHtml = lastPay
+        ? `<div class="mb-1 pb-1 border-b border-slate-100 text-[10px] font-semibold text-emerald-700">✓ จ่ายค่าสอนล่าสุด: ${lastPay.dateStr} (${lastPay.previousCount} → ${lastPay.newCount} ครั้ง)</div>`
+        : '';
+      if (logs.length === 0) {
+        prev.innerHTML = payHtml + 'ยังไม่มีประวัติการลงชื่อเข้าสอนในรอบเดือนนี้';
+      } else {
+        prev.innerHTML = payHtml + logs.slice(0, 4).map(l => `<div class="py-0.5">• ${l.dateStr}: ${l.startTime} - ${l.endTime || 'กำลังสอน'} (${l.status === 'completed' ? 'สิ้นสุดการสอน' : 'กำลังสอน'})</div>`).join('');
+      }
+    }
+  });
 }
 
 function openAssistantCoachModal() {
@@ -1244,25 +1436,7 @@ function openAssistantCoachModal() {
   if (n2) n2.value = asst2.name;
   if (p2) p2.value = asst2.phone;
 
-  const count1 = (asst1.workLogs || []).length;
-  const count2 = (asst2.workLogs || []).length;
-
-  const b1 = document.getElementById('asstSummary1Badge');
-  const b2 = document.getElementById('asstSummary2Badge');
-  if (b1) b1.innerText = `สอนไปแล้ว ${count1} ครั้ง`;
-  if (b2) b2.innerText = `สอนไปแล้ว ${count2} ครั้ง`;
-
-  const prev1 = document.getElementById('asstLog1Preview');
-  if (prev1) {
-    if (count1 === 0) prev1.innerHTML = 'ยังไม่มีประวัติการลงชื่อเข้าสอนในรอบเดือนนี้';
-    else prev1.innerHTML = asst1.workLogs.slice(0, 4).map(l => `<div class="py-0.5">• ${l.dateStr}: ${l.startTime} - ${l.endTime || 'กำลังสอน'} (${l.status === 'completed' ? 'สิ้นสุดการสอน' : 'กำลังสอน'})</div>`).join('');
-  }
-
-  const prev2 = document.getElementById('asstLog2Preview');
-  if (prev2) {
-    if (count2 === 0) prev2.innerHTML = 'ยังไม่มีประวัติการลงชื่อเข้าสอนในรอบเดือนนี้';
-    else prev2.innerHTML = asst2.workLogs.slice(0, 4).map(l => `<div class="py-0.5">• ${l.dateStr}: ${l.startTime} - ${l.endTime || 'กำลังสอน'} (${l.status === 'completed' ? 'สิ้นสุดการสอน' : 'กำลังสอน'})</div>`).join('');
-  }
+  renderAssistantCoachModalDetails();
 
   document.getElementById('assistantCoachModal').classList.remove('hidden');
   lucide.createIcons();
@@ -1278,8 +1452,8 @@ function saveAssistantCoachesData() {
   const n2 = (document.getElementById('asstName2').value || '').trim() || 'ผู้ช่วยโค้ชคนที่ 2';
   const p2 = (document.getElementById('asstPhone2').value || '').trim();
 
-  if (!assistantCoaches[0]) assistantCoaches[0] = { id: 'asst_1', role: 'ผู้ช่วยโค้ช', workLogs: [] };
-  if (!assistantCoaches[1]) assistantCoaches[1] = { id: 'asst_2', role: 'ผู้ช่วยโค้ช', workLogs: [] };
+  if (!assistantCoaches[0]) assistantCoaches[0] = { id: 'asst_1', role: 'ผู้ช่วยโค้ช', teachingCount: 0, payoutHistory: [], workLogs: [] };
+  if (!assistantCoaches[1]) assistantCoaches[1] = { id: 'asst_2', role: 'ผู้ช่วยโค้ช', teachingCount: 0, payoutHistory: [], workLogs: [] };
 
   assistantCoaches[0].name = n1;
   assistantCoaches[0].phone = p1;
@@ -1289,6 +1463,7 @@ function saveAssistantCoachesData() {
   assistantCoaches[1].updatedAt = Date.now();
 
   saveState(true, 'อัปเดตข้อมูลผู้ช่วยโค้ช');
+  renderAssistantPayoutBanner();
   closeAssistantCoachModal();
-  showToast('บันทึกข้อมูลเบอร์ผู้ช่วยโค้ชเรียบร้อยแล้ว');
+  showToast('บันทึกข้อมูลผู้ช่วยโค้ชเรียบร้อยแล้ว');
 }
