@@ -1528,7 +1528,20 @@ async function saveTeachingRecordFromModal() {
     // Monthly and walk-in (single) students do not deduct per-session quota
     if (student.courseType !== 'monthly' && student.courseType !== 'single') {
       const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
-      student[field] = (Number(student[field]) || 0) + change.delta;
+      const beforeQuota = Number(student[field]) || 0;
+      const afterQuota = beforeQuota + change.delta;
+      student[field] = afterQuota;
+      if (change.delta !== 0 && typeof appendStudentQuotaLog === 'function') {
+        appendStudentQuotaLog(student, {
+          delta: change.delta,
+          course: change.course,
+          action: change.delta < 0 ? 'เช็คชื่อเข้าเรียน' : 'คืนสิทธิ์ (แก้ไขบันทึก)',
+          before: beforeQuota,
+          after: afterQuota,
+          actor: coachVal,
+          note: dateVal
+        });
+      }
       syncSharedSiblingQuota(student, change.course);
     }
     student._updatedAt = nowTs;
@@ -1622,7 +1635,19 @@ function deleteTeachingRecord(recordId) {
     if (!student) continue;
     if (student.courseType !== 'monthly' && student.courseType !== 'single') {
       const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
-      student[field] = (Number(student[field]) || 0) + change.delta;
+      const beforeQuota = Number(student[field]) || 0;
+      const afterQuota = beforeQuota + change.delta;
+      student[field] = afterQuota;
+      if (change.delta !== 0 && typeof appendStudentQuotaLog === 'function') {
+        appendStudentQuotaLog(student, {
+          delta: change.delta,
+          course: change.course,
+          action: 'ลบบันทึกการสอน (คืนสิทธิ์)',
+          before: beforeQuota,
+          after: afterQuota,
+          note: rec.date
+        });
+      }
       syncSharedSiblingQuota(student, change.course);
     }
     student._updatedAt = nowTs;

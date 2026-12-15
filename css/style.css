@@ -857,9 +857,12 @@ header.dbo-slim-header .app-header-identity {
   }
 
   .coach-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    align-items: stretch;
     border-bottom: 1px solid var(--nike-hairline-soft);
+  }
+  .coach-tabs button {
+    flex: 1 1 0%;
   }
   .coach-tabs button, .roster-view-options button {
     display: flex;

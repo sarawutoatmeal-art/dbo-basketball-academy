@@ -31,19 +31,31 @@ function filterCoachCategory(cat) {
 }
 
 function switchCoachSubTab(subTab) {
+  if (subTab === 'finance' && typeof currentStaff !== 'undefined' && currentStaff && currentStaff.isAssistant) {
+    subTab = 'roster';
+  }
   activeCoachSubTab = subTab;
   const rosterSec = document.getElementById('coachRosterViewSection');
   const recordsSec = document.getElementById('coachRecordsViewSection');
+  const financeSec = document.getElementById('coachFinanceViewSection');
   const btnRoster = document.getElementById('coachSubTabRoster');
   const btnRecords = document.getElementById('coachSubTabRecords');
+  const btnFinance = document.getElementById('coachSubTabFinance');
 
   const showingRecords = subTab === 'records';
-  rosterSec?.classList.toggle('hidden', showingRecords);
+  const showingFinance = subTab === 'finance';
+  const showingRoster = !showingRecords && !showingFinance;
+
+  rosterSec?.classList.toggle('hidden', !showingRoster);
   recordsSec?.classList.toggle('hidden', !showingRecords);
-  btnRoster?.setAttribute('aria-pressed', String(!showingRecords));
+  financeSec?.classList.toggle('hidden', !showingFinance);
+  btnRoster?.setAttribute('aria-pressed', String(showingRoster));
   btnRecords?.setAttribute('aria-pressed', String(showingRecords));
+  btnFinance?.setAttribute('aria-pressed', String(showingFinance));
   if (showingRecords) {
     if (typeof renderTeachingRecordsList === 'function') renderTeachingRecordsList();
+  } else if (showingFinance) {
+    if (typeof renderAcademyFinanceView === 'function') renderAcademyFinanceView();
   } else {
     renderCoachRosterTable();
   }
@@ -409,6 +421,70 @@ function coachCheckInAction(studentId, delta, target = 'regular') {
   showToast(`เช็คชื่อน้อง ${student.name} (${formattedSessionThai}) สำเร็จ`);
 }
 
+function appendStudentQuotaLog(student, entry = {}) {
+  if (!student || typeof student !== 'object') return;
+  if (!Array.isArray(student.quotaLogs)) student.quotaLogs = [];
+  const nowTs = Date.now();
+  const dateKey = (typeof getTodayDateKey === 'function')
+    ? getTodayDateKey(new Date(nowTs))
+    : new Date(nowTs).toISOString().slice(0, 10);
+  let timeStr = '';
+  try {
+    timeStr = new Date(nowTs).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) + ' น.';
+  } catch (e) {
+    timeStr = new Date(nowTs).toISOString().slice(11, 16);
+  }
+  student.quotaLogs.unshift({
+    ts: nowTs,
+    dateKey,
+    timeStr,
+    course: entry.course || 'regular',
+    action: entry.action || 'ปรับสิทธิ์',
+    delta: Number(entry.delta || 0),
+    before: Number(entry.before ?? 0),
+    after: Number(entry.after ?? 0),
+    by: entry.actor || ((typeof currentStaff !== 'undefined' && currentStaff && currentStaff.name) ? currentStaff.name : 'ทีมงาน'),
+    note: entry.note || ''
+  });
+  if (student.quotaLogs.length > 20) {
+    student.quotaLogs = student.quotaLogs.slice(0, 20);
+  }
+}
+
+function renderStudentQuotaAuditList(student, containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const logs = student && Array.isArray(student.quotaLogs) ? student.quotaLogs : [];
+  if (logs.length === 0) {
+    el.innerHTML = '<div class="text-[11px] text-slate-400 italic py-1">ยังไม่มีประวัติการปรับโควต้า (นับจากอัปเดตล่าสุด)</div>';
+    return;
+  }
+  el.innerHTML = logs.slice(0, 10).map(l => {
+    const safeAction = typeof escapeHtml === 'function' ? escapeHtml(l.action || 'ปรับสิทธิ์') : (l.action || 'ปรับสิทธิ์');
+    const safeBy = typeof escapeHtml === 'function' ? escapeHtml(l.by || 'ทีมงาน') : (l.by || 'ทีมงาน');
+    const safeNote = l.note ? (typeof escapeHtml === 'function' ? escapeHtml(l.note) : l.note) : '';
+    const dNum = Number(l.delta || 0);
+    const dBadge = dNum > 0
+      ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[10px]">+${dNum}</span>`
+      : (dNum < 0
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-mono font-bold text-[10px]">${dNum}</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold text-[10px]">แก้ไข</span>`);
+    const courseLabel = l.course === 'saturday' ? 'เสาร์' : 'ปกติ';
+    return `
+      <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-b-0 text-[11px]">
+        <div class="min-w-0">
+          <div class="font-semibold text-slate-800 flex items-center gap-1.5 flex-wrap">
+            ${dBadge}
+            <span>${safeAction} (${courseLabel})</span>
+            <span class="font-mono text-slate-500">${l.before} → ${l.after}</span>
+          </div>
+          <div class="text-[10px] text-slate-500 truncate">${l.dateKey || ''} ${l.timeStr || ''} · โดย ${safeBy}${safeNote ? ` · ${safeNote}` : ''}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 function coachAdjustQuota(studentId, delta, target = 'regular') {
   const student = students.find(s => s.id === studentId);
   if (!student) return;
@@ -417,14 +493,25 @@ function coachAdjustQuota(studentId, delta, target = 'regular') {
   const now = new Date();
   const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
   const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  const beforeQuota = target === 'saturday' ? (student.saturdayRemaining || 0) : (student.remaining || 0);
 
   if (target === 'saturday') {
-    student.saturdayRemaining = (student.saturdayRemaining || 0) + delta;
+    student.saturdayRemaining = beforeQuota + delta;
     showToast(`ปรับโควตาวันเสาร์น้อง ${student.name} เป็น ${student.saturdayRemaining} ครั้ง`);
   } else {
-    student.remaining = (student.remaining || 0) + delta;
+    student.remaining = beforeQuota + delta;
     showToast(`ปรับโควตาปกติน้อง ${student.name} เป็น ${student.remaining} ครั้ง`);
   }
+  const afterQuota = target === 'saturday' ? student.saturdayRemaining : student.remaining;
+
+  appendStudentQuotaLog(student, {
+    delta,
+    course: target,
+    action: delta >= 0 ? 'เพิ่มสิทธิ์ด่วน' : 'ตัดสิทธิ์ด่วน',
+    before: beforeQuota,
+    after: afterQuota,
+    actor: staffName
+  });
 
   if (!student.checkInHistory) student.checkInHistory = [];
   student.checkInHistory.unshift({
@@ -432,7 +519,7 @@ function coachAdjustQuota(studentId, delta, target = 'regular') {
     type: target === 'saturday' ? 'คลาสวันเสาร์' : 'คลาสปกติ',
     coach: staffName,
     status: `ปรับโควต้า (${delta > 0 ? '+' + delta : delta})`,
-    remaining: target === 'saturday' ? student.saturdayRemaining : student.remaining,
+    remaining: afterQuota,
     action: `${delta > 0 ? '+' + delta : delta} ครั้ง`
   });
 
@@ -474,11 +561,20 @@ function coachUndoCheckIn(studentId, target = 'regular') {
 
   const nowTs = Date.now();
   const sessionDateKey = activeAttendanceDate || getTodayDateKey();
+  const beforeUndo = target === 'saturday' ? (student.saturdayRemaining || 0) : (student.remaining || 0);
   if (target === 'saturday') {
-    student.saturdayRemaining = (student.saturdayRemaining || 0) + 1;
+    student.saturdayRemaining = beforeUndo + 1;
   } else {
-    student.remaining = (student.remaining || 0) + 1;
+    student.remaining = beforeUndo + 1;
   }
+  const afterUndo = target === 'saturday' ? student.saturdayRemaining : student.remaining;
+  appendStudentQuotaLog(student, {
+    delta: 1,
+    course: target,
+    action: 'ยกเลิกเช็คชื่อ (คืนสิทธิ์)',
+    before: beforeUndo,
+    after: afterUndo
+  });
   student._updatedAt = nowTs;
   syncSharedSiblingQuota(student, target);
 
@@ -676,6 +772,8 @@ function openAddNewStudentModal() {
   if (rOak) rOak.value = '';
   if (vJ) vJ.value = '';
   if (lJ) lJ.value = '';
+  const auditBox = document.getElementById('modalStudentQuotaAuditBox');
+  if (auditBox) auditBox.classList.add('hidden');
   handleModalCourseTypeChange(false);
   document.getElementById('studentFormModal').classList.remove('hidden');
   lucide.createIcons();
@@ -709,6 +807,11 @@ function openEditStudentModal(studentId) {
   if (vJ) vJ.value = student.vJump || '';
   if (lJ) lJ.value = student.longJump || '';
 
+  const auditBox = document.getElementById('modalStudentQuotaAuditBox');
+  if (auditBox) {
+    auditBox.classList.remove('hidden');
+    renderStudentQuotaAuditList(student, 'modalStudentQuotaAuditList');
+  }
   handleModalCourseTypeChange(false);
   document.getElementById('studentFormModal').classList.remove('hidden');
   lucide.createIcons();
@@ -786,6 +889,28 @@ function handleSaveStudent(e) {
       });
 
       if (remaining !== oldRem || saturdayRemaining !== oldSatRem) {
+        if (courseType !== 'monthly') {
+          if (remaining !== oldRem) {
+            appendStudentQuotaLog(student, {
+              delta: remaining - oldRem,
+              course: 'regular',
+              action: 'แก้ไขในฟอร์มข้อมูลเด็ก',
+              before: oldRem,
+              after: remaining,
+              actor: staffName
+            });
+          }
+          if (saturdayRemaining !== oldSatRem) {
+            appendStudentQuotaLog(student, {
+              delta: saturdayRemaining - oldSatRem,
+              course: 'saturday',
+              action: 'แก้ไขในฟอร์มข้อมูลเด็ก',
+              before: oldSatRem,
+              after: saturdayRemaining,
+              actor: staffName
+            });
+          }
+        }
         const now = new Date();
         const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
         const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -1000,8 +1125,26 @@ function approveSlip(slipId) {
   const quotaAdd = item.courseType === 'saturday' ? 4 : (isMonthlySlip ? 0 : 10);
 
   if (existing) {
+    const prevRem = existing.remaining || 0;
     if (!isMonthlySlip) {
-      existing.remaining = (existing.remaining || 0) + quotaAdd;
+      existing.remaining = prevRem + quotaAdd;
+      appendStudentQuotaLog(existing, {
+        delta: quotaAdd,
+        course: item.courseType === 'saturday' ? 'saturday' : 'regular',
+        action: `อนุมัติสลิป (${Number(item.amount || 0).toLocaleString()} บ.)`,
+        before: prevRem,
+        after: existing.remaining,
+        note: item.refCode || ''
+      });
+    } else {
+      appendStudentQuotaLog(existing, {
+        delta: 0,
+        course: 'monthly',
+        action: `อนุมัติสลิปรายเดือน (${Number(item.amount || 0).toLocaleString()} บ.)`,
+        before: prevRem,
+        after: prevRem,
+        note: item.refCode || ''
+      });
     }
     existing.courseType = item.courseType;
     existing._updatedAt = Date.now();
@@ -1033,14 +1176,42 @@ function approveSlip(slipId) {
       _lastCoachActionAt: Date.now(),
       _isCoachAuthoritative: true
     };
+    appendStudentQuotaLog(newStudent, {
+      delta: quotaAdd,
+      course: item.courseType === 'saturday' ? 'saturday' : 'regular',
+      action: `เปิดคอร์สใหม่ผ่านสลิป (${Number(item.amount || 0).toLocaleString()} บ.)`,
+      before: 0,
+      after: quotaAdd,
+      note: item.refCode || ''
+    });
     students.unshift(newStudent);
   }
 
-  processedSlipIds[String(slipId)] = Date.now();
+  const approvedNowTs = Date.now();
+  const approvedDateKey = (typeof getTodayDateKey === 'function')
+    ? getTodayDateKey(new Date(approvedNowTs))
+    : new Date(approvedNowTs).toISOString().slice(0, 10);
+  if (typeof slipHistory !== 'undefined' && Array.isArray(slipHistory)) {
+    slipHistory.unshift({
+      id: item.id || ('hist_' + approvedNowTs),
+      refCode: item.refCode || '',
+      studentName: item.studentName || '',
+      courseType: item.courseType || 'regular',
+      amount: Number(item.amount || 0),
+      dateKey: approvedDateKey,
+      monthKey: approvedDateKey.slice(0, 7),
+      approvedAt: approvedNowTs,
+      approvedBy: (typeof currentStaff !== 'undefined' && currentStaff && currentStaff.name) ? currentStaff.name : 'ทีมงาน'
+    });
+    if (slipHistory.length > 300) slipHistory = slipHistory.slice(0, 300);
+  }
+
+  processedSlipIds[String(slipId)] = approvedNowTs;
   pendingSlips.splice(itemIndex, 1);
   saveState(true, `อนุมัติสลิปและเพิ่มสิทธิ์น้อง ${item.studentName}`);
   renderPendingSlips();
   renderCoachRosterTable();
+  if (typeof renderAcademyFinanceView === 'function') renderAcademyFinanceView();
   showToast(`อนุมัติสลิปและเพิ่มสิทธิ์ให้ "น้อง ${item.studentName}" เรียบร้อย!`);
 }
 
@@ -1086,27 +1257,80 @@ function copyAccountNum() {
 }
 
 let renewSlipDataUrl = 'assets/images/kbank-qr.jpg';
+function compressSlipDataUrl(rawDataUrl, maxWidth = 900, quality = 0.78) {
+  return new Promise(resolve => {
+    if (!rawDataUrl || typeof Image === 'undefined') return resolve(rawDataUrl);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(rawDataUrl);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+      } catch (e) {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
 function previewSlip(input) {
   if (input.files && input.files[0]) {
     const file = input.files[0];
-    document.getElementById('slipFileLabel').innerText = `✓ แนบไฟล์แล้ว: ${file.name}`;
+    const lbl = document.getElementById('slipFileLabel');
+    if (lbl) lbl.innerText = `กำลังบีบอัดรูปสลิป: ${file.name}...`;
     const reader = new FileReader();
-    reader.onload = function(evt) {
+    reader.onload = async function(evt) {
       if (evt && evt.target && evt.target.result) {
-        renewSlipDataUrl = evt.target.result;
+        renewSlipDataUrl = await compressSlipDataUrl(evt.target.result, 900, 0.78);
+        if (lbl) lbl.innerText = `✓ แนบไฟล์แล้ว: ${file.name}`;
       }
     };
     reader.readAsDataURL(file);
   }
 }
 
-function handleSlipSubmit(e) {
+async function handleSlipSubmit(e) {
   e.preventDefault();
   const pkg = document.getElementById('selectedPackageName').value;
   const price = parseInt(document.getElementById('selectedPackagePrice').value, 10) || 0;
   const sName = document.getElementById('slipStudentName').value.trim();
   const refId = 'DBO-' + Date.now().toString().slice(-6);
   const submittedAt = new Date().toLocaleString('th-TH');
+
+  let finalSlipImage = renewSlipDataUrl || 'assets/images/kbank-qr.jpg';
+  if (
+    finalSlipImage.startsWith('data:image/') &&
+    !(typeof IS_TEST_DEMO_ENV !== 'undefined' && IS_TEST_DEMO_ENV) &&
+    typeof fetch === 'function'
+  ) {
+    try {
+      const upRes = await fetch('/api/sync?action=upload_slip', {
+        method: 'POST',
+        headers: (typeof getCloudSyncHeaders === 'function')
+          ? getCloudSyncHeaders({ 'Content-Type': 'application/json' })
+          : { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'upload_slip', dataUrl: finalSlipImage, refCode: refId, fileName: refId })
+      });
+      if (upRes.ok) {
+        const upJson = await upRes.json();
+        if (upJson && upJson.url && upJson.url.startsWith('http')) {
+          finalSlipImage = upJson.url;
+        }
+      }
+    } catch (err) {}
+  }
 
   const newSlip = {
     id: 'slip-' + Date.now(),
@@ -1117,7 +1341,7 @@ function handleSlipSubmit(e) {
     courseType: pkg.includes('รายเดือน') ? 'monthly' : (pkg.includes('เสาร์') ? 'saturday' : 'regular'),
     startDate: (typeof getTodayDateKey === 'function') ? getTodayDateKey() : new Date().toISOString().slice(0, 10),
     amount: price,
-    slipImage: renewSlipDataUrl || 'assets/images/kbank-qr.jpg',
+    slipImage: finalSlipImage,
     date: new Date().toLocaleDateString('th-TH') + ' (ต่อคอร์ส)',
     school: loggedInStudent ? loggedInStudent.school : 'ทั่วไป',
     status: 'รอตรวจสอบ'
@@ -1138,7 +1362,7 @@ function handleSlipSubmit(e) {
       studentName: sName,
       packageName: pkg,
       amount: price,
-      slipImage: renewSlipDataUrl,
+      slipImage: finalSlipImage,
       submittedAt: submittedAt
     });
   }
