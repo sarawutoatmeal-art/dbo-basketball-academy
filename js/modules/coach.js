@@ -62,6 +62,48 @@ function switchCoachSubTab(subTab) {
   lucide.createIcons();
 }
 
+function buildCoachRosterQuotaBadge(s, isSaturdayFilter = false) {
+  if (!s) return '';
+  if (s.courseType === 'monthly') {
+    const mStatus = getMonthlyCycleStatus(s);
+    const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(s) : { count: 0 };
+    if (mStatus.isDue) {
+      return `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-rose-50 text-rose-700 border-rose-300 inline-flex items-center gap-1">มาซ้อม ${mAtt.count} ครั้ง • ครบกำหนด ${mStatus.cutoffThaiShort}</span>`;
+    }
+    return `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 inline-flex items-center gap-1">มาซ้อม ${mAtt.count} ครั้ง • ตัดรอบ ${mStatus.cutoffThaiShort}</span>`;
+  }
+  if (isSaturdayFilter || s.courseType === 'saturday') {
+    const satRem = Number(s.saturdayRemaining || 0);
+    const colorCls = satRem > 1
+      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+      : (satRem === 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
+    const labelText = satRem < 0
+      ? `เกินสิทธิ์ (${satRem} เสาร์)`
+      : (satRem === 0 ? 'หมดสิทธิ์ (0/4 เสาร์)' : (satRem === 1 ? 'เหลือ 1 ครั้ง (เสาร์)' : `${satRem} / 4 ครั้ง (เสาร์)`));
+    return `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border ${colorCls} inline-flex items-center gap-1">${labelText}</span>`;
+  }
+  if (s.courseType === 'both') {
+    const regRem = Number(s.remaining || 0);
+    const satRem = Number(s.saturdayRemaining || 0);
+    const regColor = regRem > 1 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : (regRem === 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
+    const satColor = satRem > 1 ? 'bg-indigo-50 text-indigo-800 border-indigo-200' : (satRem === 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
+    const regText = regRem < 0 ? `ปกติ: เกิน (${regRem})` : (regRem === 0 ? 'ปกติ: หมด (0)' : (regRem === 1 ? 'ปกติ: เหลือ 1' : `ปกติ: ${regRem} ครั้ง`));
+    const satText = satRem < 0 ? `เสาร์: เกิน (${satRem})` : (satRem === 0 ? 'เสาร์: หมด (0)' : (satRem === 1 ? 'เสาร์: เหลือ 1' : `เสาร์: ${satRem} ครั้ง`));
+    return `
+      <div class="flex items-center gap-1.5 flex-wrap justify-end">
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${regColor}">${regText}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${satColor}">${satText}</span>
+      </div>
+    `;
+  }
+  const rem = Number(s.remaining || 0);
+  const colorCls = rem > 3
+    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+    : (rem >= 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
+  const labelText = rem <= 0 ? (rem === 0 ? 'หมดสิทธิ์ (0 ครั้ง)' : `เกินสิทธิ์ (${rem} ครั้ง)`) : (rem === 1 ? 'เหลือ 1 ครั้ง' : `${rem} ครั้ง`);
+  return `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border ${colorCls} inline-flex items-center gap-1">${labelText}</span>`;
+}
+
 function renderCoachRosterTable() {
   const tbody = document.getElementById('coachRosterTbody');
   const cardsContainer = document.getElementById('coachRosterMobileCards');
@@ -175,46 +217,8 @@ function renderCoachRosterTable() {
 
   filtered.forEach(s => {
     const isSaturdayFilter = (currentCoachFilter === 'saturday');
-    const rem = isSaturdayFilter ? (s.saturdayRemaining || 0) : (s.remaining || 0);
     const cleanName = (s.name || '').replace(/^น้อง\s*/, '').trim();
-    
-    // Clean, non-redundant quota status pill (Expresses count + urgency in a single clear pill)
-    let remBadge = '';
-    if (s.courseType === 'monthly') {
-      const mStatus = getMonthlyCycleStatus(s);
-      const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(s) : { count: 0 };
-      if (mStatus.isDue) {
-        remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-rose-50 text-rose-700 border-rose-300 inline-flex items-center gap-1">มาซ้อม ${mAtt.count} ครั้ง • ครบกำหนด ${mStatus.cutoffThaiShort}</span>`;
-      } else {
-        remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 inline-flex items-center gap-1">มาซ้อม ${mAtt.count} ครั้ง • ตัดรอบ ${mStatus.cutoffThaiShort}</span>`;
-      }
-    } else if (isSaturdayFilter || s.courseType === 'saturday') {
-      const satRem = s.saturdayRemaining || 0;
-      const colorCls = satRem > 1 
-        ? 'bg-indigo-50 text-indigo-700 border-indigo-200' 
-        : (satRem === 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
-      const labelText = satRem <= 0 ? 'หมดสิทธิ์ (0/4 เสาร์)' : (satRem === 1 ? 'เหลือ 1 ครั้ง (เสาร์)' : `${satRem} / 4 ครั้ง (เสาร์)`);
-      remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border ${colorCls} inline-flex items-center gap-1">${labelText}</span>`;
-    } else if (s.courseType === 'both') {
-      const regRem = s.remaining || 0;
-      const satRem = s.saturdayRemaining || 0;
-      const regColor = regRem > 1 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : (regRem === 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
-      const satColor = satRem > 1 ? 'bg-indigo-50 text-indigo-800 border-indigo-200' : (satRem === 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
-      const regText = regRem <= 0 ? 'ปกติ: หมด (0)' : (regRem === 1 ? 'ปกติ: เหลือ 1' : `ปกติ: ${regRem} ครั้ง`);
-      const satText = satRem <= 0 ? 'เสาร์: หมด (0)' : (satRem === 1 ? 'เสาร์: เหลือ 1' : `เสาร์: ${satRem} ครั้ง`);
-      remBadge = `
-        <div class="flex items-center gap-1.5 flex-wrap justify-end">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${regColor}">${regText}</span>
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${satColor}">${satText}</span>
-        </div>
-      `;
-    } else {
-      const colorCls = rem > 3 
-        ? 'bg-emerald-50 text-emerald-800 border-emerald-200' 
-        : (rem >= 1 ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-rose-50 text-rose-700 border-rose-300 font-bold');
-      const labelText = rem <= 0 ? (rem === 0 ? 'หมดสิทธิ์ (0 ครั้ง)' : `เกินสิทธิ์ (${rem} ครั้ง)`) : (rem === 1 ? 'เหลือ 1 ครั้ง' : `${rem} ครั้ง`);
-      remBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border ${colorCls} inline-flex items-center gap-1">${labelText}</span>`;
-    }
+    const remBadge = buildCoachRosterQuotaBadge(s, isSaturdayFilter);
 
     let typeBadge = '';
     if (s.courseType === 'both') typeBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-200">ปกติ + เสาร์</span>`;

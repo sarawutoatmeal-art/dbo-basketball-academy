@@ -1074,4 +1074,11 @@ test('Multi-select lead coaches, assistant teachingCount +1/-1, quota audit log,
   assert.equal(student.remaining, 4);
   assert.equal(student.quotaLogs.length, 1);
   assert.equal(student.quotaLogs[0].delta, -1);
+
+  // 3. Verify negative Saturday & dual-course quota badges render exact negative numbers
+  assert.match(app.buildCoachRosterQuotaBadge({ courseType: 'saturday', saturdayRemaining: -1 }), /เกินสิทธิ์ \(-1 เสาร์\)/);
+  assert.match(app.buildCoachRosterQuotaBadge({ courseType: 'saturday', saturdayRemaining: 0 }), /หมดสิทธิ์ \(0\/4 เสาร์\)/);
+  const bothNegHtml = app.buildCoachRosterQuotaBadge({ courseType: 'both', remaining: -2, saturdayRemaining: -1 });
+  assert.match(bothNegHtml, /ปกติ: เกิน \(-2\)/);
+  assert.match(bothNegHtml, /เสาร์: เกิน \(-1\)/);
 });

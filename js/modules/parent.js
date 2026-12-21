@@ -448,7 +448,7 @@ function renderParentView(matchedList) {
   const renewNoticeEl = document.getElementById('dash-renew-notice');
   const heroSatRowEl = document.getElementById('heroSaturdayRow');
   const heroSatRemEl = document.getElementById('hero-saturday-remaining');
-  const showDualSaturday = loggedInStudent.courseType === 'both' || (loggedInStudent.courseType !== 'saturday' && loggedInStudent.courseType !== 'monthly' && Number(loggedInStudent.saturdayRemaining || 0) > 0);
+  const showDualSaturday = loggedInStudent.courseType === 'both' || (loggedInStudent.courseType !== 'saturday' && loggedInStudent.courseType !== 'monthly' && Number(loggedInStudent.saturdayRemaining || 0) !== 0);
   if (heroSatRowEl) {
     heroSatRowEl.classList.toggle('hidden', !showDualSaturday);
     if (heroSatRemEl) heroSatRemEl.innerText = loggedInStudent.saturdayRemaining !== undefined ? loggedInStudent.saturdayRemaining : 0;

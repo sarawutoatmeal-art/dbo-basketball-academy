@@ -1271,10 +1271,17 @@ function populateRecordChecklist(stateMap = {}) {
       const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(s) : { count: 0 };
       const mColor = mStatus && mStatus.isDue ? 'text-rose-700 font-bold' : 'text-emerald-700 font-bold';
       quotaSubtextHtml = `<span class="${mColor}">รายเดือน • มาซ้อมรอบนี้ ${mAtt.count} ครั้ง</span>${mStatus ? ` • ตัดรอบ ${mStatus.cutoffThaiShort}` : ''}`;
+    } else if (s.courseType === 'saturday') {
+      const satRem = s.saturdayRemaining !== undefined ? s.saturdayRemaining : 0;
+      const satColor = satRem > 1 ? 'text-indigo-700 font-bold' : (satRem === 1 ? 'text-amber-700 font-bold' : 'text-rose-700 font-bold');
+      quotaSubtextHtml = `เสาร์คงเหลือ: <span class="${satColor}">${satRem} ครั้ง</span>`;
     } else {
       const rem = s.remaining !== undefined ? s.remaining : 0;
+      const satRem = Number(s.saturdayRemaining || 0);
       const quotaColor = rem > 3 ? 'text-emerald-700' : (rem >= 1 ? 'text-amber-700' : 'text-rose-700 font-bold');
-      quotaSubtextHtml = `คงเหลือ: <span class="${quotaColor}">${rem} ครั้ง</span> ${s.saturdayRemaining ? `• เสาร์: ${s.saturdayRemaining}` : ''}`;
+      const satColor = satRem >= 1 ? 'text-indigo-700' : 'text-rose-700 font-bold';
+      const showSat = s.courseType === 'both' || satRem !== 0;
+      quotaSubtextHtml = `คงเหลือ: <span class="${quotaColor}">${rem} ครั้ง</span>${showSat ? ` • <span class="${satColor}">เสาร์: ${satRem}</span>` : ''}`;
     }
 
     row.innerHTML = `
