@@ -14,25 +14,57 @@ function clearApiSessionToken() {
   } catch (e) {}
 }
 
-async function exchangeApiSessionToken(action, payload) {
-  if (typeof fetch !== 'function') return;
-  if (typeof IS_TEST_DEMO_ENV !== 'undefined' && IS_TEST_DEMO_ENV) return;
+// Production checks logins on the server; the local demo has no server and checks on the device
+function isCloudMode() {
+  return typeof IS_TEST_DEMO_ENV !== 'undefined' && !IS_TEST_DEMO_ENV;
+}
+
+function setApiSessionToken(token) {
+  window.dboSessionToken = token;
+  try { localStorage.setItem('dbo_session_token_v1', token); } catch (e) {}
+}
+
+// The server's answer with its HTTP status, or null when it could not be reached
+async function callAuthApi(action, payload) {
   try {
     const res = await fetch(`/api/sync?action=${encodeURIComponent(action)}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getCloudSyncHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ action, ...payload })
     });
-    if (res.ok) {
-      const json = await res.json();
-      if (json && json.token) {
-        if (typeof window !== 'undefined') window.dboSessionToken = json.token;
-        try { localStorage.setItem('dbo_session_token_v1', json.token); } catch (e) {}
-      }
-    }
+    if (res.status >= 500) return null;
+    return { ...(await res.json()), status: res.status };
   } catch (e) {
-    // Offline or local demo fallback
+    return null;
   }
+}
+
+async function exchangeApiSessionToken(action, payload) {
+  if (!isCloudMode()) return null;
+  const json = await callAuthApi(action, payload);
+  if (json && json.token) setApiSessionToken(json.token);
+  return json && json.status !== 429 ? json : null;
+}
+
+// The server no longer accepts this login. Data and unsent edits stay on the device.
+function endExpiredSession() {
+  if (!isCoachAuth && !loggedInStudent) return;
+  isCoachAuth = false;
+  currentStaff = null;
+  loggedInStudent = null;
+  clearApiSessionToken();
+  localStorage.setItem('dbo_is_coach_v14', 'false');
+  ['dbo_current_staff', 'dbo_parent_logged_v14', 'dbo_active_sibling_id'].forEach(k => localStorage.removeItem(k));
+  ['dbo_tab_parent_logged', 'dbo_active_tab'].forEach(k => sessionStorage.removeItem(k));
+  document.querySelectorAll('body > [id$="Modal"]').forEach(m => m.classList.add('hidden'));
+  updateCoachStateUI();
+  updateHeaderProfileUI();
+  switchTab('parent-portal');
+  showToast('กรุณาเข้าสู่ระบบอีกครั้ง ข้อมูลที่บันทึกไว้ยังอยู่ในเครื่อง');
+}
+
+function isHeadCoach() {
+  return Boolean(isCoachAuth && currentStaff && !currentStaff.isAssistant);
 }
 
 function syncAuthGateState() {
@@ -42,6 +74,7 @@ function syncAuthGateState() {
     : ((typeof loggedInStudent !== 'undefined' && loggedInStudent) ? 'parent' : 'guest');
   if (document.body.dataset) {
     document.body.dataset.authState = state;
+    document.body.dataset.staffRole = state !== 'staff' ? '' : isHeadCoach() ? 'head' : 'assistant';
   }
   const topNav = document.getElementById('desktopTopNav');
   const botNav = document.getElementById('mobileBottomNav');
@@ -89,21 +122,16 @@ function handleParentPhoneLogin(e, forcedInput = null) {
     return;
   }
 
+  if (isCloudMode()) {
+    loginPhoneWithServer(cleanPhone);
+    return;
+  }
+
   // 1.5 Check Assistant Coaches Whitelist (Only if this phone does NOT belong to a student/parent; requires Staff PIN)
   const isStudentParentPhone = students.some(s => (s.phone || '').replace(/[^\d]/g, '') === cleanPhone);
   const matchedAsst = !isStudentParentPhone && assistantCoaches.find(a => (a.phone || '').replace(/[^\d]/g, '') === cleanPhone && cleanPhone !== '');
   if (matchedAsst) {
-    const asstStaff = {
-      id: matchedAsst.id,
-      name: matchedAsst.name,
-      fullName: matchedAsst.name,
-      role: 'ผู้ช่วยโค้ช',
-      title: matchedAsst.name,
-      phone: matchedAsst.phone,
-      badge: 'ผู้ช่วยโค้ช',
-      desc: matchedAsst.desc || 'ผู้ช่วยฝึกสอนในสนาม บันทึกเวลาสอน เช็คชื่อนักเรียน และวัดสมรรถภาพทางกาย',
-      isAssistant: true
-    };
+    const asstStaff = toAssistantStaff(matchedAsst);
     openStaffPinModal(asstStaff, cleanPhone);
     return;
   }
@@ -122,6 +150,55 @@ function handleParentPhoneLogin(e, forcedInput = null) {
       });
     }
 
+    loginMatchedStudents(matched, cleanPhone);
+    return;
+  }
+
+  // 3. Check Pending Registrations
+  const pending = parentRegistrations.find(r => r.phone.replace(/[^\d]/g, '') === cleanPhone && r.status === 'pending');
+  if (pending) {
+    showPendingRegistration(cleanPhone, pending.studentName);
+    return;
+  }
+
+  // 4. Phone Not Registered Yet -> Prompt Registration
+  promptPhoneRegistration(cleanPhone);
+}
+
+function toAssistantStaff(asst) {
+  return {
+    id: asst.id,
+    name: asst.name,
+    fullName: asst.name,
+    role: 'ผู้ช่วยโค้ช',
+    title: asst.name,
+    phone: asst.phone,
+    badge: 'ผู้ช่วยโค้ช',
+    desc: asst.desc || 'ผู้ช่วยฝึกสอนในสนาม บันทึกเวลาสอน เช็คชื่อนักเรียน และวัดสมรรถภาพทางกาย',
+    isAssistant: true
+  };
+}
+
+async function loginPhoneWithServer(cleanPhone) {
+  const result = await callAuthApi('parent_login', { phone: cleanPhone });
+  if (!result) {
+    showToast('เชื่อมต่อระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');
+  } else if (result.status === 429) {
+    showToast('ลองเข้าสู่ระบบบ่อยเกินไป กรุณารอ 15 นาทีแล้วลองใหม่');
+  } else if (result.assistant) {
+    openStaffPinModal(toAssistantStaff({ ...result.assistant, phone: cleanPhone }), cleanPhone);
+  } else if (result.token) {
+    setApiSessionToken(result.token);
+    applyIncomingState(result.data, '');
+    loginMatchedStudents(students.filter(s => result.studentIds.includes(s.id)), cleanPhone);
+  } else if (result.pending) {
+    showPendingRegistration(cleanPhone);
+  } else {
+    promptPhoneRegistration(cleanPhone);
+  }
+}
+
+function loginMatchedStudents(matched, cleanPhone) {
     isCoachAuth = false;
     currentStaff = null;
     localStorage.setItem('dbo_is_coach_v14', 'false');
@@ -150,12 +227,10 @@ function handleParentPhoneLogin(e, forcedInput = null) {
     }
 
     loginAsStudent(matched[0]);
-    return;
-  }
+}
 
-  // 3. Check Pending Registrations
-  const pending = parentRegistrations.find(r => r.phone.replace(/[^\d]/g, '') === cleanPhone && r.status === 'pending');
-  if (pending) {
+function showPendingRegistration(cleanPhone, studentName = '') {
+    const feedbackEl = document.getElementById('loginFeedback');
     if (feedbackEl) {
       feedbackEl.className = 'text-xs p-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 block space-y-1.5';
       feedbackEl.innerHTML = `
@@ -163,16 +238,16 @@ function handleParentPhoneLogin(e, forcedInput = null) {
           <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
           <span>อยู่ระหว่างรอโค้ชโอ๊ตอนุมัติ</span>
         </div>
-        <p>เบอร์ <strong>${cleanPhone}</strong> ได้ลงทะเบียนผูกกับ <strong>น้อง${pending.studentName}</strong> ไว้แล้ว อยู่ระหว่างรอโค้ชโอ๊ตหรือทีมงานกดยืนยันคำขอครับ</p>
+        <p>เบอร์ <strong>${cleanPhone}</strong> ได้ลงทะเบียนผูกกับ <strong>${studentName ? 'น้อง' + escapeHtml(studentName) : 'บุตรหลาน'}</strong> ไว้แล้ว อยู่ระหว่างรอโค้ชโอ๊ตหรือทีมงานกดยืนยันคำขอครับ</p>
       `;
       feedbackEl.classList.remove('hidden');
       lucide.createIcons();
     }
     showToast(`เบอร์ ${cleanPhone} อยู่ระหว่างรอโค้ชโอ๊ตอนุมัติครับ`);
-    return;
-  }
+}
 
-  // 4. Phone Not Registered Yet -> Prompt Registration
+function promptPhoneRegistration(cleanPhone) {
+  const feedbackEl = document.getElementById('loginFeedback');
   if (feedbackEl) {
     feedbackEl.className = 'text-xs p-3.5 rounded-2xl bg-sky-50 text-sky-950 border border-sky-200 block space-y-2';
     feedbackEl.innerHTML = `
@@ -237,105 +312,31 @@ function parentLogout() { appLogout(); }
 function updateHeaderProfileUI() {
   const headerArea = document.getElementById('userHeaderArea');
   if (!headerArea) return;
+  const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
+  const isStaff = Boolean(isCoachAuth && currentStaff);
+  const name = isStaff ? currentStaff.name : loggedInStudent ? getStudentDisplayName(loggedInStudent.name, isEn) : '';
+  headerArea.textContent = name;
+  document.getElementById('accountName').textContent = isStaff ? (currentStaff.fullName || name) : name;
+  document.getElementById('accountRole').textContent = isStaff ? (currentStaff.badge || currentStaff.role || '') : (loggedInStudent?.phone || '');
+}
 
-  if (isCoachAuth && currentStaff) {
-    headerArea.className = 'hidden sm:flex items-center';
-    headerArea.innerHTML = `
-      <div class="app-header-identity" title="${currentStaff.title}">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
-        <span class="truncate text-[#DEB95B]">${currentStaff.name}</span>
-      </div>
-    `;
-  } else if (loggedInStudent) {
-    const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
-    const childDisplay = (typeof getStudentDisplayName === 'function')
-      ? getStudentDisplayName(loggedInStudent.name, isEn)
-      : `น้อง ${loggedInStudent.name}`;
-    headerArea.className = 'hidden sm:flex items-center';
-    headerArea.innerHTML = `
-      <div class="app-header-identity">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
-        <span class="truncate">${childDisplay}</span>
-      </div>
-    `;
-  } else {
-    headerArea.className = 'hidden';
-    headerArea.innerHTML = '';
-  }
-  lucide.createIcons();
+function openAccountModal() {
+  updateHeaderProfileUI();
+  if (typeof updateNotificationPermissionUI === 'function') updateNotificationPermissionUI();
+  document.getElementById('accountModal').classList.remove('hidden');
+}
+
+function closeAccountModal() {
+  document.getElementById('accountModal').classList.add('hidden');
 }
 
 function updateCoachStateUI() {
   syncAuthGateState();
-  if (typeof updateCourtCalendarRoleVisibility === 'function') updateCourtCalendarRoleVisibility();
-  const coachTab = document.getElementById('nav-coach-roster');
-  const coachMTab = document.getElementById('nav-m-coach-roster');
-  const boardTab = document.getElementById('nav-coach-board');
-  const boardMTab = document.getElementById('nav-m-coach-board');
-  const staffCard = document.getElementById('staffProfileCard');
-  const parentApprovalSec = document.getElementById('parentApprovalSection');
-  const pendingSlipSec = document.getElementById('pendingSlipSection');
-  const asstDutyCard = document.getElementById('assistantDutyCard');
-  const btnManageAsst = document.getElementById('btnManageAssistantCoaches');
-  const btnCSV = document.getElementById('btnExportCSV');
-  const btnAddSt = document.getElementById('btnAddNewStudent');
-  const btnEditSch = document.getElementById('btnEditWeeklySchedule');
+  if (typeof updateDefaultPinBannerUI === 'function') updateDefaultPinBannerUI();
 
   if (isCoachAuth && currentStaff) {
-    if (typeof updateDefaultPinBannerUI === 'function') updateDefaultPinBannerUI();
-    if (coachTab) coachTab.classList.remove('hidden');
-    if (coachMTab) coachMTab.classList.remove('hidden');
-    if (boardTab) boardTab.classList.remove('hidden');
-    if (boardMTab) boardMTab.classList.remove('hidden');
-    if (btnEditSch) btnEditSch.classList.remove('hidden');
-    if (staffCard) {
-      staffCard.classList.remove('hidden');
-      const nameEl = document.getElementById('staffCardName');
-      const badgeEl = document.getElementById('staffCardBadge');
-      const phoneEl = document.getElementById('staffCardPhone');
-      const descEl = document.getElementById('staffCardDesc');
-      if (nameEl) nameEl.innerText = currentStaff.fullName;
-      if (badgeEl) badgeEl.innerText = currentStaff.badge;
-      if (phoneEl) phoneEl.innerText = 'ยืนยันตัวตนแล้ว';
-      if (descEl) descEl.innerHTML = `${currentStaff.desc}`;
-    }
-
-    const btnFinanceSubTab = document.getElementById('coachSubTabFinance');
-    if (currentStaff.isAssistant) {
-      if (parentApprovalSec) parentApprovalSec.classList.add('hidden');
-      if (pendingSlipSec) pendingSlipSec.classList.add('hidden');
-      if (btnManageAsst) btnManageAsst.classList.add('hidden');
-      if (btnFinanceSubTab) btnFinanceSubTab.classList.add('hidden');
-      if (btnCSV) btnCSV.classList.add('hidden');
-      if (btnAddSt) btnAddSt.classList.remove('hidden');
-      if (asstDutyCard) {
-        asstDutyCard.classList.remove('hidden');
-        if (typeof updateAssistantDutyUI === 'function') updateAssistantDutyUI();
-      }
-      if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
-      const staffCalDesc = document.getElementById('staffHomeCalendarDesc');
-      if (staffCalDesc) staffCalDesc.textContent = 'ดูตารางฝึกซ้อมและหัวข้อประจำสัปดาห์';
-    } else {
-      if (parentApprovalSec) parentApprovalSec.classList.remove('hidden');
-      if (pendingSlipSec) pendingSlipSec.classList.remove('hidden');
-      if (btnManageAsst) btnManageAsst.classList.remove('hidden');
-      if (btnFinanceSubTab) btnFinanceSubTab.classList.remove('hidden');
-      if (btnCSV) btnCSV.classList.remove('hidden');
-      if (btnAddSt) btnAddSt.classList.remove('hidden');
-      if (asstDutyCard) asstDutyCard.classList.add('hidden');
-      if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
-      if (typeof renderAcademyFinanceView === 'function' && typeof activeCoachSubTab !== 'undefined' && activeCoachSubTab === 'finance') {
-        renderAcademyFinanceView();
-      }
-      const staffCalDesc = document.getElementById('staffHomeCalendarDesc');
-      if (staffCalDesc) staffCalDesc.textContent = 'ดูตารางฝึกซ้อมและสรุปค่าสนาม';
-    }
-
-    const mPortalLabel = document.querySelector('#nav-m-parent-portal span');
-    const mPortalIcon = document.querySelector('#nav-m-parent-portal i');
-    if (mPortalLabel) mPortalLabel.innerText = 'หน้าหลัก';
-    if (mPortalIcon) mPortalIcon.setAttribute('data-lucide', 'home');
-
+    if (currentStaff.isAssistant && typeof updateAssistantDutyUI === 'function') updateAssistantDutyUI();
+    if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
     if (window.innerWidth < 768) {
       coachRosterViewMode = 'cards';
     }
@@ -343,20 +344,10 @@ function updateCoachStateUI() {
     if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
     if (typeof renderPendingSlips === 'function') renderPendingSlips();
     if (typeof renderParentRegistrations === 'function') renderParentRegistrations();
+    if (typeof renderTeachingRecordsList === 'function') renderTeachingRecordsList();
     if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
-    if (typeof renderAttendanceTrend === 'function') renderAttendanceTrend();
-    if (typeof renderParentView === 'function') renderParentView();
-  } else {
-    if (typeof updateDefaultPinBannerUI === 'function') updateDefaultPinBannerUI();
-    if (coachTab) coachTab.classList.add('hidden');
-    if (coachMTab) coachMTab.classList.add('hidden');
-    const authedParent = Boolean(typeof loggedInStudent !== 'undefined' && loggedInStudent);
-    if (boardTab) boardTab.classList.toggle('hidden', !authedParent);
-    if (boardMTab) boardMTab.classList.toggle('hidden', !authedParent);
-    if (btnEditSch) btnEditSch.classList.add('hidden');
-    if (staffCard) staffCard.classList.add('hidden');
-    if (typeof renderParentView === 'function') renderParentView();
   }
+  if (typeof renderParentView === 'function') renderParentView();
   lucide.createIcons();
 }
 
@@ -635,6 +626,8 @@ function updateDefaultPinBannerUI() {
   if (!banner) return;
   const shouldWarn = Boolean(isCoachAuth && currentStaff && isUsingDefaultStaffPin(currentStaff));
   banner.classList.toggle('hidden', !shouldWarn);
+  document.getElementById('accountPinDot')?.classList.toggle('hidden', !shouldWarn);
+  document.getElementById('btnAccountMenu')?.setAttribute('aria-label', shouldWarn ? 'บัญชีและการตั้งค่า ควรเปลี่ยน PIN' : 'บัญชีและการตั้งค่า');
 }
 
 function openStaffPinModal(staffObj, cleanPhone = '') {
@@ -694,7 +687,7 @@ function finalizeStaffLogin(staff) {
   syncAuthGateState();
   updateCoachStateUI();
   updateHeaderProfileUI();
-  switchTab('coach-roster');
+  switchTab('daily-attendance');
   const label = staff.isAssistant ? 'ผู้ช่วยโค้ช DBO' : 'แอดมิน DBO';
   showToast(`ยินดีต้อนรับ ${staff.fullName || staff.name} เข้าสู่ระบบ${label}`);
   if (typeof registerWebPushSubscription === 'function' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -733,8 +726,13 @@ function handleStaffPinSubmit(e) {
     return;
   }
 
-  const expectedHash = getExpectedStaffPinHash(pendingStaffLoginCandidate, pendingStaffLoginPhone);
   const enteredHash = computeStaffPinHash(cleanPin);
+  if (isCloudMode()) {
+    verifyStaffPinWithServer(pendingStaffLoginCandidate, enteredHash, showPinError);
+    return;
+  }
+
+  const expectedHash = getExpectedStaffPinHash(pendingStaffLoginCandidate, pendingStaffLoginPhone);
 
   if (enteredHash !== expectedHash) {
     staffPinFailedAttempts += 1;
@@ -751,15 +749,33 @@ function handleStaffPinSubmit(e) {
 
   staffPinFailedAttempts = 0;
   staffPinLockedUntil = 0;
-  const candidateCopy = pendingStaffLoginCandidate;
-  const candidatePhone = pendingStaffLoginPhone;
-  finalizeStaffLogin(candidateCopy);
-  exchangeApiSessionToken('verify_pin', {
-    staffId: candidateCopy.id,
-    phone: candidatePhone || candidateCopy.phone || '',
-    isAssistant: Boolean(candidateCopy.isAssistant),
-    pinHash: enteredHash
-  });
+  finalizeStaffLogin(pendingStaffLoginCandidate);
+}
+
+let isVerifyingStaffPin = false;
+
+async function verifyStaffPinWithServer(staff, pinHash, showPinError) {
+  if (isVerifyingStaffPin) return;
+  isVerifyingStaffPin = true;
+  const result = await callAuthApi('verify_pin', { staffId: staff.id, pinHash });
+  isVerifyingStaffPin = false;
+  if (pendingStaffLoginCandidate !== staff) return; // the PIN box was closed meanwhile
+
+  if (result && result.token) {
+    setApiSessionToken(result.token);
+    // Remember only this account's own PIN here, so the "current PIN" check works when changing it
+    staffPins = { [staff.id]: { hash: pinHash, updatedAt: 0 } };
+    localStorage.setItem('dbo_staff_pins_v2', JSON.stringify(staffPins));
+    finalizeStaffLogin(staff);
+    pullStateFromCloudApi();
+    return;
+  }
+  const inputEl = document.getElementById('staffPinInput');
+  if (inputEl) inputEl.value = '';
+  if (!result) showPinError('เชื่อมต่อระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');
+  else if (result.status === 429) showPinError('ลองเข้าสู่ระบบบ่อยเกินไป กรุณารอ 15 นาทีแล้วลองใหม่');
+  else if (result.code === 'PIN_NOT_SET') showPinError('บัญชีนี้ยังไม่ได้ตั้ง PIN กรุณาให้หัวหน้าโค้ชกดรีเซ็ต PIN ให้ก่อน');
+  else showPinError('รหัส PIN ไม่ถูกต้อง');
 }
 
 function openChangeStaffPinModal() {
@@ -893,13 +909,16 @@ function renderStaffPinResetList() {
 
   const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s || ''));
   listEl.innerHTML = staffEntries.map(entry => {
-    const usingDefault = isUsingDefaultStaffPin({ id: entry.id });
+    const usingDefault = isCloudMode()
+      ? !(window.dboStaffPinConfiguredIds || []).includes(entry.id)
+      : isUsingDefaultStaffPin({ id: entry.id });
     const safeId = esc(entry.id);
     const safeName = esc(entry.name);
     const badge = usingDefault
-      ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-nike-cloud text-nike-mute border border-nike-hairlineSoft">ใช้ 0000</span>'
+      ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-nike-cloud text-nike-mute border border-nike-hairlineSoft">' + (isCloudMode() ? 'ยังไม่ตั้งรหัส' : 'ใช้ 0000') + '</span>'
       : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">ตั้งรหัสแล้ว</span>';
-    const actionBtn = usingDefault
+    // Online, 0000 only works for 24 hours after a reset, so the button stays available
+    const actionBtn = usingDefault && !isCloudMode()
       ? ''
       : `<button type="button" onclick="resetStaffPinToDefault('${safeId}', '${safeName}')" class="hit-44 h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer transition-colors flex-shrink-0">รีเซ็ต 0000</button>`;
     return `

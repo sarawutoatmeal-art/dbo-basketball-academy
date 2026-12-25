@@ -37,103 +37,31 @@ function renderParentView(matchedList) {
   if (typeof syncAuthGateState === 'function') syncAuthGateState();
   const loginBox = document.getElementById('parent-login-box');
   const dashBox = document.getElementById('parent-dashboard');
-  const coachPortalBox = document.getElementById('coach-active-portal-box');
-  const renewNav = document.getElementById('nav-renew-payment');
-  const renewMNav = document.getElementById('nav-m-renew-payment');
-  const dailyNav = document.getElementById('nav-daily-attendance');
-  const dailyMNav = document.getElementById('nav-m-daily-attendance');
-  const regNav = document.getElementById('nav-register-new');
-  const regMNav = document.getElementById('nav-m-register-new');
-  const calNav = document.getElementById('nav-calendar');
-  const calMNav = document.getElementById('nav-m-calendar');
-  const boardNav = document.getElementById('nav-coach-board');
-  const boardMNav = document.getElementById('nav-m-coach-board');
-
   const renewGate = document.getElementById('renew-locked-gate');
   const renewContent = document.getElementById('renew-content');
 
-  const mPortalLabel = document.querySelector('#nav-m-parent-portal span');
-  const mPortalIcon = document.querySelector('#nav-m-parent-portal i');
-
-  // State 1: Coach Logged In (Sees Coach Board, Coach Panel, Calendar, Today's Class — Hides Register New)
+  // State 1: staff use the "today" page as their home
   if (isCoachAuth && currentStaff) {
     if (loginBox) loginBox.classList.add('hidden');
     if (dashBox) dashBox.classList.add('hidden');
-    if (coachPortalBox) {
-      coachPortalBox.classList.remove('hidden');
-      document.getElementById('staffHomeDate').textContent = new Intl.DateTimeFormat('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
-      const nameEl = document.getElementById('coachPortalStaffName');
-      const baseTitle = (currentStaff.fullName || currentStaff.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
-      const cleanRole = currentStaff.role || '';
-      if (nameEl) nameEl.innerText = cleanRole && !baseTitle.includes(cleanRole) ? `${baseTitle} · ${cleanRole}` : baseTitle;
-    }
-
-    if (mPortalLabel) mPortalLabel.innerText = typeof tLang === 'function' ? tLang('nav_home_coach') : 'หน้าหลัก';
-    if (mPortalIcon) mPortalIcon.setAttribute('data-lucide', 'home');
-
-    if (renewNav) renewNav.classList.add('hidden');
-    if (renewMNav) renewMNav.classList.add('hidden');
-    if (dailyNav) dailyNav.classList.remove('hidden');
-    if (dailyMNav) dailyMNav.classList.remove('hidden');
-    if (calNav) calNav.classList.remove('hidden');
-    if (calMNav) calMNav.classList.remove('hidden');
-    if (regNav) regNav.classList.add('hidden');
-    if (regMNav) regMNav.classList.add('hidden');
-    if (boardNav) boardNav.classList.remove('hidden');
-    if (boardMNav) boardMNav.classList.remove('hidden');
-    if (typeof renderAttendanceTrend === 'function') renderAttendanceTrend();
-
-    lucide.createIcons();
     return;
   }
 
-  // State 2: Not Logged In (Strict Login-Only Gate: Hides all navigation tabs until signed in)
+  // State 2: Not Logged In
   if (!loggedInStudent) {
     if (loginBox) loginBox.classList.remove('hidden');
     if (dashBox) dashBox.classList.add('hidden');
-    if (coachPortalBox) coachPortalBox.classList.add('hidden');
-
-    if (mPortalLabel) mPortalLabel.innerText = typeof tLang === 'function' ? tLang('nav_home_login') : 'เข้าสู่ระบบ';
-    if (mPortalIcon) mPortalIcon.setAttribute('data-lucide', 'user');
-
-    if (renewNav) renewNav.classList.add('hidden');
-    if (renewMNav) renewMNav.classList.add('hidden');
-    if (dailyNav) dailyNav.classList.add('hidden');
-    if (dailyMNav) dailyMNav.classList.add('hidden');
-    if (calNav) calNav.classList.add('hidden');
-    if (calMNav) calMNav.classList.add('hidden');
-    if (regNav) regNav.classList.add('hidden');
-    if (regMNav) regMNav.classList.add('hidden');
-    if (boardNav) boardNav.classList.add('hidden');
-    if (boardMNav) boardMNav.classList.add('hidden');
-
     if (renewGate) renewGate.classList.remove('hidden');
     if (renewContent) renewContent.classList.add('hidden');
-    lucide.createIcons();
     return;
   }
 
-  // State 3: Parent Logged In (Private Parent Portal: Hides Register New & Hides Coach Board)
+  // State 3: Parent Logged In
   if (loginBox) loginBox.classList.add('hidden');
-  if (coachPortalBox) coachPortalBox.classList.add('hidden');
   if (dashBox) dashBox.classList.remove('hidden');
 
   const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
   const displayName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(loggedInStudent.name, isEn) : (isEn ? loggedInStudent.name : `น้อง ${loggedInStudent.name}`);
-
-  if (mPortalLabel) mPortalLabel.innerText = displayName;
-  if (mPortalIcon) mPortalIcon.setAttribute('data-lucide', 'user');
-
-  if (renewNav) renewNav.classList.remove('hidden');
-  if (renewMNav) renewMNav.classList.remove('hidden');
-  if (dailyNav) dailyNav.classList.remove('hidden');
-  if (dailyMNav) dailyMNav.classList.remove('hidden');
-  if (calNav) calNav.classList.remove('hidden');
-  if (calMNav) calMNav.classList.remove('hidden');
-  if (regNav) regNav.classList.add('hidden');
-  if (regMNav) regMNav.classList.add('hidden');
-  if (boardNav) boardNav.classList.remove('hidden');
-  if (boardMNav) boardMNav.classList.remove('hidden');
 
   if (renewGate) renewGate.classList.add('hidden');
   if (renewContent) renewContent.classList.remove('hidden');
@@ -141,49 +69,17 @@ function renderParentView(matchedList) {
   // Populate Student Details
   document.getElementById('dash-avatar').innerText = loggedInStudent.name.charAt(0);
   document.getElementById('dash-student-name').innerText = displayName;
-  document.getElementById('dash-student-id').innerText = `ID: #${loggedInStudent.id}`;
-  document.getElementById('dash-parent-phone').innerText = loggedInStudent.phone;
-
-  // Hero Widget Name & Description
-  const heroNameEl = document.getElementById('hero-student-name');
-  const heroDescEl = document.getElementById('hero-course-desc');
-  if (heroNameEl) heroNameEl.innerText = displayName;
-  if (heroDescEl) {
-    if (loggedInStudent.courseType === 'monthly') heroDescEl.innerText = isEn ? 'Monthly Membership Package (2 days/week) • Techawit Gym' : 'แพ็กเกจรายเดือนสม่ำเสมอ (ซ้อม 2 วัน/สัปดาห์) • สนามเตชะวิทย์';
-    else if (loggedInStudent.courseType === 'saturday') heroDescEl.innerText = isEn ? 'Saturday Course (4 Sessions) Coach Oat (4:00-5:30 PM) • Techawit Gym' : 'คอร์สวันเสาร์ 4 ครั้ง Coach Oat (16:00-17:30 น.) • สนามเตชะวิทย์';
-    else heroDescEl.innerText = isEn ? 'Regular Course (10 Sessions) (Mon/Tue/Thu 5:30-7:30 PM) • Techawit Gym' : 'คอร์สปกติ 10 ครั้ง (จ./อ./พฤ. 17:30-19:30 น.) • สนามเตชะวิทย์';
-  }
+  document.getElementById('growthStudentName').innerText = displayName;
 
   // Sibling Bar & Separate Main Student Cards Handler
   const sibBox = document.getElementById('siblingSelectorBox');
-  const sibSelect = document.getElementById('siblingSelect');
-  const sibBadge = document.getElementById('dash-sibling-badge');
-  const sibSharedNotice = document.getElementById('siblingSharedQuotaNotice');
-  const sibSharedDesc = document.getElementById('siblingSharedDesc');
   const sibQuickPills = document.getElementById('siblingQuickPills');
-  const familyMultiCardsBox = document.getElementById('familyMultiCardsContainer');
-  const singleChildCardsBox = document.getElementById('singleChildMainCardsWrapper');
-  const renewSiblingPicker = document.getElementById('renewSiblingCardsPicker');
+  const siblingPickers = [document.getElementById('renewSiblingCardsPicker'), document.getElementById('growthSiblingPicker')];
 
   const familySiblings = getLinkedStudents(loggedInStudent);
-  const todayKeyForCards = (typeof getTodayDateKey === 'function') ? getTodayDateKey() : '';
 
   if (familySiblings.length > 1) {
     if (sibBox) sibBox.classList.remove('hidden');
-    if (sibSelect) {
-      sibSelect.innerHTML = familySiblings.map(s => {
-        const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
-        const remTxt = `${s.remaining !== undefined ? s.remaining : 0} ${tLang('sessions_unit')}`;
-        return `<option value="${s.id}" ${s.id === loggedInStudent.id ? 'selected' : ''}>${escapeHtml(sName)} (${remTxt})</option>`;
-      }).join('');
-    }
-
-    // User request: Remove redundant sibling badge (Image 1) from the card header!
-    if (sibBadge) {
-      sibBadge.classList.add('hidden');
-      sibBadge.innerHTML = '';
-    }
-
     const getSiblingQuotaShort = (s) => {
       if (s.courseType === 'monthly') return isEn ? 'Monthly' : 'รายเดือน';
       if (s.courseType === 'saturday') return `${s.saturdayRemaining ?? 0} ${tLang('sessions_unit')}`;
@@ -191,7 +87,6 @@ function renderParentView(matchedList) {
       return `${s.remaining ?? 0} ${tLang('sessions_unit')}`;
     };
 
-    if (sibSharedDesc) sibSharedDesc.textContent = tLang('family_separate_desc');
     if (sibQuickPills) {
       sibQuickPills.innerHTML = familySiblings.map(s => {
         const isCurrent = Number(s.id) === Number(loggedInStudent.id);
@@ -212,24 +107,15 @@ function renderParentView(matchedList) {
       }).join('');
     }
 
-    // Keep familyMultiCardsBox HIDDEN and singleChildCardsBox SHOWN so ONLY the selected child is displayed!
-    // (Prevents duplicate stacked cards and clashing data, as requested by user)
-    if (familyMultiCardsBox) {
-      familyMultiCardsBox.classList.add('hidden');
-      familyMultiCardsBox.innerHTML = '';
-    }
-    if (singleChildCardsBox) {
-      singleChildCardsBox.classList.remove('hidden');
-    }
-
     // Clean Minimal Sibling Picker for Renew
-    if (renewSiblingPicker) {
-      renewSiblingPicker.classList.remove('hidden');
-      renewSiblingPicker.innerHTML = `
+    siblingPickers.forEach(picker => {
+      if (!picker) return;
+      picker.classList.remove('hidden');
+      picker.innerHTML = `
         <div class="space-y-2">
-          <div class="text-xs font-bold text-[#241044] flex items-center gap-1.5" id="renewSiblingPickerTitle">
+          <div class="text-xs font-bold text-[#241044] flex items-center gap-1.5">
             <i data-lucide="users" class="w-3.5 h-3.5 text-nike-ash"></i>
-            <span>${tLang('renew_sibling_picker_title')}</span>
+            <span>${tLang('daily_choose_student')}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             ${familySiblings.map(s => {
@@ -237,91 +123,22 @@ function renderParentView(matchedList) {
               const remLabel = getSiblingQuotaShort(s);
               const sName = (typeof getStudentDisplayName === 'function') ? getStudentDisplayName(s.name, isEn) : (isEn ? s.name : `น้อง ${s.name}`);
               return `
-                <button type="button" onclick="switchSibling(${s.id}, true)" aria-pressed="${isCur}" class="p-2.5 rounded-xl text-left border transition-colors cursor-pointer flex items-center justify-between gap-2 ${isCur ? 'bg-[#241044] text-white border-[#241044]' : 'bg-nike-cloud text-[#241044] border-nike-hairlineSoft hover:bg-neutral-200/60'}">
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold truncate">${escapeHtml(sName)}</div>
-                    <div class="text-[10px] ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}">${tLang('quota_remaining_label')}: ${escapeHtml(remLabel)}</div>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${isCur ? 'bg-[#DEB95B] text-[#241044]' : 'bg-white text-nike-mute border border-nike-hairlineSoft'}">${isCur ? tLang('selected_badge') : tLang('select_btn')}</span>
+                <button type="button" onclick="switchSibling(${s.id}, true)" aria-pressed="${isCur}" class="min-h-[52px] px-3 py-2 rounded-xl text-left border transition-colors cursor-pointer ${isCur ? 'bg-[#241044] text-white border-[#241044]' : 'bg-nike-cloud text-[#241044] border-nike-hairlineSoft hover:bg-neutral-200/60'}">
+                  <span class="block text-sm font-bold break-words">${escapeHtml(sName)}</span>
+                  <span class="block text-xs ${isCur ? 'text-[#DEB95B]' : 'text-nike-mute'}">${tLang('quota_remaining_label')} ${escapeHtml(remLabel)}</span>
                 </button>
               `;
             }).join('')}
           </div>
         </div>
       `;
-    }
+    });
   } else {
     if (sibBox) sibBox.classList.add('hidden');
-    if (sibBadge) sibBadge.classList.add('hidden');
-    if (sibSharedNotice) sibSharedNotice.classList.add('hidden');
-    if (familyMultiCardsBox) familyMultiCardsBox.classList.add('hidden');
-    if (singleChildCardsBox) singleChildCardsBox.classList.remove('hidden');
-    if (renewSiblingPicker) renewSiblingPicker.classList.add('hidden');
+    siblingPickers.forEach(picker => picker?.classList.add('hidden'));
   }
 
-  const todayKey = getTodayDateKey();
-  const today = new Date(todayKey + 'T12:00:00');
-  const session = getTrainingDay(today);
-  const override = calendarDayOverrides[todayKey];
-  const canceled = session.kind === 'canceled';
-  const isActivity = session.kind === 'activity';
-  const hasClass = Boolean(session.kind && !canceled && !isActivity);
-  const heading = document.getElementById('parentClassStatusHeading');
-  const dateLabel = document.getElementById('parentTodayDateLabel');
-  const notice = document.getElementById('noClassNoticeBox');
-  const studentLabel = document.getElementById('parentTodayStudent');
-  if (heading) heading.textContent = canceled ? (isEn ? 'Class canceled' : 'วันนี้งดสอน')
-    : isActivity ? (isEn ? 'Academy Activity Today' : 'วันนี้มีกิจกรรมอคาเดมี')
-    : hasClass ? (isEn ? 'Class today' : 'วันนี้มีสอน') : (isEn ? 'No class today' : 'วันนี้ไม่มีสอน');
-  const dateText = new Intl.DateTimeFormat(isEn ? 'en-GB' : 'th-TH', { dateStyle: 'long' }).format(today);
-  const venue = override?.location || (isEn ? 'Techawit Gym' : 'ยิมเตชะวิทย์');
-  if (dateLabel) dateLabel.textContent = [dateText, (hasClass || isActivity) && session.time, (hasClass || isActivity) && venue].filter(Boolean).join(' · ');
-  if (studentLabel) studentLabel.textContent = hasClass && familySiblings.length > 1 ? displayName : '';
-  document.getElementById('parentClassDot')?.classList.toggle('hidden', true);
-  document.getElementById('hasNormalClassActions')?.classList.toggle('hidden', !hasClass);
-  document.getElementById('parentTodayStatusBadge')?.toggleAttribute('hidden', !hasClass);
-  if (notice) {
-    notice.classList.toggle('hidden', !canceled && !isActivity);
-    if (isActivity) {
-      notice.className = 'p-3.5 rounded-[14px] bg-teal-50 border border-teal-300 text-center text-xs font-bold text-teal-900';
-      notice.textContent = `${session.title} · ${isEn ? 'Academy event (no regular class)' : 'ไม่มีเรียนตามปกติ · กิจกรรมภายในอคาเดมี'}`;
-    } else if (canceled) {
-      notice.className = 'p-3.5 rounded-[14px] bg-nike-cloud border border-nike-hairlineSoft text-center text-xs font-bold text-nike-ink';
-      notice.textContent = override?.reason || (isEn ? 'No absence report needed.' : 'ไม่ต้องแจ้งลา');
-    } else {
-      notice.textContent = '';
-    }
-  }
-
-  // Next Class Highlights (Dynamic from Coach's Daily & Weekly Teaching Content)
-  try {
-    const nextTitleEl = document.getElementById('dash-next-class-title');
-    const nextTopicEl = document.getElementById('dash-next-class-topic');
-    const wkThemeBanner = document.getElementById('parentWeeklyThemeBanner');
-    const wkScheduleList = document.getElementById('parentWeeklyCurriculumList');
-
-    if (typeof getNextTrainingSessionDetails === 'function') {
-      const nextSession = getNextTrainingSessionDetails();
-      if (nextSession) {
-        if (nextTitleEl) nextTitleEl.innerText = `${nextSession.dateLabel} (${nextSession.time})`;
-        if (nextTopicEl) nextTopicEl.innerText = `${nextSession.topic} • ${nextSession.coaches}`;
-      }
-    }
-
-    if (wkThemeBanner) {
-      const themeText = (weeklySchedule && weeklySchedule.weekTheme) ? weeklySchedule.weekTheme.trim() : '';
-      if (themeText) {
-        wkThemeBanner.classList.remove('hidden');
-        wkThemeBanner.innerHTML = `<span class="font-extrabold text-[#241044]">เป้าหมายการฝึกซ้อมประจำสัปดาห์:</span> <span class="text-[#38196B] font-semibold">${escapeHtml(themeText)}</span>`;
-      } else {
-        wkThemeBanner.classList.add('hidden');
-      }
-    }
-
-    if (wkScheduleList && typeof buildWeeklyScheduleCardsHtml === 'function') {
-      wkScheduleList.innerHTML = buildWeeklyScheduleCardsHtml(false);
-    }
-  } catch (e) {}
+  renderParentSessionCard(isEn);
 
   // Coach Remarks
   const oatRemarkEl = document.getElementById('dash-coach-oat-remark');
@@ -386,8 +203,6 @@ function renderParentView(matchedList) {
       : 'เมื่อทดสอบครบ 2 ครั้งขึ้นไป ระบบจะสรุปพัฒนาการความก้าวหน้าให้อัตโนมัติ';
   }
 
-  renderParentClassmatesList();
-
   // Course Type Badge
   const typeBadge = document.getElementById('dash-student-type');
   const maxQuotaEl = document.getElementById('dash-max-quota');
@@ -400,7 +215,7 @@ function renderParentView(matchedList) {
   if (loggedInStudent.courseType === 'monthly') {
     const mStatus = getMonthlyCycleStatus(loggedInStudent);
     typeBadge.innerText = isEn ? 'Monthly Membership' : 'แพ็กเกจรายเดือน';
-    typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+    typeBadge.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
     if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Monthly Check-ins' : 'เช็คชื่อเข้าซ้อมรอบเดือนนี้';
     if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
     if (maxQuotaEl) maxQuotaEl.innerText = isEn ? '(Monthly · No session limit)' : 'ในรอบเดือนนี้ (ไม่จำกัดครั้ง)';
@@ -409,21 +224,21 @@ function renderParentView(matchedList) {
       : `เริ่มรอบ ${mStatus.startThaiShort} • ตัดรอบ ${mStatus.cutoffThaiFull}`;
   } else if (loggedInStudent.courseType === 'saturday') {
     typeBadge.innerText = isEn ? 'Saturday Course (4 Sessions)' : 'คอร์สวันเสาร์ 4 ครั้ง (Coach Oat)';
-    typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300';
+    typeBadge.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300';
     if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Remaining Sessions' : 'สิทธิ์คงเหลือ';
     if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
     maxQuotaEl.innerText = isEn ? '/ 4 sessions' : '/ 4 ครั้ง';
     periodEl.innerText = isEn ? 'No expiry • Complete all sessions (Sat 16:00–17:30)' : 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (เสาร์ 16:00-17:30 น.)';
   } else if (loggedInStudent.courseType === 'both') {
     typeBadge.innerText = isEn ? 'Regular 10 + Saturday 4' : 'คอร์สปกติ 10 ครั้ง + วันเสาร์';
-    typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300';
+    typeBadge.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300';
     if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Remaining Sessions' : 'สิทธิ์คงเหลือ';
     if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
     maxQuotaEl.innerText = isEn ? '/ 10 sessions' : '/ 10 ครั้ง';
     periodEl.innerText = isEn ? 'No expiry • Complete all sessions' : 'ไม่มีวันตัดรอบ • เรียนให้ครบตามจำนวนครั้ง';
   } else {
     typeBadge.innerText = isEn ? 'Regular Course (10 Sessions)' : 'คอร์สปกติ 10 ครั้ง';
-    typeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
+    typeBadge.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
     if (quotaCardTitleEl) quotaCardTitleEl.innerText = isEn ? 'Remaining Sessions' : 'สิทธิ์คงเหลือ';
     if (quotaUnitEl) quotaUnitEl.innerText = isEn ? 'sessions' : 'ครั้ง';
     maxQuotaEl.innerText = isEn ? '/ 10 sessions' : '/ 10 ครั้ง';
@@ -431,7 +246,6 @@ function renderParentView(matchedList) {
   }
 
   document.getElementById('renewingStudentName').innerText = displayName;
-  document.getElementById('renewingStudentPhone').innerText = loggedInStudent.phone;
   document.getElementById('slipStudentName').value = loggedInStudent.name;
 
   // Remaining Quota & Dynamic Progress Percentage (Matches exact student quota or monthly check-in count)
@@ -532,7 +346,7 @@ function renderParentView(matchedList) {
       }
       if (renewNoticeEl) {
         renewNoticeEl.className = 'text-[#007D48] font-bold';
-        renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง (ไม่มีวันตัดรอบ)`;
+        renewNoticeEl.innerText = '';
       }
     } else if (rem >= 1 && rem <= 3) {
       if (remNumEl) {
@@ -551,7 +365,7 @@ function renderParentView(matchedList) {
       }
       if (renewNoticeEl) {
         renewNoticeEl.className = 'text-amber-700 font-bold';
-        renewNoticeEl.innerText = `เหลือ ${rem} ครั้ง แนะนำต่อคอร์สเมื่อเรียนครบ`;
+        renewNoticeEl.innerText = isEn ? 'Renew when these sessions are used' : 'แนะนำต่อคอร์สเมื่อเรียนครบ';
       }
     } else {
       if (remNumEl) {
@@ -573,7 +387,7 @@ function renderParentView(matchedList) {
       }
       if (renewNoticeEl) {
         renewNoticeEl.className = 'text-[#D30005] font-bold';
-        renewNoticeEl.innerText = 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่';
+        renewNoticeEl.innerText = isEn ? 'All sessions used. Please renew.' : 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่';
       }
     }
   }
@@ -633,11 +447,6 @@ function renderParentView(matchedList) {
     ? (student.saturdayRemaining !== undefined ? Number(student.saturdayRemaining) : Number(student.remaining || 0))
     : Number(student.remaining !== undefined ? student.remaining : 0);
 
-  const historyHeadingNameEl = document.getElementById('dash-history-student-label');
-  if (historyHeadingNameEl) {
-    historyHeadingNameEl.textContent = `${isEn ? 'For ' : 'ของ '}${displayName}`;
-  }
-
   const isMonthlyStudent = student.courseType === 'monthly';
   const monthlyCycleAtt = isMonthlyStudent && typeof getMonthlyAttendanceCount === 'function'
     ? getMonthlyAttendanceCount(student)
@@ -647,7 +456,15 @@ function renderParentView(matchedList) {
     monthlyCycleAtt.dates.forEach((dk, i) => monthlyOrdinalByDate.set(dk, i + 1));
   }
 
-  historyTbody.innerHTML = dates.map((dateKey, idx) => {
+  const btnAllHistory = document.getElementById('btnParentHistoryAll');
+  if (btnAllHistory) {
+    btnAllHistory.classList.toggle('hidden', dates.length <= 5);
+    btnAllHistory.textContent = parentHistoryExpanded
+      ? (isEn ? 'Show latest 5' : 'แสดงแค่ 5 ครั้งล่าสุด')
+      : (isEn ? `View all ${dates.length}` : `ดูทั้งหมด ${dates.length} ครั้ง`);
+  }
+
+  historyTbody.innerHTML = dates.slice(0, parentHistoryExpanded ? undefined : 5).map((dateKey, idx) => {
     const entry = history.get(dateKey);
     const balanceAfterThisSession = runningBalance;
     if (!isMonthlyStudent && entry.deduction) {
@@ -663,15 +480,11 @@ function renderParentView(matchedList) {
     const classTitle = entry.slot || training.title || 'คลาสปกติ';
     const isSatClass = classTitle.includes('เสาร์') || classTitle.includes('Saturday');
     const shortClass = isSatClass ? tLang('class_saturday') : tLang('class_regular');
-    const classBadgeHtml = isSatClass
-      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 whitespace-nowrap">${shortClass}</span>`
-      : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FBF4DD] text-[#241044] border border-[#DEB95B] whitespace-nowrap">${shortClass}</span>`;
-
     const statusBadgeHtml = isLeave
       ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>${label}</span></span>`
       : isParentRsvp
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span><span>${label}</span></span>`
-        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>✓ ${label}</span></span>`;
+        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${label}</span></span>`;
 
     let quotaBadgeHtml = '';
     let balanceBadgeHtml = '';
@@ -685,9 +498,9 @@ function renderParentView(matchedList) {
         : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 whitespace-nowrap">${isEn ? 'Monthly' : 'รอบรายเดือน'}</span>`;
     } else {
       quotaBadgeHtml = entry.deduction
-        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap">−${entry.deduction} ${tLang('sessions_unit')}</span>`
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap">−${entry.deduction}</span>`
         : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">0</span>`;
-      balanceBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-[#241044] text-[#DEB95B] whitespace-nowrap">${tLang('remaining_balance_prefix')}${balanceAfterThisSession} ${tLang('sessions_unit')}</span>`;
+      balanceBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-[#241044] text-[#DEB95B] whitespace-nowrap">${balanceAfterThisSession}</span>`;
     }
 
     const zebraBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F3FA]';
@@ -696,13 +509,12 @@ function renderParentView(matchedList) {
       : `border-l-4 border-l-emerald-500 ${zebraBg}`;
 
     return `<tr class="${rowAccent}">
-      <td class="px-2.5 py-2 whitespace-nowrap"><span class="font-extrabold text-xs text-[#241044]">${dateFormat.format(date)}</span></td>
-      <td class="px-2 py-2 whitespace-nowrap">${classBadgeHtml}</td>
+      <td class="px-2.5 py-2 whitespace-nowrap"><span class="block font-bold text-sm text-[#241044]">${dateFormat.format(date)}</span><span class="text-nike-mute">${shortClass}</span></td>
       <td class="px-2 py-2 text-center whitespace-nowrap">${statusBadgeHtml}</td>
       <td class="px-2 py-2 text-center whitespace-nowrap">${quotaBadgeHtml}</td>
       <td class="px-2.5 py-2 text-right whitespace-nowrap">${balanceBadgeHtml}</td>
     </tr>`;
-  }).join('') || `<tr><td colspan="5" class="px-3 py-4 text-center text-nike-mute">${tLang('no_history_records')}</td></tr>`;
+  }).join('') || `<tr><td colspan="4" class="px-3 py-4 text-center text-nike-mute">${tLang('no_history_records')}</td></tr>`;
 
   // Populate Athlete Profile & PDPA Summary Card inside Growth Tab
   const athleteSummaryBox = document.getElementById('dash-athlete-competition-summary');
@@ -748,93 +560,57 @@ function renderParentView(matchedList) {
   }
   const latest = document.getElementById('dash-latest-practice');
   const latestDate = dates.find(dateKey => dateKey <= getTodayDateKey() && history.get(dateKey).status === 'attending' && history.get(dateKey).updatedBy !== 'parent');
-  const advice = document.getElementById('dash-coach-advice');
-  if (advice) {
-    const remarks = [loggedInStudent.remarkOat, loggedInStudent.remarkOak].filter(remark => typeof remark === 'string' && remark.trim());
-    advice.hidden = !remarks.length;
-    advice.querySelector('p').textContent = remarks.join(' · ');
-  }
   if (latest) latest.textContent = latestDate ? (tLang('last_practice_prefix') + dateFormat.format(new Date(latestDate + 'T12:00:00Z'))) : tLang('no_practice_yet');
   updateParentTodayStatusUI();
-  renderLivePeers();
-  switchParentCategory(activeParentCategory);
   lucide.createIcons();
 }
 
-let activeParentCategory = 'history';
+let parentHistoryExpanded = false;
 
-function switchParentCategory(category) {
-  if (!category || category === 'classmates') category = 'history';
-  activeParentCategory = category;
-  const categories = ['history', 'growth', 'schedule'];
-  document.getElementById('pcat-btn-classmates')?.classList.add('hidden');
-  document.getElementById('parentCatPanel-classmates')?.classList.add('hidden');
-  categories.forEach(cat => {
-    const btn = document.getElementById(`pcat-btn-${cat}`);
-    const panel = document.getElementById(`parentCatPanel-${cat}`);
-    const isActive = cat === activeParentCategory;
-    if (btn) btn.setAttribute('aria-pressed', String(isActive));
-    if (isActive) {
-      if (btn) {
-        btn.className = 'pcat-pill active flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-nike-ink text-white transition-all cursor-pointer flex-shrink-0 active:scale-95 shadow-none';
-      }
-      if (panel) panel.classList.remove('hidden');
-    } else {
-      if (btn) {
-        btn.className = 'pcat-pill inactive flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud hover:bg-neutral-200 text-nike-ink border border-nike-hairlineSoft transition-all cursor-pointer flex-shrink-0 active:scale-95';
-      }
-      if (panel) panel.classList.add('hidden');
-    }
-  });
-
-  if (activeParentCategory === 'classmates' && typeof renderParentClassmatesList === 'function') {
-    renderParentClassmatesList();
-  }
-  lucide.createIcons();
+function toggleParentHistory() {
+  parentHistoryExpanded = !parentHistoryExpanded;
+  renderParentView();
 }
 
-window.toggleParentHistoryAccordion = function() {
-  const body = document.getElementById('parentHistoryAccordionBody');
-  const chevron = document.getElementById('iconParentHistoryChevron');
-  const btn = document.getElementById('btnToggleParentHistoryAccordion');
-  const hint = document.getElementById('parentHistoryAccordionHint');
-  if (!body) return;
-  const isHidden = body.classList.contains('hidden');
-  const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
-  if (isHidden) {
-    body.classList.remove('hidden');
-    if (chevron) chevron.style.transform = 'rotate(180deg)';
-    if (btn) btn.setAttribute('aria-expanded', 'true');
-    if (hint) hint.textContent = isEn ? 'Tap to collapse' : 'แตะเพื่อซ่อน';
-  } else {
-    body.classList.add('hidden');
-    if (chevron) chevron.style.transform = 'rotate(0deg)';
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-    if (hint) hint.textContent = isEn ? 'Tap to view history' : 'แตะเพื่อดูประวัติ';
+// The session the home page reports for: today's class, or the next one this student's course covers
+let parentSessionDateKey = '';
+
+function getParentSession(student) {
+  const today = new Date(getTodayDateKey() + 'T12:00:00');
+  const hasSaturday = ['saturday', 'both'].includes(student.courseType) || Number(student.saturdayRemaining || 0) !== 0;
+  for (let offset = 0; offset <= 31; offset++) {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+    const session = getTrainingDay(date);
+    if (!session.kind || session.kind === 'canceled' || session.kind === 'activity') continue;
+    if (offset && session.kind === 'saturday' && !hasSaturday) continue;
+    if (offset && session.kind === 'regular' && student.courseType === 'saturday') continue;
+    return { ...session, date, isToday: offset === 0 };
   }
-};
+  return null;
+}
 
-function renderLivePeers() {
-  const peerContainer = document.getElementById('todayPeerList');
-  if (!peerContainer) return;
-  peerContainer.innerHTML = '';
-  if (typeof isCoachAuth === 'undefined' || !isCoachAuth) return;
-
+function renderParentSessionCard(isEn) {
   const todayKey = getTodayDateKey();
-  const records = dailyAttendance[todayKey] || {};
-  const attending = students.filter(st => records[st.id] && records[st.id].status === 'attending');
+  const today = getTrainingDay(new Date(todayKey + 'T12:00:00'));
+  const session = getParentSession(loggedInStudent);
+  parentSessionDateKey = session ? session.dateKey : todayKey;
 
-  if (attending.length === 0) {
-    peerContainer.innerHTML = '<span class="text-xs text-slate-400 italic py-1">ยังไม่มีเพื่อนร่วมชั้นแจ้งลงชื่อเข้าเรียนในวันนี้ (จะแสดงรายชื่ออัตโนมัติเมื่อมีผู้ปกครองแจ้งลงชื่อหรือโค้ชเช็คชื่อ)</span>';
-    return;
-  }
+  const notice = document.getElementById('noClassNoticeBox');
+  notice.classList.toggle('hidden', today.kind !== 'canceled' && today.kind !== 'activity');
+  notice.textContent = today.kind === 'activity'
+    ? (isEn ? `Today: ${today.title} (no regular class)` : `วันนี้มีกิจกรรม ${today.title} ไม่มีเรียนตามปกติ`)
+    : [isEn ? "Today's class is canceled" : 'วันนี้งดสอน', calendarDayOverrides[todayKey]?.reason].filter(Boolean).join(' · ');
 
-  attending.forEach(p => {
-    const span = document.createElement('span');
-    span.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200";
-    span.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> น้อง ${p.name}`;
-    peerContainer.appendChild(span);
-  });
+  document.getElementById('parentClassStatusHeading').textContent = !session
+    ? (isEn ? 'No upcoming session' : 'ยังไม่มีรอบซ้อม')
+    : session.isToday ? (isEn ? 'Class today' : 'วันนี้มีเรียน') : (isEn ? 'Next session' : 'รอบซ้อมถัดไป');
+  document.getElementById('hasNormalClassActions').classList.toggle('hidden', !session);
+  document.getElementById('parentTodayStatusBadge').toggleAttribute('hidden', !session);
+  document.getElementById('parentTodayDateLabel').textContent = !session ? '' : [
+    new Intl.DateTimeFormat(isEn ? 'en-GB' : 'th-TH', { weekday: 'long', day: 'numeric', month: 'long' }).format(session.date),
+    isEn ? String(session.time || '').replace(/\s*น\.$/, '') : session.time,
+    calendarDayOverrides[session.dateKey]?.location || (isEn ? 'Techawit Gym' : 'ยิมเตชะวิทย์')
+  ].filter(Boolean).join(' · ');
 }
 
 function openRsvpModal(dateKey = getTodayDateKey()) {
@@ -909,7 +685,7 @@ function setTodayAttendanceFromParent(status, leaveReason = '', dateKey = getTod
 
   saveState(true, `ผู้ปกครองแจ้ง${status === 'attending' ? 'มาเรียน' : 'ลา'}: น้อง ${loggedInStudent.name}`, true);
 
-  // Real-time broadcast to all coach devices via MQTT & BroadcastChannel
+  // Tell other tabs on this device; coach devices get a push below and the next sync
   const parentAttPayload = {
     senderId: window.dboClientId,
     type: 'PARENT_ATTENDANCE_EVENT',
@@ -922,9 +698,6 @@ function setTodayAttendanceFromParent(status, leaveReason = '', dateKey = getTod
     slot
   };
 
-  if (typeof publishToMqttBrokers === 'function') {
-    publishToMqttBrokers(REALTIME_SYNC_TOPIC, parentAttPayload);
-  }
   if (window.dboRealtimeBC) {
     try {
       window.dboRealtimeBC.postMessage(parentAttPayload);
@@ -957,135 +730,16 @@ function setTodayAttendanceFromParent(status, leaveReason = '', dateKey = getTod
   return true;
 }
 
-function openRenewForSibling(studentId) {
-  const st = students.find(s => s.id === studentId);
-  if (st) {
-    loggedInStudent = st;
-    localStorage.setItem('dbo_active_sibling_id', String(st.id));
-    renderParentView();
-  }
-  switchTab('renew-payment');
-}
-
-function setTodayAttendanceForSibling(studentId, status) {
-  const st = students.find(s => s.id === studentId);
-  if (!st) return;
-  loggedInStudent = st;
-  localStorage.setItem('dbo_active_sibling_id', String(st.id));
-  setTodayAttendanceFromParent(status);
-}
-
-function openLeaveModalForSibling(studentId) {
-  const st = students.find(s => s.id === studentId);
-  if (st) {
-    loggedInStudent = st;
-    localStorage.setItem('dbo_active_sibling_id', String(st.id));
-    renderParentView();
-  }
-  openLeaveModal();
-}
-
 function updateParentTodayStatusUI() {
   if (!loggedInStudent) return;
-  const todayKey = getTodayDateKey();
-  const record = dailyAttendance[todayKey] ? dailyAttendance[todayKey][loggedInStudent.id] : null;
-
   const badge = document.getElementById('parentTodayStatusBadge');
   if (!badge) return;
-
-  if (!record || record.status === 'unchecked') {
-    badge.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5';
-    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> ยังไม่ได้ระบุสถานะ';
-  } else if (record.status === 'attending') {
-    badge.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5';
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ยืนยันเข้าเรียนแล้ว (${record.time})`;
-  } else if (record.status === 'leave') {
-    badge.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5';
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> แจ้งลา: ${record.leaveReason || 'ลาเรียน'} (${record.time})`;
-  }
-}
-
-function renderParentClassmatesList() {
-  const attendingListEl = document.getElementById('parentAttendingList');
-  const leaveListEl = document.getElementById('parentLeaveList');
-  if (!isCoachAuth) {
-    if (attendingListEl) attendingListEl.innerHTML = '';
-    if (leaveListEl) leaveListEl.innerHTML = '';
-    return;
-  }
-  const todayKey = getTodayDateKey();
-  const records = dailyAttendance[todayKey] || {};
-
-  const attendingCountEl = document.getElementById('parentAttendingCount');
-  const leaveCountEl = document.getElementById('parentLeaveCount');
-
-  if (!attendingListEl || !leaveListEl) return;
-
-  const parts = todayKey.split('-');
-  const todayDateObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-  const dayOfWeek = todayDateObj.getDay(); // 0=Sun, 1=Mon, 2=Tue, 4=Thu, 6=Sat
-  const dayCodeMap = { 1: 'mon', 2: 'tue', 4: 'thu', 6: 'sat' };
-  const todayCode = dayCodeMap[dayOfWeek] || null;
-  const isSaturdaySession = (dayOfWeek === 6);
-  const isTrainingDay = Boolean(todayCode) && !(typeof calendarDayOverrides !== 'undefined' && calendarDayOverrides && calendarDayOverrides[todayKey] && calendarDayOverrides[todayKey].status === 'canceled');
-
-  const attending = [];
-  const leave = [];
-
-  students.forEach(st => {
-    const att = records[st.id];
-    if (att && att.status === 'leave') {
-      leave.push({ ...st, reason: att.leaveReason, time: att.time });
-      return;
-    }
-    if (att && att.status === 'attending') {
-      attending.push({ ...st, time: att.time, confirmed: true });
-      return;
-    }
-    // Default classmates enrolled on this training day (unless they submitted leave)
-    if (!isTrainingDay) return;
-    if (Array.isArray(st.enrolledDays) && st.enrolledDays.length > 0) {
-      if (st.enrolledDays.includes(todayCode)) {
-        attending.push({ ...st, time: '', confirmed: false });
-      }
-    } else {
-      const cType = st.courseType || 'regular';
-      if (isSaturdaySession && (cType === 'saturday' || cType === 'both')) {
-        attending.push({ ...st, time: '', confirmed: false });
-      } else if (!isSaturdaySession && (cType === 'regular' || cType === 'both' || cType === 'monthly')) {
-        attending.push({ ...st, time: '', confirmed: false });
-      }
-    }
-  });
-
-  if (attendingCountEl) attendingCountEl.innerText = `${attending.length} คน`;
-  if (leaveCountEl) leaveCountEl.innerText = `${leave.length} คน`;
-
-  if (attending.length === 0) {
-    attendingListEl.innerHTML = isTrainingDay
-      ? '<span class="text-[11px] text-slate-400 italic">ยังไม่มีรายชื่อเพื่อนในรอบวันนี้</span>'
-      : '<span class="text-[11px] text-slate-400 italic">วันนี้ไม่มีคลาสฝึกซ้อม (รายชื่อเพื่อนจะแสดงในวันที่มีคลาส จ./อ./พฤ./ส.)</span>';
-  } else {
-    attendingListEl.innerHTML = attending.map(st => `
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${st.confirmed ? 'bg-emerald-50 text-emerald-950 border-emerald-400' : 'bg-white text-slate-800 border-emerald-200'} border shadow-2xs">
-        <span class="w-2 h-2 rounded-full ${st.confirmed ? 'bg-emerald-500' : 'bg-emerald-300'}"></span>
-        <span>น้อง ${st.name}</span>
-        ${st.time ? `<span class="text-[10px] text-emerald-600 font-normal">(${st.time})</span>` : ''}
-      </span>
-    `).join('');
-  }
-
-  if (leave.length === 0) {
-    leaveListEl.innerHTML = '<span class="text-[11px] text-slate-400 italic">ไม่มีเพื่อนแจ้งลาในรอบนี้</span>';
-  } else {
-    leaveListEl.innerHTML = leave.map(st => `
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-amber-950 border border-amber-300 shadow-2xs">
-        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-        <span>น้อง ${st.name}</span>
-        <span class="text-[10px] text-amber-700 font-normal">(${st.reason || 'ลา'})</span>
-      </span>
-    `).join('');
-  }
+  const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
+  const status = dailyAttendance[parentSessionDateKey]?.[loggedInStudent.id]?.status;
+  badge.dataset.status = status || '';
+  badge.textContent = status === 'attending' ? (isEn ? 'Attending' : 'แจ้งมาแล้ว')
+    : status === 'leave' ? (isEn ? 'On leave' : 'แจ้งลาแล้ว')
+    : (isEn ? 'Not reported' : 'ยังไม่แจ้ง');
 }
 
 function openParentLinkModal(prefilledPhone = '') {
@@ -1215,6 +869,7 @@ function renderParentRegistrations() {
 
   const pending = parentRegistrations.filter(r => r.status === 'pending');
   countEl.innerText = pending.length;
+  if (typeof setNavPending === 'function') setNavPending('coach-roster', pending.length);
 
   if (pending.length === 0) {
     if (sec) sec.classList.add('hidden');
@@ -1607,6 +1262,7 @@ function downloadAthleteProgressCardPng() {
 
   ctx.fillStyle = '#DEB95B';
   ctx.font = 'bold 22px sans-serif';
+  const cardText = text => currentAppLang === 'en' ? tText(text) : text;
   ctx.fillText('DBO BASKETBALL ACADEMY • ATHLETE PROGRESS CARD', 54, 72);
 
   ctx.fillStyle = '#FFFFFF';
@@ -1615,7 +1271,7 @@ function downloadAthleteProgressCardPng() {
 
   ctx.fillStyle = '#E4DCED';
   ctx.font = '22px sans-serif';
-  ctx.fillText(`รุ่นอายุ: ${uInfo.uCategory}  •  วันที่สรุปผล: ${new Date().toLocaleDateString('th-TH')}`, 54, 176);
+  ctx.fillText(cardText(`รุ่นอายุ: ${uInfo.uCategory}  •  วันที่สรุปผล: ${new Date().toLocaleDateString(currentAppLang === 'en' ? 'en-GB' : 'th-TH')}`), 54, 176);
 
   // Metric Boxes
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
@@ -1624,29 +1280,29 @@ function downloadAthleteProgressCardPng() {
 
   ctx.fillStyle = '#DEB95B';
   ctx.font = 'bold 20px sans-serif';
-  ctx.fillText('VERTICAL JUMP (กระโดดสูง)', 78, 252);
-  ctx.fillText('LONG JUMP (กระโดดไกล)', 520, 252);
+  ctx.fillText(cardText('VERTICAL JUMP (กระโดดสูง)'), 78, 252);
+  ctx.fillText(cardText('LONG JUMP (กระโดดไกล)'), 520, 252);
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 52px monospace';
-  ctx.fillText(vjLatest ? `${vjLatest} ซม.` : 'รอทดสอบ', 78, 316);
-  ctx.fillText(ljLatest ? `${ljLatest} ซม.` : 'รอทดสอบ', 520, 316);
+  ctx.fillText(cardText(vjLatest ? `${vjLatest} ซม.` : 'รอทดสอบ'), 78, 316);
+  ctx.fillText(cardText(ljLatest ? `${ljLatest} ซม.` : 'รอทดสอบ'), 520, 316);
 
   ctx.fillStyle = '#86EFAC';
   ctx.font = 'bold 18px sans-serif';
-  if (vjDiff !== null) ctx.fillText(`พัฒนาการ: ${vjDiff >= 0 ? '+' : ''}${vjDiff} ซม.`, 78, 348);
-  if (ljDiff !== null) ctx.fillText(`พัฒนาการ: ${ljDiff >= 0 ? '+' : ''}${ljDiff} ซม.`, 520, 348);
+  if (vjDiff !== null) ctx.fillText(cardText(`พัฒนาการ: ${vjDiff >= 0 ? '+' : ''}${vjDiff} ซม.`), 78, 348);
+  if (ljDiff !== null) ctx.fillText(cardText(`พัฒนาการ: ${ljDiff >= 0 ? '+' : ''}${ljDiff} ซม.`), 520, 348);
 
   // Coach Remarks
   ctx.fillStyle = '#F3F4F6';
   ctx.font = 'bold 20px sans-serif';
-  ctx.fillText('คำแนะนำจากทีมโค้ช DBO:', 54, 416);
+  ctx.fillText(cardText('คำแนะนำจากทีมโค้ช DBO:'), 54, 416);
   ctx.fillStyle = '#E5E7EB';
   ctx.font = '18px sans-serif';
   const r1 = (st.remarkOat || 'ตั้งใจฝึกซ้อมและพัฒนาทักษะพื้นฐานอย่างต่อเนื่อง').slice(0, 72);
   const r2 = (st.remarkOak || '').slice(0, 72);
-  ctx.fillText(`• โค้ชโอ๊ต: ${r1}`, 54, 452);
-  if (r2) ctx.fillText(`• โค้ชโอ๊ค: ${r2}`, 54, 486);
+  ctx.fillText(cardText(`• โค้ชโอ๊ต: ${r1}`), 54, 452);
+  if (r2) ctx.fillText(cardText(`• โค้ชโอ๊ค: ${r2}`), 54, 486);
 
   const link = document.createElement('a');
   link.download = `DBO_Progress_${cleanName}_${new Date().toISOString().slice(0, 10)}.png`;

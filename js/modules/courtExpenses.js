@@ -12,8 +12,8 @@ const THAI_DAYS_NAMES = [
   'วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'
 ];
 
-let courtSelectedYear = 2026;
-let courtSelectedMonth = 11; // 1-12 (Default: พฤศจิกายน 2569)
+let courtSelectedYear = new Date().getFullYear();
+let courtSelectedMonth = new Date().getMonth() + 1; // 1-12
 let activeEditCourtDateKey = '';
 
 // Convert Baht number to Thai Baht text (เช่น "หนึ่งหมื่นห้าพันสองร้อยห้าสิบบาทถ้วน")
@@ -149,112 +149,58 @@ function getCourtMonthData(year, month) {
 function renderCourtExpenseStatement() {
   const selectEl = document.getElementById('courtMonthSelect');
   if (selectEl) {
-    populateCourtMonthSelect(selectEl);
+    populateMonthSelect(selectEl, courtSelectedYear, courtSelectedMonth);
   }
 
   const data = getCourtMonthData(courtSelectedYear, courtSelectedMonth);
 
-  // Update KPIs
-  const kpiActive = document.getElementById('kpiCourtActiveDays');
-  const kpiCanceled = document.getElementById('kpiCourtCanceledDays');
-  const kpiHours = document.getElementById('kpiCourtTotalHours');
-  const kpiTotal = document.getElementById('kpiCourtGrandTotal');
-  const kpiWords = document.getElementById('kpiCourtGrandTotalWords');
-  const titleEl = document.getElementById('courtTableTitle');
-  const footHours = document.getElementById('courtFootHours');
-  const footTotal = document.getElementById('courtFootTotal');
+  const now = new Date();
+  const isCurrentMonth = courtSelectedYear === now.getFullYear() && courtSelectedMonth === now.getMonth() + 1;
+  document.getElementById('btnCourtCurrentMonth').classList.toggle('hidden', isCurrentMonth);
+  document.getElementById('kpiCourtGrandTotal').textContent = `${data.grandTotal.toLocaleString('th-TH')} บ.`;
+  document.getElementById('courtUsageSummary').textContent = [
+    `${data.totalActiveDays} วัน`,
+    `${data.totalHours} ชม.`,
+    `${COURT_RATE_PER_HOUR} บ./ชม.`,
+    data.totalCanceledDays ? `งดคลาส ${data.totalCanceledDays} วัน` : ''
+  ].filter(Boolean).join(' · ');
 
-  if (kpiActive) kpiActive.innerText = data.totalActiveDays;
-  if (kpiCanceled) kpiCanceled.innerText = `งดคลาส ${data.totalCanceledDays} วัน (0 บ.)`;
-  if (kpiHours) kpiHours.innerText = data.totalHours.toFixed(1);
-  if (kpiTotal) kpiTotal.innerText = data.grandTotal.toLocaleString('th-TH');
-  if (kpiWords) kpiWords.innerText = `(${data.grandTotalWords})`;
-  if (titleEl) titleEl.innerText = `ตารางรายการใช้สนามประจำเดือน ${data.monthName} ${data.thaiYear}`;
-  if (footHours) footHours.innerText = `${data.totalHours.toFixed(1)} ชม.`;
-  if (footTotal) footTotal.innerText = `฿ ${data.grandTotal.toLocaleString('th-TH')}`;
-
-  // Populate Table
-  const tbody = document.getElementById('courtBreakdownTableBody');
-  if (!tbody) return;
-  tbody.innerHTML = '';
-
-  if (data.list.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="8" class="p-6 text-center text-xs text-slate-400 bg-slate-50">
-          ไม่มีรายการใช้สนามในเดือนนี้
-        </td>
-      </tr>
-    `;
-    return;
-  }
-
-  data.list.forEach((item, index) => {
-    const tr = document.createElement('tr');
-    const isCanceled = (item.status === 'canceled');
-    const isPrivate = (item.status === 'private');
-
-    if (isCanceled) {
-      tr.className = "bg-rose-50/40 hover:bg-rose-50/70 transition border-b border-rose-100 text-rose-900";
-    } else if (isPrivate) {
-      tr.className = "bg-purple-50/40 hover:bg-purple-50/70 transition border-b border-purple-100";
-    } else {
-      tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
-    }
-
-    let statusBadge = '';
-    if (isCanceled) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">งดคลาส (0 บ.)</span>`;
-    } else if (isPrivate) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200">ไพรเวท</span>`;
-    } else {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">ใช้งานปกติ</span>`;
-    }
-
-    const dObj = new Date(courtSelectedYear, courtSelectedMonth - 1, item.day);
-    const formattedDate = `${item.dayName}ที่ ${item.day} ${data.monthName}`;
-
-    tr.innerHTML = `
-      <td data-label="ลำดับ" class="py-2.5 px-3 text-center text-slate-400 font-mono text-[11px]">${index + 1}</td>
-      <td data-label="วันและวันที่" class="py-2.5 px-3 font-semibold ${isCanceled ? 'line-through text-slate-400' : 'text-slate-900'}">
-        ${formattedDate}
-      </td>
-      <td data-label="รายการและเวลา" class="py-2.5 px-3 min-w-0">
-        <span class="font-bold ${isCanceled ? 'line-through text-slate-400' : 'text-slate-800'} block truncate">${item.title}</span>
-        <span class="text-[10px] text-slate-500 font-mono block">${item.time}${item.reason ? ` • <span class="text-rose-600 font-sans">${item.reason}</span>` : ''}</span>
-      </td>
-      <td data-label="ชั่วโมง" class="py-2.5 px-3 text-center font-mono font-bold ${isCanceled ? 'text-slate-400 line-through' : 'text-indigo-700'}">
-        ${item.hours.toFixed(1)}
-      </td>
-      <td data-label="อัตราต่อชั่วโมง" class="py-2.5 px-3 text-right font-mono text-slate-500">
-        ${isCanceled ? '-' : '500 บ.'}
-      </td>
-      <td data-label="รวมเงิน" class="py-2.5 px-3 text-right font-mono font-extrabold ${isCanceled ? 'text-slate-400 line-through' : 'text-emerald-700'}">
-        ${isCanceled ? '0 บ.' : `฿ ${item.amount.toLocaleString('th-TH')}`}
-      </td>
-      <td data-label="สถานะ" class="py-2.5 px-3 text-center">${statusBadge}</td>
-      <td data-label="แก้ไข" class="py-2.5 px-3 text-right">
-        <button type="button" onclick="openEditCourtDayModal('${item.dateKey}')" class="btn-touch px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 shadow-2xs inline-flex items-center gap-1 transition cursor-pointer">
-          <i data-lucide="edit-3" class="w-3 h-3 text-slate-500"></i>
-          <span>ปรับแก้</span>
-        </button>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
+  const todayKey = getTodayDateKey();
+  document.getElementById('courtDayList').innerHTML = data.list.map(item => {
+    const isCanceled = item.status === 'canceled';
+    const color = isCanceled ? 'canceled' : (item.status === 'private' || item.type === 'custom') ? 'special' : item.type;
+    // Hours have their own place in the row, so drop the "(2 ชม.)" that default titles end with
+    const title = item.title.replace(/\s*\([\d.]+ ชม\.\)$/, '');
+    const meta = [isCanceled ? '' : item.time.replace(/\s*น\.$/, ''), isCanceled ? '' : `${item.hours}\u00a0ชม.`, item.reason].filter(Boolean).join(' · ');
+    const weekday = new Intl.DateTimeFormat(currentAppLang === 'en' ? 'en-GB' : 'th-TH', { weekday: 'short' }).format(new Date(item.dateKey + 'T12:00:00'));
+    return `
+      <button type="button" class="week-row has-amount" data-class-status="${color}"${item.dateKey === todayKey ? ' aria-current="date"' : ''}
+        onclick="openEditCourtDayModal('${item.dateKey}')">
+        <span class="sr-only">แก้ไข ${item.dayName}ที่ ${item.day} ${data.monthName}</span>
+        <span class="week-row-date" aria-hidden="true">${weekday}<strong>${item.day}</strong></span>
+        <span class="week-row-info">
+          <strong>${escapeHtml(title)}</strong>
+          <span>${escapeHtml(meta)}</span>
+        </span>
+        <span class="row-amount">${item.amount.toLocaleString('th-TH')} บ.</span>
+        <i data-lucide="chevron-right" aria-hidden="true"></i>
+      </button>`;
+  }).join('') || '<p class="p-6 text-center text-sm">ไม่มีวันใช้สนามในเดือนนี้</p>';
 
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 // Populate the month dropdown
-function populateCourtMonthSelect(selectEl) {
-  const currentVal = `${courtSelectedYear}-${String(courtSelectedMonth).padStart(2, '0')}`;
+function populateMonthSelect(selectEl, year, month) {
+  const currentVal = `${year}-${String(month).padStart(2, '0')}`;
   selectEl.innerHTML = '';
 
-  // Generate range: Oct 2026 to Dec 2027
+  // A year either side, so the selected month is always in the list
   const months = [];
-  for (let m = 10; m <= 12; m++) months.push({ y: 2026, m });
-  for (let m = 1; m <= 12; m++) months.push({ y: 2027, m });
+  for (let offset = -12; offset <= 12; offset++) {
+    const d = new Date(year, month - 1 + offset, 1);
+    months.push({ y: d.getFullYear(), m: d.getMonth() + 1 });
+  }
 
   months.forEach(item => {
     const optVal = `${item.y}-${String(item.m).padStart(2, '0')}`;
@@ -290,77 +236,6 @@ function jumpToCurrentCourtMonth() {
   courtSelectedMonth = now.getMonth() + 1;
   // Default to 2026 if system clock is 2026
   renderCourtExpenseStatement();
-}
-
-let currentCalendarSubView = 'gcal';
-
-// Switch between Statement view and Google Calendar view
-function setCalendarTabSubView(view) {
-  currentCalendarSubView = view || 'gcal';
-  const vStat = document.getElementById('subViewCourtStatement');
-  const vGCal = document.getElementById('subViewGCal');
-  const bStat = document.getElementById('btnSubViewStatement');
-  const bGCal = document.getElementById('btnSubViewGCal');
-
-  if (currentCalendarSubView === 'statement') {
-    if (typeof currentStaff !== 'undefined' && currentStaff && currentStaff.isAssistant) {
-      if (typeof showToast === 'function') showToast('สิทธิ์เฉพาะ Head Coach เท่านั้น (ผู้ช่วยโค้ชไม่สามารถดูหรือแก้ไขค่าเช่าสนามได้)');
-      currentCalendarSubView = 'gcal';
-      return setCalendarTabSubView('gcal');
-    }
-    if (vGCal) vGCal.classList.add('hidden');
-    if (vStat) vStat.classList.remove('hidden');
-    if (bStat) {
-      bStat.className = 'px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-nike-ink text-white flex items-center gap-2 transition active:scale-95 cursor-pointer shadow-none';
-    }
-    if (bGCal) {
-      bGCal.className = 'px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud text-nike-ink border border-nike-hairlineSoft hover:bg-neutral-200 flex items-center gap-2 transition active:scale-95 cursor-pointer';
-    }
-    renderCourtExpenseStatement();
-  } else {
-    if (vStat) vStat.classList.add('hidden');
-    if (vGCal) vGCal.classList.remove('hidden');
-    if (bGCal) {
-      bGCal.className = 'px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-nike-ink text-white flex items-center gap-2 transition active:scale-95 cursor-pointer shadow-none';
-    }
-    if (bStat) {
-      bStat.className = 'px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-nike-cloud text-nike-ink border border-nike-hairlineSoft hover:bg-neutral-200 flex items-center gap-2 transition active:scale-95 cursor-pointer';
-    }
-    if (typeof renderMasterCalendarGrid === 'function') renderMasterCalendarGrid();
-    if (typeof renderWeeklyScheduleView === 'function') renderWeeklyScheduleView();
-  }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
-}
-
-// Access Control: Only Head Coach (โค้ชโอ๊ต) can see/manage court expenses; Assistant coaches and parents see only the calendar
-function updateCourtCalendarRoleVisibility() {
-  const isHeadCoach = Boolean(typeof isCoachAuth !== 'undefined' && isCoachAuth && typeof currentStaff !== 'undefined' && currentStaff && !currentStaff.isAssistant);
-  const printBtn = document.getElementById('btnCourtPrintModal');
-  const navBar = document.getElementById('calendarSubViewNav');
-  const vStat = document.getElementById('subViewCourtStatement');
-  const vGCal = document.getElementById('subViewGCal');
-  const headerTitle = document.getElementById('calendarTabHeaderTitle');
-  const headerSub = document.getElementById('calendarTabHeaderSubtitle');
-
-  if (isHeadCoach) {
-    if (printBtn) printBtn.classList.remove('hidden');
-    if (navBar) navBar.classList.remove('hidden');
-    if (headerTitle) headerTitle.innerText = 'ปฏิทินและค่าสนาม';
-    if (headerSub) headerSub.innerText = 'ตารางซ้อมและค่าเช่าสนาม 500 บาท/ชม.';
-    setCalendarTabSubView(currentCalendarSubView);
-  } else {
-    // Parents, students, public visitors, and Assistant Coaches (cannot see or print court expenses)
-    if (printBtn) printBtn.classList.add('hidden');
-    if (navBar) navBar.classList.add('hidden');
-    if (vStat) vStat.classList.add('hidden');
-    if (vGCal) vGCal.classList.remove('hidden');
-    currentCalendarSubView = 'gcal';
-    if (headerTitle) headerTitle.innerText = 'ปฏิทินฝึกซ้อม';
-    if (headerSub) headerSub.innerText = 'ตารางซ้อมประจำสัปดาห์';
-    if (typeof renderMasterCalendarGrid === 'function') renderMasterCalendarGrid();
-    if (typeof renderWeeklyScheduleView === 'function') renderWeeklyScheduleView();
-  }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 // ========================================================
@@ -744,11 +619,3 @@ function fallbackCopyText(text) {
   if (typeof showToast === 'function') showToast('คัดลอกข้อความสรุปค่าเช่าสนามเรียบร้อยแล้ว');
 }
 
-// Auto-initialize when calendar tab is switched or page loads
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(() => {
-    if (typeof updateCourtCalendarRoleVisibility === 'function') {
-      updateCourtCalendarRoleVisibility();
-    }
-  }, 300);
-});

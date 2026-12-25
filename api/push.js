@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { HttpError, supabaseHeaders, requireState, allowAttempt, getViewer, getFamilyStudents } = require('./sync.js');
 
 let webpush = null;
 try {
@@ -11,8 +12,6 @@ try {
 
 const TMP_FILE = path.join(os.tmpdir(), 'dbo_cloud_state_v17.json');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://igbgetsqqshzhhwnjfgm.supabase.co';
-const SUPABASE_API_KEY = process.env.SUPABASE_API_KEY || 'sb_publishable_8a6VGS9ItL20guHGSdlzEA_QkuuI3iA';
-const SERVER_UA = 'DBO-Academy-Server/2.0';
 
 // VAPID keys for DBO Academy Web Push
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || 'BMWzRqf8Egbp6_qBttNc-KkXVst2VHSOUWIOYuvooCQtgquDSXDvka5oiImnUVT2oSpmr3bD5hLc-Mqx6k4-Kmo';
@@ -57,11 +56,7 @@ async function fetchSupabaseProductionState() {
       `${SUPABASE_URL}/rest/v1/dbo_app_state?id=eq.production&select=state`,
       {
         method: 'GET',
-        headers: {
-          'apikey': SUPABASE_API_KEY,
-          'Accept': 'application/json',
-          'User-Agent': SERVER_UA
-        },
+        headers: supabaseHeaders({ 'Accept': 'application/json' }),
         signal: AbortSignal.timeout(4000)
       }
     );
@@ -90,11 +85,7 @@ async function fetchCloudSubscriptions() {
       `${SUPABASE_URL}/rest/v1/dbo_push_subscriptions?select=endpoint,keys,student_id,student_name,phone,role,updated_at`,
       {
         method: 'GET',
-        headers: {
-          'apikey': SUPABASE_API_KEY,
-          'Accept': 'application/json',
-          'User-Agent': SERVER_UA
-        },
+        headers: supabaseHeaders({ 'Accept': 'application/json' }),
         signal: AbortSignal.timeout(4000)
       }
     );
@@ -141,10 +132,7 @@ async function persistCloudSubscriptions(subs, deadEndpointsToDelete = []) {
         `${SUPABASE_URL}/rest/v1/dbo_push_subscriptions?endpoint=eq.${encodeURIComponent(deadEp)}`,
         {
           method: 'DELETE',
-          headers: {
-            'apikey': SUPABASE_API_KEY,
-            'User-Agent': SERVER_UA
-          },
+          headers: supabaseHeaders(),
           signal: AbortSignal.timeout(3000)
         }
       );
@@ -167,12 +155,10 @@ async function persistCloudSubscriptions(subs, deadEndpointsToDelete = []) {
 
       await fetch(`${SUPABASE_URL}/rest/v1/dbo_push_subscriptions?on_conflict=endpoint`, {
         method: 'POST',
-        headers: {
-          'apikey': SUPABASE_API_KEY,
+        headers: supabaseHeaders({
           'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates,return=minimal',
-          'User-Agent': SERVER_UA
-        },
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        }),
         body: JSON.stringify(rows),
         signal: AbortSignal.timeout(4500)
       });
@@ -194,10 +180,30 @@ function getBangkokDateInfo() {
   return { nowBkk, dayW, todayKey, thaiShortToday };
 }
 
-module.exports = async (req, res) => {
+// The database logs a row just before it calls a cron address; without a fresh row the call is not ours
+async function requireCronTrigger(action) {
+  const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/dbo_cron_logs?action=eq.${encodeURIComponent(action)}&triggered_at=gte.${encodeURIComponent(since)}&select=id&order=id.desc&limit=1`,
+    { method: 'GET', headers: supabaseHeaders({ 'Accept': 'application/json' }), signal: AbortSignal.timeout(4000) }
+  );
+  const rows = res.ok ? await res.json() : [];
+  if (!rows[0] || !(await allowAttempt(`cron:${rows[0].id}`, 1, 60 * 60))) {
+    throw new HttpError(401, 'Cron calls come from the database only');
+  }
+}
+
+async function requireViewer(req) {
+  const state = await requireState();
+  const viewer = await getViewer(req, state);
+  if (!viewer) throw new HttpError(401, 'Login required');
+  return { state, viewer };
+}
+
+const handler = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
 
   if (req.method === 'OPTIONS') {
@@ -216,6 +222,8 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'status') {
+      const { viewer } = await requireViewer(req);
+      if (viewer.role !== 'staff') throw new HttpError(403, 'Head coach only');
       const subs = await fetchCloudSubscriptions();
       return res.status(200).json({
         ok: true,
@@ -231,6 +239,8 @@ module.exports = async (req, res) => {
         }))
       });
     }
+
+    if (String(action || '').startsWith('cron_')) await requireCronTrigger(action);
 
     // 1. Cron Trigger: Morning 10:00 AM Bangkok class alert + monthly cutoff alert
     if (action === 'cron_morning') {
@@ -518,27 +528,26 @@ module.exports = async (req, res) => {
           return res.status(400).json({ ok: false, error: 'Invalid subscription object' });
         }
 
+        // Who this device belongs to comes from the login, never from the request
+        const { state, viewer } = await requireViewer(req);
+        const isParent = viewer.role === 'parent';
+        const family = isParent ? getFamilyStudents(state, viewer.phone) : [];
+        const child = family.find(s => Number(s.id) === Number(body.studentId)) || family[0] || null;
+
         const subs = await fetchCloudSubscriptions();
         const newSub = {
           endpoint: subData.endpoint,
           keys: subData.keys,
-          studentId: body.studentId != null ? Number(body.studentId) : null,
-          studentName: (body.studentName || '').trim(),
-          phone: body.phone || '',
-          role: body.role || 'parent',
+          studentId: child ? Number(child.id) : null,
+          studentName: child ? String(child.name || '') : '',
+          phone: isParent ? viewer.phone : '',
+          role: isParent ? 'parent' : 'coach',
           updatedAt: Date.now()
         };
 
         const idx = subs.findIndex(s => s && s.endpoint === subData.endpoint);
         if (idx >= 0) {
-          subs[idx] = {
-            ...subs[idx],
-            ...newSub,
-            studentId: newSub.studentId != null ? newSub.studentId : subs[idx].studentId,
-            studentName: newSub.studentName || subs[idx].studentName,
-            phone: newSub.phone || subs[idx].phone,
-            role: newSub.role || subs[idx].role
-          };
+          subs[idx] = newSub;
         } else {
           subs.push(newSub);
         }
@@ -549,8 +558,8 @@ module.exports = async (req, res) => {
           try {
             const welcomePayload = JSON.stringify({
               title: 'DBO Basketball Academy',
-              body: body.studentName
-                ? `เปิดการแจ้งเตือนสำเร็จ: ระบบจะแจ้งเตือนผู้ปกครองน้อง ${body.studentName} ทุกครั้งที่โค้ชเช็คชื่อและแจ้งเตือนคลาสเรียนตรงเวลาผ่าน Supabase`
+              body: newSub.studentName
+                ? `เปิดการแจ้งเตือนสำเร็จ: ระบบจะแจ้งเตือนผู้ปกครองน้อง ${newSub.studentName} ทุกครั้งที่โค้ชเช็คชื่อและแจ้งเตือนคลาสเรียนตรงเวลาผ่าน Supabase`
                 : 'เปิดการแจ้งเตือนบนมือถือสำเร็จ: ระบบจะส่งข้อความแจ้งเตือนเมื่อโค้ชเช็คชื่อและแจ้งเตือนคลาสเรียนตรงเวลาผ่าน Supabase',
               icon: 'assets/images/app-icon-192.png',
               badge: 'assets/images/favicon.png',
@@ -576,33 +585,8 @@ module.exports = async (req, res) => {
       }
 
       if (postAction === 'send') {
-        let subs = await fetchCloudSubscriptions();
-
-        if (Array.isArray(body.clientSubscriptions) && body.clientSubscriptions.length > 0) {
-          const map = new Map();
-          subs.forEach(s => { if (s && s.endpoint) map.set(s.endpoint, s); });
-          let addedNew = false;
-          body.clientSubscriptions.forEach(s => {
-            if (s && s.endpoint && s.keys) {
-              const existing = map.get(s.endpoint);
-              if (!existing) {
-                map.set(s.endpoint, s);
-                addedNew = true;
-              } else {
-                map.set(s.endpoint, {
-                  ...existing,
-                  ...s,
-                  studentId: s.studentId != null ? s.studentId : existing.studentId,
-                  studentName: s.studentName || existing.studentName
-                });
-              }
-            }
-          });
-          subs = Array.from(map.values());
-          if (addedNew) {
-            persistCloudSubscriptions(subs);
-          }
-        }
+        const { viewer } = await requireViewer(req);
+        const subs = await fetchCloudSubscriptions();
 
         const targetStudentId = body.targetStudentId != null ? Number(body.targetStudentId) : null;
         const targetStudentName = (body.targetStudentName || '').trim().toLowerCase();
@@ -616,6 +600,12 @@ module.exports = async (req, res) => {
 
         let targets = subs.filter(s => {
           if (!s || !s.endpoint || !s.keys) return false;
+          if (viewer.role === 'parent') {
+            // Parents reach the coaches, or their own phone for the test button
+            return targetEndpoint
+              ? s.endpoint === targetEndpoint && s.phone === viewer.phone
+              : targetRole === 'coach' && s.role === 'coach';
+          }
           if (targetEndpoint) {
             return s.endpoint === targetEndpoint;
           }
@@ -691,9 +681,20 @@ module.exports = async (req, res) => {
 
       return res.status(400).json({ ok: false, error: 'Unknown action' });
     } catch (err) {
+      if (err instanceof HttpError) throw err;
       return res.status(500).json({ ok: false, error: err.message });
     }
   }
 
   return res.status(405).json({ ok: false, error: 'Method not allowed' });
+};
+
+module.exports = async (req, res) => {
+  try {
+    return await handler(req, res);
+  } catch (err) {
+    const known = err instanceof HttpError;
+    if (!known) console.error('api/push error:', err);
+    return res.status(known ? err.status : 503).json({ ok: false, error: known ? err.message : 'Service unavailable' });
+  }
 };

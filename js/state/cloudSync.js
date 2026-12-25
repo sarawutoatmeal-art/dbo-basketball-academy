@@ -49,20 +49,38 @@ function buildFullStateSnapshot() {
   };
 }
 
+// The server names the role behind our token; anything else means this login is no longer valid
+function isCloudSessionValid(serverRole) {
+  if (isCoachAuth && currentStaff) return serverRole === (currentStaff.isAssistant ? 'assistant' : 'staff');
+  return !loggedInStudent || serverRole === 'parent';
+}
+
 async function pushStateToCloudApi(snapshot) {
   if (typeof IS_TEST_DEMO_ENV !== 'undefined' && IS_TEST_DEMO_ENV) {
     // Test Demo Environment: strictly isolated from production Cloud API
     return true;
   }
+  const token = window.dboSessionToken;
   try {
     const res = await fetch('/api/sync', {
       method: 'POST',
       headers: getCloudSyncHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ data: snapshot })
     });
-    if (res.ok) {
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && isCloudSessionValid(json.authenticatedRole)) {
       setCloudSyncPending(false);
       return true;
+    }
+    if (res.ok || res.status === 401) {
+      if (!isCoachAuth && !loggedInStudent) {
+        setCloudSyncPending(false); // signed out, with no new application to send
+        return false;
+      }
+      // Keep the edit queued on this phone; it is sent after the next login
+      setCloudSyncPending(true, 'ต้องเข้าสู่ระบบใหม่ก่อนซิงค์');
+      if (token === window.dboSessionToken) endExpiredSession();
+      return false;
     }
     setCloudSyncPending(true, 'ซิงค์คลาวด์ไม่สำเร็จ (รอส่งซ้ำ)');
   } catch (e) {
@@ -84,19 +102,6 @@ async function retryPendingCloudSync(manual = false) {
     showToast('ซิงค์ข้อมูลขึ้นคลาวด์เรียบร้อยแล้ว');
   }
   return ok;
-}
-
-function publishToMqttBrokers(topic, payloadObj, options = { qos: 1, retain: false }) {
-  if (IS_TEST_DEMO_ENV) return;
-  const msg = JSON.stringify(payloadObj);
-  const clients = [window.realtimeMqttClient, window.backupMqttClient].filter(Boolean);
-  clients.forEach(client => {
-    try {
-      if (client.connected) {
-        client.publish(topic, msg, options);
-      }
-    } catch (e) {}
-  });
 }
 
 function saveState(broadcastRemote = true, actionDesc = '', isExplicitSubmit = false) {
@@ -139,27 +144,6 @@ function saveState(broadcastRemote = true, actionDesc = '', isExplicitSubmit = f
   if (broadcastRemote) {
     // 2. Vercel Serverless Cloud Sync API
     pushStateToCloudApi(snapshot);
-
-    // 3. Multi-device Retained Cloud MQTT Broadcast
-    const clientId = window.dboClientId || 'dbo_peer';
-    const payload = {
-      senderId: clientId,
-      type: 'REALTIME_STATE_UPDATE',
-      isExplicitSubmit: !!isExplicitSubmit,
-      actionDesc: actionDesc || 'มีการอัปเดตข้อมูล',
-      timestamp: Date.now(),
-      data: snapshot
-    };
-    publishToMqttBrokers(CLOUD_STATE_TOPIC, payload, { qos: 1, retain: true });
-    publishToMqttBrokers(REALTIME_SYNC_TOPIC, payload, { qos: 1, retain: true });
-    if (actionDesc) {
-      publishToMqttBrokers(CLOUD_EVENT_TOPIC, {
-        senderId: clientId,
-        type: 'LIVE_NOTICE',
-        actionDesc,
-        timestamp: Date.now()
-      }, { qos: 1, retain: false });
-    }
   }
 }
 
@@ -236,12 +220,6 @@ function broadcastCoachClassStatus(dateKey, status, reason = '', time = '') {
     try {
       window.dboRealtimeBC.postMessage(payload);
     } catch (e) { console.log('BC post error:', e); }
-  }
-
-  if (window.realtimeMqttClient && window.realtimeMqttClient.connected) {
-    try {
-      window.realtimeMqttClient.publish(REALTIME_SYNC_TOPIC, JSON.stringify(payload), { qos: 1 });
-    } catch (e) { console.log('MQTT broadcast class status error:', e); }
   }
 }
 
@@ -321,6 +299,12 @@ function applyIncomingState(incomingData, actionDesc = '') {
           existing.fullName = inc.fullName;
           hasChanges = true;
         }
+        ['parentName', 'parentRelation'].forEach(field => {
+          if (inc[field] && !existing[field]) {
+            existing[field] = inc[field];
+            hasChanges = true;
+          }
+        });
         if (existing.name) {
           existing.name = existing.name.replace(/^น้อง\s*/, '').trim();
         }
@@ -612,55 +596,65 @@ async function pullStateFromCloudApi() {
     updateRealtimeIndicator(true);
     return;
   }
+  if (!window.dboSessionToken) {
+    if (isCoachAuth) return endExpiredSession();
+    if (!loggedInStudent) return; // nobody is signed in, so there is nothing to fetch
+    const login = await exchangeApiSessionToken('parent_login', { phone: String(loggedInStudent.phone || '').replace(/[^\d]/g, '') });
+    if (!window.dboSessionToken) {
+      if (login) endExpiredSession(); // the server answered: this phone is no longer registered
+      return;
+    }
+  }
+  const token = window.dboSessionToken;
   try {
-    const scopeParams = (!isCoachAuth && loggedInStudent && loggedInStudent.phone)
-      ? `&scope=parent&phone=${encodeURIComponent(String(loggedInStudent.phone).replace(/[^\d]/g, ''))}`
-      : '';
-    const res = await fetch('/api/sync?t=' + Date.now() + scopeParams, {
+    const res = await fetch('/api/sync?t=' + Date.now(), {
       method: 'GET',
       headers: getCloudSyncHeaders({ 'Accept': 'application/json' }),
       cache: 'no-store'
     });
-    if (res.ok) {
-      const json = await res.json();
-      if (json && json.ok) {
-        const cloudState = json.data || json.state;
-        if (cloudState && cloudState.students && cloudState.students.length > 0) {
-          applyIncomingState(cloudState, '');
-          updateRealtimeIndicator(true);
-        }
-        if (window.dboPendingCloudSync) {
-          retryPendingCloudSync(false);
-        }
-      }
+    if (!res.ok) {
+      updateRealtimeIndicator(false);
+      return;
     }
+    const json = await res.json();
+    if (token !== window.dboSessionToken) return; // signed out or switched account meanwhile
+    if (!isCloudSessionValid(json.authenticatedRole)) return endExpiredSession();
+    if (json.token) setApiSessionToken(json.token);
+    const cloudState = json.data;
+    if (cloudState && cloudState.students) {
+      window.dboStaffPinConfiguredIds = cloudState.staffPinConfiguredIds || [];
+      const events = findNewCloudEvents(cloudState);
+      applyIncomingState(cloudState, '');
+      events.forEach(handleRealtimeEvent);
+      updateRealtimeIndicator(true);
+    }
+    if (window.dboPendingCloudSync) retryPendingCloudSync(false);
   } catch (e) {
     updateRealtimeIndicator(false);
   }
 }
 
-function handleIncomingMqttMessage(topic, message) {
-  if (topic === CLOUD_STATE_TOPIC || topic === REALTIME_SYNC_TOPIC || topic === CLOUD_EVENT_TOPIC || topic === 'dbo_academy/push_subs') {
+// What just happened on another device: parents' answers for coaches, cancelled classes for parents
+function findNewCloudEvents(cloudState) {
+  const recent = Date.now() - 10 * 60 * 1000;
+  const isNew = (inc, cur) => inc && inc.updatedAt > recent && inc.updatedAt > ((cur && cur.updatedAt) || 0);
+  if (isCoachAuth) {
+    return Object.entries(cloudState.dailyAttendance || {}).flatMap(([dateKey, day]) =>
+      Object.entries(day || {})
+        .filter(([sid, rec]) => isNew(rec, (dailyAttendance[dateKey] || {})[sid]) && rec.updatedBy === 'parent')
+        .map(([sid, rec]) => ({
+          type: 'PARENT_ATTENDANCE_EVENT', studentId: Number(sid), studentName: rec.name,
+          status: rec.status, leaveReason: rec.leaveReason, time: rec.time, dateKey
+        })));
+  }
+  return Object.entries(cloudState.calendarDayOverrides || {})
+    .filter(([dateKey, day]) => isNew(day, calendarDayOverrides[dateKey]) && day.status === 'canceled' && dateKey >= getTodayDateKey())
+    .map(([dateKey, day]) => ({ type: 'COACH_CLASS_STATUS_EVENT', dateKey, status: day.status, reason: day.reason }));
+}
+
+function handleRealtimeEvent(payload) {
+  if (payload) {
     try {
-      const payload = JSON.parse(message.toString());
-      if (!payload) return;
-      const isSelf = (payload.senderId === window.dboClientId);
-
-      // Handle push subscription broadcasts from other devices
-      if (payload.type === 'PUSH_SUBSCRIPTION_UPDATE' && payload.subscription) {
-        const newSub = payload.subscription;
-        if (newSub && newSub.endpoint) {
-          try {
-            const raw = localStorage.getItem('dbo_known_push_subs');
-            const known = raw ? JSON.parse(raw) : [];
-            const idx = known.findIndex(k => k && k.endpoint === newSub.endpoint);
-            if (idx >= 0) known[idx] = newSub; else known.push(newSub);
-            localStorage.setItem('dbo_known_push_subs', JSON.stringify(known));
-          } catch (e) {}
-        }
-        return;
-      }
-
       // 0. Handle Multi-Device Remote Force Logout
       if (payload.type === 'FORCE_LOGOUT_ALL_DEVICES') {
         if (loggedInStudent && !isCoachAuth) {
@@ -758,16 +752,6 @@ function handleIncomingMqttMessage(topic, message) {
 
       // 2.5 Coach Class Status Override (Canceled / Normal Class) -> Notify Parent Devices
       else if (payload.type === 'COACH_CLASS_STATUS_EVENT') {
-        if (!calendarDayOverrides) calendarDayOverrides = {};
-        calendarDayOverrides[payload.dateKey] = {
-          status: payload.status,
-          reason: payload.reason || '',
-          time: payload.time || '',
-          updatedBy: payload.coachName || 'โค้ช',
-          updatedAt: payload.updatedAt || Date.now()
-        };
-        localStorage.setItem('dbo_calendar_overrides_v1', JSON.stringify(calendarDayOverrides));
-
         const isCanceled = (payload.status === 'canceled');
         const reasonText = payload.reason ? ` (${payload.reason})` : '';
         const sName = loggedInStudent ? `น้อง ${loggedInStudent.name}` : 'นักเรียน';
@@ -803,21 +787,6 @@ function handleIncomingMqttMessage(topic, message) {
         if (typeof updateLiveDateBanner === 'function') updateLiveDateBanner();
         if (typeof renderParentView === 'function') renderParentView();
       }
-
-      // 3. Regular State Sync
-      else if ((payload.type === 'REALTIME_STATE_UPDATE' || topic === CLOUD_STATE_TOPIC) && payload.data) {
-        applyIncomingState(payload.data, isSelf ? '' : (payload.actionDesc || ''));
-      } else if (payload.type === 'REQUEST_SYNC' && !isSelf) {
-        // Only respond to REQUEST_SYNC if this tab is an authenticated coach session that made explicit edits.
-        // Never let passive/stale tabs broadcast their cached state on REQUEST_SYNC.
-        if (isCoachAuth && window.hasLocalCoachActionInSession) {
-          publishToMqttBrokers(REALTIME_SYNC_TOPIC, {
-            senderId: window.dboClientId,
-            type: 'REALTIME_STATE_UPDATE',
-            data: buildFullStateSnapshot()
-          });
-        }
-      }
     } catch (err) {
       console.log('Realtime message handle error:', err);
     }
@@ -833,7 +802,7 @@ function initRealtimeEngine() {
         if (event.data && event.data.type === 'STATE_CHANGED' && event.data.data) {
           applyIncomingState(event.data.data, event.data.actionDesc);
         } else if (event.data && (event.data.type === 'FORCE_LOGOUT_ALL_DEVICES' || event.data.type === 'COACH_CLASS_STATUS_EVENT' || event.data.type === 'COACH_CHECKIN_EVENT' || event.data.type === 'PARENT_ATTENDANCE_EVENT')) {
-          handleIncomingMqttMessage(REALTIME_SYNC_TOPIC, JSON.stringify(event.data));
+          handleRealtimeEvent(event.data);
         }
       };
     }
@@ -845,6 +814,8 @@ function initRealtimeEngine() {
   window.addEventListener('storage', (e) => {
     if (e.key === 'dbo_students_v14' || e.key === 'dbo_daily_attendance_v14' || e.key === 'dbo_parent_registrations_v14') {
       reloadStateFromStorage();
+    } else if (e.key === 'dbo_session_token_v1') {
+      window.dboSessionToken = e.newValue || '';
     } else if (e.key === 'dbo_parent_logged_v14' || e.key === 'dbo_is_coach_v14' || e.key === 'dbo_current_staff') {
       try {
         isCoachAuth = localStorage.getItem('dbo_is_coach_v14') === 'true';
@@ -885,67 +856,6 @@ function initRealtimeEngine() {
       pullStateFromCloudApi();
     }
   });
-
-  // 3. Multi-device Cloud WebSocket Realtime via Dual Redundant MQTT Brokers
-  try {
-    if (typeof mqtt !== 'undefined') {
-      const brokerUrl = 'wss://broker.emqx.io:8084/mqtt';
-      window.realtimeMqttClient = mqtt.connect(brokerUrl, {
-        clientId: window.dboClientId + '_emqx',
-        keepalive: 45,
-        clean: true,
-        reconnectPeriod: 3000
-      });
-
-      window.realtimeMqttClient.on('connect', () => {
-        console.log('DBO Real-Time Cloud Engine Connected:', window.dboClientId);
-        updateRealtimeIndicator(true);
-        window.realtimeMqttClient.subscribe([CLOUD_STATE_TOPIC, REALTIME_SYNC_TOPIC, CLOUD_EVENT_TOPIC, 'dbo_academy/push_subs'], { qos: 1 });
-
-        setTimeout(() => {
-          if (window.realtimeMqttClient && window.realtimeMqttClient.connected) {
-            window.realtimeMqttClient.publish(REALTIME_SYNC_TOPIC, JSON.stringify({
-              senderId: window.dboClientId,
-              type: 'REQUEST_SYNC'
-            }), { qos: 1 });
-          }
-        }, 600);
-      });
-
-      window.realtimeMqttClient.on('message', handleIncomingMqttMessage);
-      window.realtimeMqttClient.on('error', () => {
-        if (!window.backupMqttClient || !window.backupMqttClient.connected) {
-          updateRealtimeIndicator(false);
-        }
-      });
-      window.realtimeMqttClient.on('offline', () => {
-        if (!window.backupMqttClient || !window.backupMqttClient.connected) {
-          updateRealtimeIndicator(false);
-        }
-      });
-      window.realtimeMqttClient.on('reconnect', () => {
-        updateRealtimeIndicator(true);
-      });
-
-      // Secondary Redundant Broker: HiveMQ WSS
-      const backupUrl = 'wss://broker.hivemq.com:8884/mqtt';
-      window.backupMqttClient = mqtt.connect(backupUrl, {
-        clientId: window.dboClientId + '_hive',
-        keepalive: 45,
-        clean: true,
-        reconnectPeriod: 4000
-      });
-
-      window.backupMqttClient.on('connect', () => {
-        updateRealtimeIndicator(true);
-        window.backupMqttClient.subscribe([CLOUD_STATE_TOPIC, REALTIME_SYNC_TOPIC, CLOUD_EVENT_TOPIC, 'dbo_academy/push_subs'], { qos: 1 });
-      });
-      window.backupMqttClient.on('message', handleIncomingMqttMessage);
-      window.backupMqttClient.on('error', () => {});
-    }
-  } catch (err) {
-    console.log('MQTT Engine init error:', err);
-  }
 }
 
 function updateRealtimeIndicator(isOnline) {

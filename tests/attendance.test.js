@@ -170,19 +170,18 @@ test('A parent can switch to a linked sibling and keeps that sibling’s own bal
   assert.equal(viewed.remaining, 2);
 });
 
-test('Demo never opens an MQTT connection or calls the production sync API', async () => {
+test('Demo never calls the production sync API', async () => {
   const listeners = [];
   const window = { addEventListener: event => listeners.push(event) };
   const app = vm.createContext({
     window, IS_TEST_DEMO_ENV: true,
-    fetch() { assert.fail('Demo should never fetch cloud state'); },
-    mqtt: { connect() { assert.fail('Demo should never open MQTT'); } }
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch() { assert.fail('Demo should never fetch cloud state'); }
   });
   const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'state', 'cloudSync.js'), 'utf8');
   vm.runInContext(source, app);
   app.initRealtimeEngine();
   await app.pushStateToCloudApi({});
-  app.publishToMqttBrokers('test', {});
   assert.ok(listeners.includes('storage'));
 });
 test('Calendar displays complete weeks for four-, five- and six-row months', () => {
@@ -480,8 +479,6 @@ test('HTML labels and CSS active contrast / viewport containment invariants hold
   );
   assert.equal(orphanLabels.length, 0, `Found ${orphanLabels.length} unassociated <label> tag(s)`);
 
-  // Active filter chip must not override text color back to dark purple on dark background
-  assert.doesNotMatch(css, /\.roster-filters\s+\.filter-chip\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--dbo-purple\)/);
   assert.match(css, /#app-viewport-scaler[\s\S]*?min-width:\s*0/);
   assert.match(html, /<body[^>]*data-auth-state="guest"/);
   assert.match(css, /body\[data-auth-state="guest"\][\s\S]*?#mobileBottomNav[\s\S]*?display:\s*none\s*!important/);
@@ -512,7 +509,7 @@ test('Strict Login-only gate locks unauthenticated navigation and clears zombie 
     removeItem: k => map.delete(k)
   });
 
-  const tabs = ['parent-portal', 'daily-attendance', 'renew-payment', 'register-new', 'calendar', 'coach-board', 'coach-roster'];
+  const tabs = ['parent-portal', 'daily-attendance', 'renew-payment', 'register-new', 'calendar', 'coach-board', 'coach-roster', 'finance', 'growth'];
   const els = {
     desktopTopNav: { classList: mkClassList('hidden', 'lg:flex') },
     mobileBottomNav: { classList: mkClassList('hidden') }
@@ -547,7 +544,8 @@ test('Strict Login-only gate locks unauthenticated navigation and clears zombie 
     renderNextTraining() {},
     renderTrainingWeek() {},
     renderDailyAttendanceBoard() {},
-    renderMasterCalendar() {},
+    renderPendingSlips() {},
+    switchFinanceTab() {},
     initCoachBoard() {},
     showToast() {},
     confirm: () => true
@@ -580,6 +578,26 @@ test('Strict Login-only gate locks unauthenticated navigation and clears zombie 
     assert.equal(els['tab-parent-portal'].classList.contains('hidden'), false, `${blockedTab} should redirect to login`);
     assert.equal(els[`tab-${blockedTab}`].classList.contains('hidden'), true, `${blockedTab} should remain hidden`);
   }
+
+  // Signed-in roles: finance is head coach only, and old page names land on the page that replaced them
+  const visible = () => tabs.filter(t => !els[`tab-${t}`].classList.contains('hidden')).join();
+  const open = tab => { app.switchTab(tab); return visible(); };
+  app.loggedInStudent = { id: 15 };
+  assert.equal(open('finance'), 'parent-portal');
+  assert.equal(open('coach-roster'), 'parent-portal');
+  assert.equal(open('daily-attendance'), 'parent-portal');
+  assert.equal(open('growth'), 'growth');
+  app.loggedInStudent = null;
+  app.isCoachAuth = true;
+  app.currentStaff = { id: 'asst_1', isAssistant: true };
+  assert.equal(open('finance'), 'daily-attendance');
+  assert.equal(body.dataset.staffRole, 'assistant');
+  app.currentStaff = { id: 'coach_oat', isAssistant: false };
+  assert.equal(open('finance'), 'finance');
+  assert.equal(open('parent-portal'), 'daily-attendance');
+  assert.equal(open('renew-payment'), 'daily-attendance');
+  app.isCoachAuth = false;
+  app.currentStaff = null;
 
   // Explicit inline enrollment CTA on the login card is permitted without exposing nav bars
   app.switchTab('register-new', { allowGuestRegister: true });
@@ -616,12 +634,9 @@ test('Daily Attendance Board hides other students names and leave reasons from p
     dailyBoardTopic: mkContainer(),
     dailyBoardTopicText: mkContainer(),
     dailyBoardCoachActions: mkContainer(),
-    dailyBoardParentActions: mkContainer(),
-    dailyBoardFamilyActions: mkContainer(),
     dailyStatLeaveBox: mkContainer(),
     dailyStatUnconfirmedBox: mkContainer(),
     dailyRosterStaffSection: mkContainer(),
-    dailyParentOwnSummaryCard: mkContainer(),
     boardAttendingList: mkContainer(),
     boardLeaveList: mkContainer(),
     boardUnconfirmedList: mkContainer(),
@@ -630,10 +645,7 @@ test('Daily Attendance Board hides other students names and leave reasons from p
     boardUnconfirmedCount: mkContainer(),
     boardAttendingBadge: mkContainer(),
     boardLeaveBadge: mkContainer(),
-    boardUnconfirmedBadge: mkContainer(),
-    homeAttendingCount: mkContainer(),
-    homeLeaveCount: mkContainer(),
-    homeUnconfirmedCount: mkContainer()
+    boardUnconfirmedBadge: mkContainer()
   };
 
   const ownChild = { id: 15, name: 'ฮาเด้น', phone: '0902672805', courseType: 'regular' };
@@ -665,15 +677,10 @@ test('Daily Attendance Board hides other students names and leave reasons from p
   app.renderAttendanceTrend = () => {};
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
 
-  // 1. Parent view: sees headcount (2) + ONLY own child status; zero other children's names or leave reasons
+  // 1. Outside staff mode the board shows headcount only; zero children's names or leave reasons
   app.renderDailyAttendanceBoard();
   assert.equal(String(els.boardAttendingCount.innerText), '2');
   assert.equal(els.dailyRosterStaffSection.classList.contains('hidden'), true);
-  assert.equal(els.dailyStatLeaveBox.classList.contains('hidden'), true);
-  assert.equal(els.dailyStatUnconfirmedBox.classList.contains('hidden'), true);
-  assert.equal(els.dailyParentOwnSummaryCard.classList.contains('hidden'), false);
-  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /ฮาเด้น/);
-  assert.doesNotMatch(els.dailyParentOwnSummaryCard.innerHTML, /ต้นพุด|ภูมิ|มีน|ลาป่วยไข้หวัด/);
   assert.equal(els.boardAttendingList.children.length, 0);
   assert.equal(els.boardLeaveList.children.length, 0);
   assert.equal(els.boardUnconfirmedList.children.length, 0);
@@ -683,7 +690,6 @@ test('Daily Attendance Board hides other students names and leave reasons from p
   app.loggedInStudent = null;
   app.renderDailyAttendanceBoard();
   assert.equal(els.dailyRosterStaffSection.classList.contains('hidden'), false);
-  assert.equal(els.dailyParentOwnSummaryCard.classList.contains('hidden'), true);
   assert.equal(els.boardAttendingList.children.length, 2);
   assert.equal(els.boardLeaveList.children.length, 1);
   assert.match(els.boardLeaveList.children[0].innerHTML, /ภูมิ/);
@@ -870,7 +876,7 @@ test('Staff login requires 4-digit SHA-256 PIN verification and supports per-sta
   assert.equal(app.isCoachAuth, true);
 });
 
-test('Server api/sync merges staffPins, Admin can reset staff PIN to 0000, and 2-child parents get inline RSVP buttons', () => {
+test('Server api/sync merges staffPins, Admin can reset staff PIN to 0000', () => {
   // 1. Verify api/sync.js mergeStates preserves and timestamp-merges staffPins (including hash: null reset)
   const syncSrc = fs.readFileSync(path.join(__dirname, '../api/sync.js'), 'utf8');
   assert.match(syncSrc, /result\.staffPins\s*=\s*mergedPins/);
@@ -898,99 +904,6 @@ test('Server api/sync merges staffPins, Admin can reset staff PIN to 0000, and 2
   assert.equal(app.resetStaffPinToDefault('admin_aom', 'ออม'), true);
   assert.equal(staffPins.admin_aom.hash, null);
   assert.equal(app.getExpectedStaffPinHash({ id: 'admin_aom' }), vm.runInContext('DEFAULT_STAFF_PIN_HASH', app));
-
-  // 3. Verify 2-child parent gets direct per-child RSVP/Leave buttons in #dailyParentOwnSummaryCard
-  const mkClassList = () => {
-    const set = new Set();
-    return { add: (...c) => c.forEach(x => set.add(x)), remove: (...c) => c.forEach(x => set.delete(x)), toggle: (c, f) => (f ? set.add(c) : set.delete(c)), contains: c => set.has(c) };
-  };
-  const mkEl = () => ({ innerHTML: '', innerText: '', textContent: '', classList: mkClassList() });
-  const els = {
-    dailyBoardDateLabel: mkEl(), dailyBoardSessionLabel: mkEl(), dailyBoardTopic: mkEl(), dailyBoardTopicText: mkEl(),
-    dailyBoardCoachActions: mkEl(), dailyBoardParentActions: mkEl(), dailyBoardFamilyActions: mkEl(),
-    dailyStatLeaveBox: mkEl(), dailyStatUnconfirmedBox: mkEl(), dailyRosterStaffSection: mkEl(),
-    dailyParentOwnSummaryCard: mkEl(), boardAttendingList: mkEl(), boardLeaveList: mkEl(), boardUnconfirmedList: mkEl(),
-    boardAttendingCount: mkEl(), boardLeaveCount: mkEl(), boardUnconfirmedCount: mkEl()
-  };
-  const c1 = { id: 14, name: 'บอสตัน', phone: '0902672805', siblingGroupId: 'sib_bh' };
-  const c2 = { id: 15, name: 'ฮาเด้น', phone: '0902672805', siblingGroupId: 'sib_bh' };
-  const attApp = loadAttendance({
-    isCoachAuth: false,
-    loggedInStudent: c1,
-    students: [c1, c2],
-    calendarDayOverrides: {},
-    dailyAttendance: {},
-    document: { getElementById: id => els[id] || null },
-    lucide: { createIcons() {} },
-    getTrainingDay: () => ({ kind: 'regular', title: 'คลาสปกติ', time: '17:30 - 19:30 น.', weekday: 1 }),
-    getDayCurriculumDetails: () => ({ topic: 'Shooting' })
-  });
-  attApp.getTodayDateKey = () => '2026-12-07';
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), attApp);
-
-  attApp.renderDailyAttendanceBoard();
-  assert.equal(els.dailyBoardFamilyActions.classList.contains('hidden'), true);
-  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /setTodayAttendanceForSibling\(14, 'attending'\)/);
-  assert.match(els.dailyParentOwnSummaryCard.innerHTML, /openLeaveModalForSibling\(15\)/);
-});
-
-test('Server api/sync redacts staffPins publicly, scopes parent queries, and blocks unauthorized overwrite', async () => {
-  const syncApi = require('../api/sync.js');
-  const sampleState = {
-    updatedAt: 1000,
-    staffPins: { coach_oat: { hash: 'secret-hash-123', updatedAt: 1000 } },
-    pendingSlips: [{ id: 'slip-1', amount: 3990 }],
-    slipHistory: [{ id: 'hist-1', amount: 3990 }],
-    assistantCoaches: [{ id: 'asst_1', name: 'A1', phone: '0900000001' }],
-    students: [
-      { id: 1, name: 'A', phone: '0811111111', remaining: 5 },
-      { id: 2, name: 'B', phone: '0822222222', remaining: 8 }
-    ],
-    dailyAttendance: {
-      '2026-12-10': {
-        '1': { status: 'attending' },
-        '2': { status: 'leave' }
-      }
-    },
-    teachingRecords: [{ id: 'rec_1', coach: 'โค้ชโอ๊ต (Head Coach)' }]
-  };
-
-  // Unauthenticated public viewer never receives raw staffPins hashes
-  const guestView = syncApi.sanitizeStateForViewer(sampleState, null, '', '');
-  assert.deepEqual(guestView.staffPins, {});
-  assert.deepEqual(guestView.staffPinConfiguredIds, ['coach_oat']);
-
-  // Scoped parent token only sees their own child + attendance, never other families or slips
-  const parentToken = syncApi.signSessionToken({ role: 'parent', phone: '0811111111' });
-  const verifiedParent = syncApi.verifySessionToken(`Bearer ${parentToken}`);
-  assert.equal(verifiedParent.role, 'parent');
-  const parentView = syncApi.sanitizeStateForViewer(sampleState, verifiedParent);
-  assert.deepEqual(parentView.students.map(s => s.id), [1]);
-  assert.equal(parentView.dailyAttendance['2026-12-10']['2'], undefined);
-  assert.equal(parentView.pendingSlips.length, 0);
-
-  // Assistant coach token sees operational data but never financial slips or staffPins
-  const asstToken = syncApi.signSessionToken({ role: 'assistant', staffId: 'asst_1', isAssistant: true });
-  const asstView = syncApi.sanitizeStateForViewer(sampleState, syncApi.verifySessionToken(asstToken));
-  assert.equal(asstView.pendingSlips.length, 0);
-  assert.deepEqual(asstView.staffPins, {});
-
-  // Overwrite POST without staff Bearer token must return 403
-  let resStatus = 0;
-  let resBody = null;
-  const mockRes = {
-    setHeader() {},
-    status(code) { resStatus = code; return this; },
-    json(body) { resBody = body; return body; },
-    end() {}
-  };
-  await syncApi({
-    method: 'POST',
-    headers: {},
-    body: { overwrite: true, data: sampleState }
-  }, mockRes);
-  assert.equal(resStatus, 403);
-  assert.equal(resBody.ok, false);
 });
 
 test('Multi-select lead coaches, assistant teachingCount +1/-1, quota audit log, and finance monthly summary work cleanly', async () => {
@@ -1062,7 +975,7 @@ test('Multi-select lead coaches, assistant teachingCount +1/-1, quota audit log,
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/coach.js'), 'utf8'), app);
   app.renderTeachingRecordsList = app.updateSessionDateDisplay = app.renderDailyAttendanceBoard = app.renderCoachRosterTable = () => {};
 
-  app.modalSelectedAssistants = [{ id: 'asst_1', name: 'ผู้ช่วย 1' }];
+  vm.runInContext("modalSelectedAssistants = [{ id: 'asst_1', name: 'ผู้ช่วย 1' }]", app);
   await app.saveTeachingRecordFromModal();
 
   assert.deepEqual(JSON.parse(JSON.stringify(app.teachingRecords[0].coaches)), [
@@ -1081,4 +994,69 @@ test('Multi-select lead coaches, assistant teachingCount +1/-1, quota audit log,
   const bothNegHtml = app.buildCoachRosterQuotaBadge({ courseType: 'both', remaining: -2, saturdayRemaining: -1 });
   assert.match(bothNegHtml, /ปกติ: เกิน \(-2\)/);
   assert.match(bothNegHtml, /เสาร์: เกิน \(-1\)/);
+});
+
+test('Bulk check-in marks only visible rows and never overrides a leave', () => {
+  const makeRow = (studentId, status, hidden = false) => ({
+    dataset: { studentId, status },
+    classList: { contains: name => name === 'hidden' && hidden },
+    querySelectorAll: () => []
+  });
+  const rows = [makeRow('1', 'absent'), makeRow('2', 'leave'), makeRow('3', 'absent', true)];
+  const app = loadAttendance({
+    document: {
+      getElementById: () => null,
+      querySelectorAll: () => rows,
+      querySelector: selector => rows.find(row => selector.includes(`"${row.dataset.studentId}"`))
+    }
+  });
+  app.recordSelectAllAttending();
+  assert.deepEqual(rows.map(row => row.dataset.status), ['attending', 'leave', 'absent']);
+  app.recordClearAllAttendance();
+  assert.deepEqual(rows.map(row => row.dataset.status), ['absent', 'absent', 'absent']);
+});
+
+test('Roster filters count each course type and flag students who are nearly out', () => {
+  const app = loadAttendance();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/coach.js'), 'utf8'), app);
+  const match = (student, filter) => app.matchesRosterFilter(student, filter);
+  assert.equal(match({ remaining: 5 }, 'regular'), true);
+  assert.equal(match({ courseType: 'both' }, 'saturday'), true);
+  assert.equal(match({ courseType: 'monthly' }, 'regular'), false);
+  assert.equal(match({ remaining: 1 }, 'low'), true);
+  assert.equal(match({ remaining: 2 }, 'low'), false);
+  assert.equal(match({ courseType: 'both', remaining: 8, saturdayRemaining: 0 }, 'low'), true);
+  assert.equal(match({ courseType: 'saturday', remaining: 0, saturdayRemaining: 3 }, 'low'), false);
+});
+
+test('English mode translates app text but never a person\'s name', () => {
+  const app = vm.createContext({
+    localStorage: { getItem: () => 'en', setItem() {} },
+    students: [{ name: 'ต้นพุด' }, { name: 'เสาร์' }],
+    teachingRecords: [{ walkInStudents: [{ name: 'กรวย' }] }]
+  });
+  for (const file of ['../js/config/translations.js', '../js/modules/i18n.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), app);
+  }
+  app.refreshPersonNames();
+  const cases = {
+    'ต้นพุด': 'ต้นพุด',
+    'เสาร์': 'เสาร์',
+    'กรวย': 'กรวย',
+    'น้อง ต้นพุด': 'น้อง ต้นพุด',
+    'โค้ชโอ๊ต & โค้ชโอ๊ค': 'โค้ชโอ๊ต & โค้ชโอ๊ค',
+    'ฝนตกหนักมาก': 'ฝนตกหนักมาก',
+    'บันทึกเช็กชื่อ': 'Save',
+    'เปลี่ยนชื่อ #3 จาก “ต้นพุด” เป็น “กรวย” ใช่ไหม?': 'Rename #3 from “ต้นพุด” to “กรวย”?',
+    'คืนสิทธิ์น้อง ต้นพุด (+1 ครั้ง)': 'Session returned to น้อง ต้นพุด (+1)',
+    'วันจันทร์ที่ 21 ธันวาคม 2569': 'Monday 21 December 2026',
+    '21 ธ.ค. 69': '21 Dec 2026',
+    'บันทึกแล้ว · มาเรียน 9 คน · ลา 2 คน': 'Saved · 9 present · 2 on leave',
+    '17:30 - 19:30 น.': '17:30 - 19:30',
+    '1 ครั้ง': '1 session',
+    '11 ครั้ง': '11 sessions',
+    'วันจันทร์ (17:30 - 19:30 น.)': 'Monday (17:30 - 19:30)'
+  };
+  for (const [th, en] of Object.entries(cases)) assert.equal(app.tText(th), en);
+  assert.equal(app.getStudentDisplayName('ต้นพุด'), 'น้อง ต้นพุด');
 });

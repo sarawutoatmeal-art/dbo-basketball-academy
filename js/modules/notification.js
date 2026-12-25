@@ -24,46 +24,9 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
-// Get all locally cached push subscriptions for pass-through redundancy
-function getStoredPushSubscriptions() {
-  const list = [];
-  try {
-    const raw = localStorage.getItem('dbo_known_push_subs');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) list.push(...parsed);
-    }
-  } catch (e) {}
-
-  if (window.__dboPushSub) {
-    const mySubJSON = window.__dboPushSub.toJSON ? window.__dboPushSub.toJSON() : JSON.parse(JSON.stringify(window.__dboPushSub));
-    if (mySubJSON && mySubJSON.endpoint) {
-      const childId = (loggedInStudent && loggedInStudent.id != null) ? loggedInStudent.id : null;
-      const childName = (loggedInStudent && loggedInStudent.name) ? loggedInStudent.name : '';
-      const phone = (loggedInStudent && loggedInStudent.phone) ? loggedInStudent.phone : '';
-      const isCoach = (isCoachAuth && currentStaff);
-      list.push({
-        ...mySubJSON,
-        studentId: childId,
-        studentName: childName,
-        phone: phone,
-        role: isCoach ? 'coach' : 'parent',
-        updatedAt: Date.now()
-      });
-    }
-  }
-
-  // De-duplicate by endpoint
-  const map = new Map();
-  list.forEach(item => {
-    if (item && item.endpoint && item.keys) map.set(item.endpoint, item);
-  });
-  return Array.from(map.values());
-}
-
 // Register or refresh Web Push Subscription on Server
 async function registerWebPushSubscription(forceResubscribe = false) {
-  if (IS_TEST_DEMO_ENV) return null;
+  if (IS_TEST_DEMO_ENV || !window.dboSessionToken) return null;
   if (isRegisteringPush) return window.__dboPushSub;
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     console.log('Web Push not supported in this browser environment');
@@ -95,54 +58,17 @@ async function registerWebPushSubscription(forceResubscribe = false) {
     // Link subscription to current student / coach on backend
     const subJSON = sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
     const childId = (loggedInStudent && loggedInStudent.id != null) ? loggedInStudent.id : null;
-    const childName = (loggedInStudent && loggedInStudent.name) ? loggedInStudent.name : '';
-    const phone = (loggedInStudent && loggedInStudent.phone) ? loggedInStudent.phone : '';
-    const isCoach = (isCoachAuth && currentStaff);
-
-    const mySubRecord = {
-      endpoint: sub.endpoint,
-      keys: subJSON.keys,
-      studentId: childId,
-      studentName: childName,
-      phone: phone,
-      role: isCoach ? 'coach' : 'parent',
-      updatedAt: Date.now()
-    };
-
-    // Cache locally in localStorage
-    try {
-      localStorage.setItem('dbo_my_push_sub', JSON.stringify(mySubRecord));
-      const known = getStoredPushSubscriptions();
-      const idx = known.findIndex(k => k.endpoint === sub.endpoint);
-      if (idx >= 0) known[idx] = mySubRecord; else known.push(mySubRecord);
-      localStorage.setItem('dbo_known_push_subs', JSON.stringify(known));
-    } catch (e) {}
-
-    // Broadcast subscription via MQTT so coach and peer devices learn it immediately
-    if (typeof publishToMqttBrokers === 'function') {
-      try {
-        publishToMqttBrokers('dbo_academy/push_subs', {
-          type: 'PUSH_SUBSCRIPTION_UPDATE',
-          subscription: mySubRecord
-        }, { qos: 1, retain: true });
-      } catch (e) {}
-    }
-
     await fetch('/api/push', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getCloudSyncHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         action: 'subscribe',
         subscription: subJSON,
         studentId: childId,
-        studentName: childName,
-        phone: phone,
-        role: isCoach ? 'coach' : 'parent',
         sendWelcome: false
       })
     });
 
-    console.log('Web Push subscription registered on server for:', childName || (isCoach ? 'Coach' : 'Guest'));
     return sub;
   } catch (err) {
     console.warn('registerWebPushSubscription note:', err);
@@ -168,13 +94,12 @@ async function sendCloudWebPush(options = {}) {
       targetRole: options.targetRole || null,
       targetEndpoint: options.targetEndpoint || null,
       delayMs: options.delayMs || 0,
-      clientSubscriptions: getStoredPushSubscriptions(),
       includeCoach: options.includeCoach !== false
     };
 
     const res = await fetch('/api/push', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getCloudSyncHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload)
     });
     const result = await res.json();
@@ -270,8 +195,6 @@ function playNotificationChime() {
 function updateNotificationPermissionUI() {
   const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
   const btn = document.getElementById('btnEnableNotifications');
-  const coachBtn = document.getElementById('staffNotificationBtn');
-  const coachTxt = document.getElementById('staffNotificationText');
 
   const permission = 'Notification' in window ? Notification.permission : 'unsupported';
   if (btn) {
@@ -282,60 +205,16 @@ function updateNotificationPermissionUI() {
       unsupported: isEn ? 'Alerts unavailable' : 'อุปกรณ์นี้ไม่รองรับการแจ้งเตือน'
     };
     btn.dataset.notificationState = permission;
-    btn.title = labels[permission];
-    btn.setAttribute('aria-label', labels[permission]);
     btn.disabled = permission === 'granted' || permission === 'unsupported';
+    btn.innerHTML = `<i data-lucide="${permission === 'granted' ? 'bell-ring' : permission === 'default' ? 'bell' : 'bell-off'}" aria-hidden="true"></i><span id="pushStatusBadge">${labels[permission]}</span>`;
+    btn.onclick = permission === 'denied'
+      ? () => showToast('กรุณาเปิดสิทธิ์การแจ้งเตือนในการตั้งค่าเบราว์เซอร์ของคุณ')
+      : requestNotificationPermission;
   }
 
-  if (permission === 'unsupported') {
-    if (btn) {
-      btn.innerHTML = '<i data-lucide="bell-off" aria-hidden="true"></i>';
-      btn.onclick = null;
-      lucide.createIcons();
-    }
-    return;
-  }
-
-  if (Notification.permission === 'granted') {
-    // Quietly ensure device subscription is active and synced to cloud
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
-      registerWebPushSubscription(false);
-    }
-
-    if (btn) {
-      btn.innerHTML = `<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-300"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Alerts Active' : 'เปิดแจ้งเตือน'}</span>`;
-      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[11px] font-bold flex items-center justify-center gap-1 cursor-default';
-      btn.onclick = null;
-    }
-    if (coachBtn) {
-      coachBtn.className = 'hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 inline-flex items-center gap-1.5 cursor-default';
-      coachBtn.innerHTML = '<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i><span id="staffNotificationText">เปิดรับแจ้งเตือนแล้ว</span>';
-      coachBtn.onclick = null;
-    }
-  } else if (Notification.permission === 'denied') {
-    if (btn) {
-      btn.innerHTML = `<i data-lucide="bell-off" class="w-3.5 h-3.5 text-rose-200"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Blocked' : 'ตั้งค่าแจ้งเตือน'}</span>`;
-      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-rose-500/25 text-rose-100 border border-rose-400/40 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer';
-      btn.onclick = () => {
-        showToast('กรุณาเปิดสิทธิ์การแจ้งเตือนในการตั้งค่าเบราว์เซอร์ของคุณ');
-      };
-    }
-    if (coachBtn) {
-      coachBtn.className = 'hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-rose-500/20 text-rose-200 border border-rose-400/30 inline-flex items-center gap-1.5 cursor-pointer';
-      coachBtn.innerHTML = '<i data-lucide="bell-off" class="w-3.5 h-3.5 text-rose-400 flex-shrink-0"></i><span id="staffNotificationText">การแจ้งเตือนถูกปิดกั้น</span>';
-      coachBtn.onclick = () => showToast('กรุณาเปิดสิทธิ์การแจ้งเตือนในการตั้งค่าเบราว์เซอร์ของคุณ');
-    }
-  } else {
-    if (btn) {
-      btn.innerHTML = `<i data-lucide="bell" class="w-3.5 h-3.5 text-[#241044]"></i><span id="pushStatusBadge" class="hidden md:inline truncate">${isEn ? 'Enable Alerts' : 'เปิดแจ้งเตือน'}</span>`;
-      btn.className = 'dbo-header-btn h-7 px-2 sm:px-2.5 rounded-full bg-[#DEB95B] hover:bg-[#CAA044] text-[#241044] text-[11px] font-bold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer';
-      btn.onclick = requestNotificationPermission;
-    }
-    if (coachBtn) {
-      coachBtn.className = 'hit-44 h-9 px-3 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 inline-flex items-center gap-1.5 transition-colors cursor-pointer';
-      coachBtn.innerHTML = '<i data-lucide="bell" class="w-3.5 h-3.5 text-dbo-gold flex-shrink-0"></i><span id="staffNotificationText">แจ้งเตือนเมื่อ ผปค. แจ้งมา/ลา</span>';
-      coachBtn.onclick = requestNotificationPermission;
-    }
+  // Quietly ensure device subscription is active and synced to cloud
+  if (permission === 'granted' && 'serviceWorker' in navigator && 'PushManager' in window) {
+    registerWebPushSubscription(false);
   }
   lucide.createIcons();
 }

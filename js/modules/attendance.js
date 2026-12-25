@@ -68,81 +68,7 @@ function ensureHistoricalDatesSeeded() {
 }
 
 function updateSessionDateDisplay() {
-  const dateKey = activeAttendanceDate || getTodayDateKey();
-  const dateInput = document.getElementById('coachAttendanceDateInput');
-  if (dateInput) dateInput.value = dateKey;
-
-  const parts = dateKey.split('-');
-  const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-  const dayW = d.getDay();
-  const thaiDays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
-  const thaiMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const thaiYear = d.getFullYear() + 543;
-
-  const scheduleBadge = document.getElementById('coachSessionScheduleBadge');
-  if (scheduleBadge) {
-    const session = getTrainingDay(d);
-    const className = session.title || 'ไม่มีคลาสประจำ';
-    scheduleBadge.textContent = [className, session.time].filter(Boolean).join(' · ');
-  }
-
-  const titleEl = document.getElementById('coachSessionDateTitle');
-  if (titleEl) {
-    titleEl.innerText = `${thaiDays[dayW]}ที่ ${d.getDate()} ${thaiMonthsShort[d.getMonth()]} ${thaiYear}`;
-  }
-
-  const records = dailyAttendance[dateKey] || {};
-  const attendingList = Object.values(records).filter(r => r && r.status === 'attending');
-  const leaveList = Object.values(records).filter(r => r && r.status === 'leave');
-  const total = (students || []).length;
-  const unchecked = Math.max(0, total - attendingList.length - leaveList.length);
-
-  const elAttending = document.getElementById('sessionAttendingCount');
-  const elLeave = document.getElementById('sessionLeaveCount');
-  const elUnchecked = document.getElementById('sessionUncheckedCount');
-  const elTotal = document.getElementById('sessionTotalCount');
-
-  if (elAttending) elAttending.innerText = attendingList.length;
-  if (elLeave) elLeave.innerText = leaveList.length;
-  if (elUnchecked) elUnchecked.innerText = unchecked;
-  if (elTotal) elTotal.innerText = total;
-
-  const subAtt = document.getElementById('submitPanelAttendingCount');
-  const subLeave = document.getElementById('submitPanelLeaveCount');
-  const subUnch = document.getElementById('submitPanelUncheckedCount');
-  if (subAtt) subAtt.innerText = attendingList.length;
-  if (subLeave) subLeave.innerText = leaveList.length;
-  if (subUnch) subUnch.innerText = unchecked;
-
   if (typeof updateSubmitBarUI === 'function') updateSubmitBarUI();
-}
-
-function setSessionDateToToday() {
-  activeAttendanceDate = getTodayDateKey();
-  updateSessionDateDisplay();
-  if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
-  if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
-}
-
-function stepSessionDate(daysOffset) {
-  const parts = (activeAttendanceDate || getTodayDateKey()).split('-');
-  const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-  d.setDate(d.getDate() + daysOffset);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  activeAttendanceDate = `${year}-${month}-${day}`;
-  updateSessionDateDisplay();
-  if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
-  if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
-}
-
-function changeCoachAttendanceDate(val) {
-  if (!val) return;
-  activeAttendanceDate = val;
-  updateSessionDateDisplay();
-  if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
-  if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
 }
 
 function openAttendanceHistoryModal() {
@@ -252,13 +178,8 @@ function renderAttendanceHistoryModal() {
 }
 
 function jumpToDateForRollCall(dateKey) {
-  activeAttendanceDate = dateKey;
-  updateSessionDateDisplay();
-  if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
-  if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
   closeAttendanceHistoryModal();
-  switchTab('coach-roster');
-  showToast(`สลับไปยังรอบเช็คชื่อวันที่ ${dateKey} เรียบร้อยแล้ว`);
+  openNewTeachingRecordModal(dateKey);
 }
 
 async function copyTeachingRecordSummary(recordId) {
@@ -419,11 +340,14 @@ function renderDailyClassSummary(todayKey) {
   document.getElementById('dailyBoardTopic').classList.toggle('hidden', !topic || topic === title);
   document.getElementById('dailyBoardTopicText').textContent = topic || '';
 
-  const isParent = !isCoachAuth && Boolean(loggedInStudent);
-  const isFamily = isParent && getLinkedStudents(loggedInStudent).length > 1;
-  document.getElementById('dailyBoardCoachActions').classList.toggle('hidden', !isCoachAuth);
-  document.getElementById('dailyBoardParentActions').classList.toggle('hidden', !hasClass || !isParent || isFamily);
-  document.getElementById('dailyBoardFamilyActions').classList.add('hidden');
+  // No class: the next session replaces the counts, and check-in stays available for extra sessions
+  const isOff = !hasClass || session.kind === 'activity';
+  const hasRecords = Object.keys(dailyAttendance[todayKey] || {}).length > 0;
+  document.getElementById('dailyBoardStatsGrid')?.classList.toggle('hidden', isOff && !hasRecords);
+  document.getElementById('dailyRosterStaffSection')?.classList.toggle('hidden', !isCoachAuth || (isOff && !hasRecords));
+  document.getElementById('btnTodayRollCall')?.classList.toggle('daily-class-primary', !isOff);
+  if (isOff) renderNextTraining();
+  else document.getElementById('nextTrainingCard')?.classList.add('hidden');
 }
 
 function renderDailyAttendanceBoard() {
@@ -463,95 +387,14 @@ function renderDailyAttendanceBoard() {
   if (attendingCountEl) attendingCountEl.innerText = attending.length;
   if (leaveCountEl) leaveCountEl.innerText = leave.length;
   if (unconfirmedCountEl) unconfirmedCountEl.innerText = unconfirmed.length;
-  const homeAttEl = document.getElementById('homeAttendingCount');
-  const homeLeaveEl = document.getElementById('homeLeaveCount');
-  const homeUnconfEl = document.getElementById('homeUnconfirmedCount');
-  if (homeAttEl) homeAttEl.textContent = attending.length;
-  if (homeLeaveEl) homeLeaveEl.textContent = leave.length;
-  if (homeUnconfEl) homeUnconfEl.textContent = unconfirmed.length;
 
-  const showFullRoster = Boolean(typeof isCoachAuth !== 'undefined' && isCoachAuth);
-  if (showFullRoster) renderAttendanceTrend();
-
-  document.getElementById('dailyStatLeaveBox')?.classList.toggle('hidden', !showFullRoster);
-  document.getElementById('dailyStatUnconfirmedBox')?.classList.toggle('hidden', !showFullRoster);
-  document.getElementById('dailyRosterStaffSection')?.classList.toggle('hidden', !showFullRoster);
-  const ownCardEl = document.getElementById('dailyParentOwnSummaryCard');
-
-  if (!showFullRoster) {
+  if (!isCoachAuth) {
     attendingListEl.innerHTML = '';
     leaveListEl.innerHTML = '';
     unconfirmedListEl.innerHTML = '';
-    if (ownCardEl && typeof loggedInStudent !== 'undefined' && loggedInStudent) {
-      const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
-      const myStudents = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
-      const todaySession = (typeof getTrainingDay === 'function') ? getTrainingDay(new Date(todayKey + 'T12:00:00')) : { kind: 'regular' };
-      const hasClassToday = Boolean(todaySession && todaySession.kind && todaySession.kind !== 'canceled');
-      const isMultiChild = myStudents.length > 1;
-      const rowsHtml = myStudents.map(child => {
-        const rec = records[child.id];
-        const cleanNick = String(child.name || '').replace(/^น้อง\s*/, '').trim();
-        const dispName = (typeof getStudentDisplayName === 'function')
-          ? getStudentDisplayName(child.name, isEn)
-          : (isEn ? cleanNick : `น้อง ${cleanNick}`);
-        const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s));
-        let badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-nike-cloud text-nike-ash border border-nike-hairlineSoft whitespace-nowrap">${isEn ? 'Not responded' : 'ยังไม่แจ้ง'}</span>`;
-        if (rec && rec.status === 'attending') {
-          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">${isEn ? 'Attending' : 'มาเรียนแล้ว'}${rec.time ? ` · ${esc(rec.time)}` : ''}</span>`;
-        } else if (rec && rec.status === 'leave') {
-          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">${isEn ? 'On leave' : 'แจ้งลาแล้ว'}${rec.leaveReason ? ` · ${esc(rec.leaveReason)}` : ''}</span>`;
-        }
-        const siblingActionsHtml = (isMultiChild && hasClassToday) ? `
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-nike-hairlineSoft/70">
-            <button type="button" onclick="setTodayAttendanceForSibling(${Number(child.id)}, 'attending')" class="hit-44 h-9 px-3 rounded-xl text-xs font-semibold ${rec && rec.status === 'attending' ? 'bg-emerald-700 text-white' : 'bg-nike-ink hover:bg-black text-white'} flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
-              <i data-lucide="check" class="w-3.5 h-3.5"></i>
-              <span>${isEn ? 'Attending' : 'แจ้งเข้าเรียน'}</span>
-            </button>
-            <button type="button" onclick="openLeaveModalForSibling(${Number(child.id)})" class="hit-44 h-9 px-3 rounded-xl text-xs font-semibold ${rec && rec.status === 'leave' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white hover:bg-nike-cloud text-nike-ink border-nike-hairlineSoft'} border flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
-              <i data-lucide="calendar-x" class="w-3.5 h-3.5"></i>
-              <span>${isEn ? 'Leave' : 'แจ้งลา'}</span>
-            </button>
-          </div>
-        ` : '';
-        return `
-          <div class="p-3 rounded-xl bg-nike-cloud/60 border border-nike-hairlineSoft space-y-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-8 h-8 rounded-full bg-nike-ink text-white text-xs font-bold flex items-center justify-center flex-shrink-0">${esc(cleanNick.charAt(0) || 'D')}</span>
-                <strong class="text-xs sm:text-sm font-bold text-nike-ink">${esc(dispName)}</strong>
-              </div>
-              <div class="flex-shrink-0">${badgeHtml}</div>
-            </div>
-            ${siblingActionsHtml}
-          </div>
-        `;
-      }).join('');
-
-      ownCardEl.innerHTML = `
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-nike-hairlineSoft">
-          <h3 class="text-xs sm:text-sm font-bold text-nike-ink">${isEn ? "Your Student's Status Today" : 'สถานะบุตรหลานของคุณวันนี้'}</h3>
-          <span class="text-[11px] text-nike-mute">${isEn ? 'Private view' : 'ข้อมูลส่วนตัว'}</span>
-        </div>
-        <div class="space-y-2">${rowsHtml}</div>
-        <p class="text-[11px] text-nike-mute leading-relaxed pt-1">
-          ${isEn
-            ? 'For student privacy (PDPA), other students’ names and leave details are visible only to coaching staff.'
-            : 'สงวนรายชื่อนักเรียนท่านอื่นและรายละเอียดการลาเฉพาะทีมโค้ชผู้สอน เพื่อคุ้มครองความเป็นส่วนตัวของนักเรียนทุกคน'}
-        </p>
-      `;
-      ownCardEl.classList.remove('hidden');
-    } else if (ownCardEl) {
-      ownCardEl.classList.add('hidden');
-      ownCardEl.innerHTML = '';
-    }
-    lucide.createIcons();
     return;
   }
-
-  if (ownCardEl) {
-    ownCardEl.classList.add('hidden');
-    ownCardEl.innerHTML = '';
-  }
+  renderAttendanceTrend();
 
   if (attendingBadge) attendingBadge.innerText = attending.length;
   if (leaveBadge) leaveBadge.innerText = leave.length;
@@ -561,7 +404,7 @@ function renderDailyAttendanceBoard() {
   if (attending.length === 0) {
     attendingListEl.innerHTML = `
       <div class="col-span-full p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-        ยังไม่มีผู้ยืนยันเข้าเรียนวันนี้ แตะ "ยืนยันเข้าเรียนวันนี้" ด้านบนได้เลยครับ
+        ยังไม่มีใครแจ้งมาเรียน
       </div>
     `;
   } else {
@@ -569,7 +412,7 @@ function renderDailyAttendanceBoard() {
       const div = document.createElement('div');
       div.className = "p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center gap-2.5 shadow-2xs hover:bg-emerald-100/60 transition";
       div.innerHTML = `
-        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-2xs">
+        <div class="w-8 h-8 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-2xs">
           ${st.name.charAt(0)}
         </div>
         <div class="min-w-0 flex-1">
@@ -596,7 +439,7 @@ function renderDailyAttendanceBoard() {
       div.className = "p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2 shadow-2xs";
       div.innerHTML = `
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">
+          <span class="w-6 h-6 rounded-full bg-amber-700 text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">
             ${st.name.charAt(0)}
           </span>
           <div class="min-w-0">
@@ -604,7 +447,7 @@ function renderDailyAttendanceBoard() {
             <span class="text-[10px] text-amber-700 block truncate">${st.reason || 'ลาหยุด'}</span>
           </div>
         </div>
-        <span class="text-[10px] font-mono text-slate-400 flex-shrink-0">${st.time || ''}</span>
+        <span class="text-[10px] font-mono text-nike-mute flex-shrink-0">${st.time || ''}</span>
       `;
       leaveListEl.appendChild(div);
     });
@@ -618,28 +461,18 @@ function renderDailyAttendanceBoard() {
     unconfirmedListEl.appendChild(span);
   });
 
-  if (typeof renderParentClassmatesList === 'function') renderParentClassmatesList();
   lucide.createIcons();
 }
 
-function toggleUnconfirmedList() {
-  const el = document.getElementById('boardUnconfirmedList');
-  const btn = document.getElementById('btnToggleUnconfirmed');
-  if (!el || !btn) return;
-  if (el.classList.contains('hidden')) {
-    el.classList.remove('hidden');
-    btn.innerText = 'ซ่อนรายชื่อ';
-  } else {
-    el.classList.add('hidden');
-    btn.innerText = 'แสดงรายชื่อทั้งหมด';
-  }
-}
-
 // DBO Basketball Academy - Post-Training & Attendance Records
+let showAllTeachingRecords = false;
+
 function renderTeachingRecordsList(filterMonth = null) {
   const container = document.getElementById('teachingRecordsList');
   const countEl = document.getElementById('totalTeachingRecordsCount');
   if (!container) return;
+  // Background sync redraws this list; do not pull an open menu from under the coach's finger
+  if (container.querySelector?.('.compact-record-actions details[open]')) return;
 
   filterMonth ??= document.getElementById('filterRecordMonth')?.value;
   let records = [...teachingRecords];
@@ -648,19 +481,13 @@ function renderTeachingRecordsList(filterMonth = null) {
   }
 
   if (countEl) countEl.innerText = records.length;
+  const hiddenCount = filterMonth || showAllTeachingRecords ? 0 : Math.max(0, records.length - 5);
 
   if (records.length === 0) {
     container.innerHTML = `
       <div class="p-8 text-center text-slate-400 space-y-3 bg-white rounded-2xl border border-slate-200">
         <i data-lucide="clipboard-list" class="w-12 h-12 mx-auto text-slate-300"></i>
-        <div>
-          <p class="font-bold text-slate-700 text-sm">ยังไม่มีรายการบันทึกการสอน (No Training Records)</p>
-          <p class="text-xs text-slate-500 mt-1">กดปุ่ม "+ บันทึกเช็คชื่อใหม่ (New Record)" ด้านบน เพื่อบันทึกการฝึกซ้อมและเช็คชื่อนักเรียน</p>
-        </div>
-        <button type="button" onclick="openNewTeachingRecordModal()" class="btn-touch px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span>+ สร้าง New Record แรก</span>
-        </button>
+        <p class="font-bold text-slate-700 text-sm">${filterMonth ? 'เดือนนี้ยังไม่มีบันทึกการสอน' : 'ยังไม่มีบันทึกการสอน'}</p>
       </div>
     `;
     lucide.createIcons();
@@ -668,7 +495,7 @@ function renderTeachingRecordsList(filterMonth = null) {
   }
 
   container.innerHTML = '';
-  records.forEach((rec) => {
+  records.slice(0, records.length - hiddenCount).forEach((rec) => {
     const card = document.createElement('div');
     card.className = "card-clean compact-record";
 
@@ -728,8 +555,23 @@ function renderTeachingRecordsList(filterMonth = null) {
 
     card.innerHTML = `
       <header class="compact-record-heading">
-        <strong>${escapeHtml(dateStr || '')}</strong>
-        <p>${escapeHtml(cleanSlot)}</p>
+        <div>
+          <strong>${escapeHtml(dateStr || '')}</strong>
+          <p>${escapeHtml(cleanSlot)}</p>
+        </div>
+        <div class="compact-record-actions">
+          <button type="button" onclick="openEditTeachingRecordModal('${rec.id}')" class="btn-touch is-primary">
+            <i data-lucide="pencil" aria-hidden="true"></i><span>แก้ไข</span>
+          </button>
+          <details name="record-actions">
+            <summary class="btn-touch"><span>เพิ่มเติม</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+            <div>
+              <button type="button" onclick="copyTeachingRecordSummary('${rec.id}')" class="btn-touch"><i data-lucide="copy" aria-hidden="true"></i><span>คัดลอกสรุป</span></button>
+              <button type="button" onclick="resendTeachingRecordNotifications('${rec.id}')" class="btn-touch"><i data-lucide="bell-ring" aria-hidden="true"></i><span>แจ้งผู้ปกครองอีกครั้ง</span></button>
+              <button type="button" onclick="deleteTeachingRecord('${rec.id}')" class="btn-touch is-danger"><i data-lucide="trash-2" aria-hidden="true"></i><span>ลบและคืนสิทธิ์</span></button>
+            </div>
+          </details>
+        </div>
       </header>
       <details class="compact-record-detail">
         <summary>
@@ -740,31 +582,18 @@ function renderTeachingRecordsList(filterMonth = null) {
         ${asstSummaryLine}
         <div class="compact-record-names">${attendingChips} ${walkInChips} ${leaveChips}</div>
       </details>
-
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openEditTeachingRecordModal('${rec.id}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
-            <i data-lucide="edit-3" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>แก้ไข</span>
-          </button>
-          <button type="button" onclick="copyTeachingRecordSummary('${rec.id}')" class="btn-touch px-3 bg-nike-cloud text-nike-ink flex gap-2">
-            <i data-lucide="copy"></i><span>สรุปหลังซ้อม</span>
-          </button>
-          <button type="button" onclick="resendTeachingRecordNotifications('${rec.id}')" class="btn-touch px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center gap-1.5 transition cursor-pointer" title="ส่งการแจ้งเตือนไปยังเครื่องผู้ปกครองอีกครั้ง">
-            <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-slate-500"></i>
-            <span>แจ้งอีกครั้ง</span>
-          </button>
-        </div>
-
-        <button type="button" onclick="deleteTeachingRecord('${rec.id}')" class="btn-touch px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 hover:border-rose-300 flex items-center gap-1 transition cursor-pointer" title="ลบ Record นี้ และคืนสิทธิ์ให้นักเรียน">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          <span>ลบและคืนสิทธิ์</span>
-        </button>
-      </div>
     `;
 
     container.appendChild(card);
   });
+  if (hiddenCount) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn-touch w-full text-sm bg-nike-cloud text-nike-ink';
+    more.textContent = `ดูอีก ${hiddenCount} รอบ`;
+    more.onclick = () => { showAllTeachingRecords = true; renderTeachingRecordsList(); };
+    container.appendChild(more);
+  }
   lucide.createIcons();
 }
 
@@ -775,6 +604,7 @@ function filterTeachingRecordsByMonth(monthVal) {
 function resetRecordMonthFilter() {
   const el = document.getElementById('filterRecordMonth');
   if (el) el.value = '';
+  showAllTeachingRecords = true;
   renderTeachingRecordsList();
 }
 
@@ -808,9 +638,41 @@ function openNewTeachingRecordModal(dateKey = activeAttendanceDate || getTodayDa
   renderRecordWalkInList();
   populateRecordChecklist(getPendingAttendanceForSlot(dateKey));
 
+  showTeachingRecordModal(modal);
+}
+
+let recordModalSnapshot = '';
+
+function getRecordModalSnapshot() {
+  const value = id => document.getElementById(id)?.value || '';
+  return JSON.stringify([
+    ['recordDateInput', 'recordSlotSelect', 'recordCoachSelect', 'recordTopicInput'].map(value),
+    Array.from(document.querySelectorAll('.record-student-row'), row => [row.dataset.studentId, row.dataset.status]),
+    modalWalkInStudents.map(w => w.id),
+    modalSelectedAssistants.map(a => a.id || a.name)
+  ]);
+}
+
+function showTeachingRecordModal(modal) {
+  document.getElementById('recordStatusFilter').value = '';
+  document.getElementById('recordSetupDetails').open = false;
+  filterRecordStudents('');
   modal.classList.remove('hidden');
-  modal.firstElementChild.scrollTop = 0;
+  document.getElementById('recordModalBody').scrollTop = 0;
   lucide.createIcons();
+  recordModalSnapshot = getRecordModalSnapshot();
+}
+
+function requestCloseTeachingRecordModal() {
+  if (getRecordModalSnapshot() !== recordModalSnapshot && !confirm('ยังไม่ได้บันทึกการเช็กชื่อ ต้องการปิดและทิ้งการแก้ไขใช่หรือไม่?')) return;
+  closeTeachingRecordModal();
+}
+
+function updateRecordSetupSummary() {
+  const summary = document.getElementById('recordSetupSummary');
+  if (!summary) return;
+  const coaches = modalSelectedLeadCoaches.map(c => c.replace(/\s*\(.*\)$/, '')).join(', ') || 'ยังไม่เลือกโค้ช';
+  summary.textContent = `${coaches} · ผู้ช่วย ${modalSelectedAssistants.length} คน · หัวข้อซ้อม`;
 }
 
 function selectTeachingSlot(dateKey) {
@@ -891,9 +753,7 @@ function openEditTeachingRecordModal(recordId) {
   renderRecordWalkInList();
   populateRecordChecklist(stateMap);
 
-  modal.classList.remove('hidden');
-  modal.firstElementChild.scrollTop = 0;
-  lucide.createIcons();
+  showTeachingRecordModal(modal);
 }
 
 // ========================================================
@@ -955,6 +815,7 @@ function renderRecordLeadCoachesUI() {
   const container = document.getElementById('recordLeadCoachesContainer');
   const countBadge = document.getElementById('recordModalLeadCoachCount');
   if (countBadge) countBadge.innerText = `${modalSelectedLeadCoaches.length} คน`;
+  updateRecordSetupSummary();
   if (!container) return;
 
   const allOptions = [...PRESET_LEAD_COACHES, ...modalCustomLeadCoaches.filter(c => !PRESET_LEAD_COACHES.includes(c))];
@@ -1043,6 +904,7 @@ function renderRecordAssistantCoachesUI() {
   const countBadge = document.getElementById('recordModalAsstCount');
   const payoutAlertEl = document.getElementById('recordAsstPayoutAlert');
   if (countBadge) countBadge.innerText = `${modalSelectedAssistants.length} คน`;
+  updateRecordSetupSummary();
   if (!container) return;
 
   const editingId = document.getElementById('editingRecordId')?.value || '';
@@ -1270,18 +1132,18 @@ function populateRecordChecklist(stateMap = {}) {
       const mStatus = (typeof getMonthlyCycleStatus === 'function') ? getMonthlyCycleStatus(s) : null;
       const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(s) : { count: 0 };
       const mColor = mStatus && mStatus.isDue ? 'text-rose-700 font-bold' : 'text-emerald-700 font-bold';
-      quotaSubtextHtml = `<span class="${mColor}">รายเดือน • มาซ้อมรอบนี้ ${mAtt.count} ครั้ง</span>${mStatus ? ` • ตัดรอบ ${mStatus.cutoffThaiShort}` : ''}`;
+      quotaSubtextHtml = `<span class="${mColor}">รายเดือน • มาซ้อม ${mAtt.count} ครั้ง</span>${mStatus ? `<span>ตัดรอบ ${mStatus.cutoffThaiShort}</span>` : ''}`;
     } else if (s.courseType === 'saturday') {
       const satRem = s.saturdayRemaining !== undefined ? s.saturdayRemaining : 0;
       const satColor = satRem > 1 ? 'text-indigo-700 font-bold' : (satRem === 1 ? 'text-amber-700 font-bold' : 'text-rose-700 font-bold');
-      quotaSubtextHtml = `เสาร์คงเหลือ: <span class="${satColor}">${satRem} ครั้ง</span>`;
+      quotaSubtextHtml = `<span class="${satColor}">เสาร์เหลือ ${satRem} ครั้ง</span>`;
     } else {
       const rem = s.remaining !== undefined ? s.remaining : 0;
       const satRem = Number(s.saturdayRemaining || 0);
       const quotaColor = rem > 3 ? 'text-emerald-700' : (rem >= 1 ? 'text-amber-700' : 'text-rose-700 font-bold');
       const satColor = satRem >= 1 ? 'text-indigo-700' : 'text-rose-700 font-bold';
       const showSat = s.courseType === 'both' || satRem !== 0;
-      quotaSubtextHtml = `คงเหลือ: <span class="${quotaColor}">${rem} ครั้ง</span>${showSat ? ` • <span class="${satColor}">เสาร์: ${satRem}</span>` : ''}`;
+      quotaSubtextHtml = `<span class="${quotaColor}">เหลือ ${rem} ครั้ง</span>${showSat ? `<span class="${satColor}">เสาร์ ${satRem} ครั้ง</span>` : ''}`;
     }
 
     row.innerHTML = `
@@ -1291,13 +1153,13 @@ function populateRecordChecklist(stateMap = {}) {
         </span>
         <div class="min-w-0">
           <strong class="text-xs sm:text-sm font-bold text-slate-900 block truncate">น้อง ${cleanName}</strong>
-          <span class="text-[10px] text-slate-500 font-mono">
+          <span class="record-student-quota">
             ${quotaSubtextHtml}
           </span>
         </div>
       </div>
 
-      <div class="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200 text-xs flex-shrink-0">
+      <div class="record-status-group" role="group" aria-label="สถานะน้อง ${cleanName}">
         <button type="button" onclick="toggleRecordStudentStatus(${s.id}, 'attending')" data-record-status="attending" aria-pressed="${row.dataset.status === 'attending'}" class="btn-touch record-status-button">
           มาเรียน
         </button>
@@ -1333,26 +1195,39 @@ function setRecordStudentStatus(studentId, status, updateCounts = true) {
 function filterRecordStudents(query) {
   const rawQ = (query || '').trim().toLowerCase();
   const cleanQ = rawQ.replace(/^น้อง\s*/, '').trim();
+  const status = document.getElementById('recordStatusFilter')?.value || '';
   const rows = document.querySelectorAll('.record-student-row');
+  let shown = 0;
   rows.forEach(r => {
     const sName = (r.getAttribute('data-student-name') || '').toLowerCase();
     const cleanSName = sName.replace(/^น้อง\s*/, '').trim();
     const sId = r.getAttribute('data-student-id') || '';
-    if (!rawQ || cleanSName.includes(cleanQ) || sName.includes(rawQ) || sId === rawQ || sId === cleanQ) {
+    const matchesQuery = !rawQ || cleanSName.includes(cleanQ) || sName.includes(rawQ) || sId === rawQ || sId === cleanQ;
+    if (matchesQuery && (!status || r.dataset.status === status)) {
       r.classList.remove('hidden');
+      shown++;
     } else {
       r.classList.add('hidden');
     }
   });
+  document.getElementById('recordFilterEmpty')?.classList.toggle('hidden', shown > 0);
+}
+
+// Bulk actions touch only rows on screen; marking all present never overrides a leave, so no quota is wrongly deducted.
+function setVisibleRecordRows(status, skipStatus) {
+  document.querySelectorAll('.record-student-row').forEach(row => {
+    if (row.classList.contains('hidden') || row.dataset.status === skipStatus) return;
+    setRecordStudentStatus(row.dataset.studentId, status, false);
+  });
 }
 
 function recordSelectAllAttending() {
-  students.forEach(s => setRecordStudentStatus(s.id, 'attending', false));
+  setVisibleRecordRows('attending', 'leave');
   updateRecordModalCounts();
 }
 
 function recordClearAllAttendance() {
-  students.forEach(s => setRecordStudentStatus(s.id, 'absent', false));
+  setVisibleRecordRows('absent');
   updateRecordModalCounts();
 }
 
@@ -1596,11 +1471,6 @@ async function saveTeachingRecordFromModal() {
     if (window.dboRealtimeBC) {
       try { window.dboRealtimeBC.postMessage(checkinPayload); } catch (e) {}
     }
-
-    // 2. Real-time broadcast to Parent devices via MQTT
-    if (typeof publishToMqttBrokers === 'function') {
-      publishToMqttBrokers(REALTIME_SYNC_TOPIC, checkinPayload);
-    }
   }
 
   saveState(true, `บันทึกการสอน & เช็คชื่อ (${dateVal}): มาเรียน ${attending.length} คน`, true);
@@ -1707,22 +1577,6 @@ function resendTeachingRecordNotifications(recordId) {
       notifyAttendanceCheckIn(a.name, rec.coach || 'โค้ชโอ๊ต', '17:00 น.', rem, a.id);
     }, i * 250);
   });
-
-  // Real-time broadcast to Parent devices via MQTT
-  if (typeof publishToMqttBrokers === 'function') {
-    publishToMqttBrokers(REALTIME_SYNC_TOPIC, {
-      senderId: window.dboClientId,
-      type: 'COACH_CHECKIN_EVENT',
-      coachName: rec.coach || 'โค้ชโอ๊ต',
-      dateKey: rec.date,
-      attendingStudents: attendees.map(a => {
-        const st = students.find(s => s.id === a.id);
-        return { id: a.id, name: a.name, remaining: st ? st.remaining : 0 };
-      }),
-      leaveStudents: (rec.leaveStudents || []).map(l => ({ id: l.id, name: l.name })),
-      timeStr: '17:00 น.'
-    });
-  }
 
   showToast(`ส่งการแจ้งเตือนไปยังเครื่อง ผปค ของนักเรียนทั้ง ${attendees.length} คน เรียบร้อยแล้ว`);
 }

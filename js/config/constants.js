@@ -27,16 +27,6 @@ const IS_TEST_DEMO_ENV = (typeof window !== 'undefined' && (
   window.location.search.includes('demo=1')
 ));
 
-const REALTIME_SYNC_TOPIC = IS_TEST_DEMO_ENV
-  ? 'dbo_test_demo_sandbox/realtime_sync_v2'
-  : 'dbo_academy/realtime_sync_v2';
-const CLOUD_STATE_TOPIC = IS_TEST_DEMO_ENV
-  ? 'dbo_test_demo_sandbox/retained_db_state'
-  : 'dbo_basketball_academy/v16/retained_db_state';
-const CLOUD_EVENT_TOPIC = IS_TEST_DEMO_ENV
-  ? 'dbo_test_demo_sandbox/live_events'
-  : 'dbo_basketball_academy/v16/live_events';
-
 // ========================================================
 // Monthly Course Cycle & Cutoff Helpers
 // Rule: Per-session (regular/saturday/both) have NO cutoff date (nextRenewal: '-')

@@ -135,6 +135,20 @@ function computeMonthlyFinanceSummary(monthKey, deps = {}) {
   };
 }
 
+let activeFinanceTab = 'month';
+
+function switchFinanceTab(tab = activeFinanceTab) {
+  if (!isHeadCoach()) return;
+  activeFinanceTab = tab;
+  const isCourt = tab === 'court';
+  document.getElementById('coachFinanceViewSection').classList.toggle('hidden', isCourt);
+  document.getElementById('subViewCourtStatement').classList.toggle('hidden', !isCourt);
+  document.getElementById('financeTabMonth').setAttribute('aria-pressed', String(!isCourt));
+  document.getElementById('financeTabCourt').setAttribute('aria-pressed', String(isCourt));
+  if (isCourt) renderCourtExpenseStatement();
+  else renderAcademyFinanceView();
+}
+
 function renderAcademyFinanceView() {
   const container = document.getElementById('coachFinanceViewSection');
   if (!container) return;
@@ -176,50 +190,22 @@ function renderAcademyFinanceView() {
 
   const listEl = document.getElementById('financeBreakdownList');
   if (listEl) {
-    const slipRows = summary.monthSlips.map(s => `
-      <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 text-xs">
-        <div>
-          <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">รายรับคอร์ส</span>
-          <strong class="ml-1.5 text-slate-900">น้อง ${typeof escapeHtml === 'function' ? escapeHtml(s.studentName) : s.studentName}</strong>
-          <span class="text-slate-500 text-[11px]">(${s.dateKey || ''} · ${typeof escapeHtml === 'function' ? escapeHtml(s.refCode || s.courseType) : (s.refCode || s.courseType)})</span>
-        </div>
-        <span class="font-mono font-bold text-emerald-700">+${fmt(s.amount)} บ.</span>
-      </div>
-    `).join('');
+    const shortDate = key => key ? new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short' }).format(new Date(key + 'T12:00:00')) : '';
+    const row = (name, details, amount, kind) => `
+      <div class="money-row">
+        <span class="week-row-info">
+          <strong>${escapeHtml(name)}</strong>
+          <span>${escapeHtml(details.filter(Boolean).join(' · '))}</span>
+        </span>
+        <span class="row-amount${kind ? ` is-${kind}` : ''}">${amount}</span>
+      </div>`;
 
-    const walkInRows = summary.walkInEntries.map(w => `
-      <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 text-xs">
-        <div>
-          <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">Walk-in</span>
-          <strong class="ml-1.5 text-slate-900">${typeof escapeHtml === 'function' ? escapeHtml(w.name) : w.name}</strong>
-          <span class="text-slate-500 text-[11px]">(${w.date}${w.note ? ' · ' + (typeof escapeHtml === 'function' ? escapeHtml(w.note) : w.note) : ''})</span>
-        </div>
-        <span class="font-mono font-bold ${w.amount > 0 ? 'text-emerald-700' : 'text-slate-400'}">${w.amount > 0 ? '+' + fmt(w.amount) + ' บ.' : 'ไม่ระบุยอด'}</span>
-      </div>
-    `).join('');
-
-    const payoutRows = summary.payoutEntries.map(p => `
-      <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 text-xs">
-        <div>
-          <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">จ่ายค่าผู้ช่วย</span>
-          <strong class="ml-1.5 text-slate-900">${typeof escapeHtml === 'function' ? escapeHtml(p.name) : p.name}</strong>
-          <span class="text-slate-500 text-[11px]">(${p.dateStr} · ${p.sessions} ครั้ง × ${fmt(summary.wageRate)} บ.)</span>
-        </div>
-        <span class="font-mono font-bold text-rose-700">-${fmt(p.amount)} บ.</span>
-      </div>
-    `).join('');
-
-    const courtRow = `
-      <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 text-xs">
-        <div>
-          <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 font-bold text-[10px]">ค่าเช่าสนาม</span>
-          <strong class="ml-1.5 text-slate-900">สนามเตชะวิทย์ (${summary.courtActiveDays} วันซ้อม · ${summary.courtHours} ชม.)</strong>
-        </div>
-        <span class="font-mono font-bold text-rose-700">-${fmt(summary.courtExpense)} บ.</span>
-      </div>
-    `;
-
-    listEl.innerHTML = (slipRows + walkInRows + payoutRows + courtRow) || '<div class="text-xs text-slate-400 py-3 text-center">ยังไม่มีรายการบัญชีในเดือนนี้</div>';
+    listEl.innerHTML = [
+      ...summary.monthSlips.map(s => row(`น้อง ${s.studentName}`, ['ต่อคอร์ส', shortDate(s.dateKey), s.refCode || s.courseType], `+${fmt(s.amount)} บ.`, 'income')),
+      ...summary.walkInEntries.map(w => row(w.name, ['รายครั้ง', shortDate(w.date), w.note], w.amount > 0 ? `+${fmt(w.amount)} บ.` : 'ไม่ระบุยอด', w.amount > 0 ? 'income' : '')),
+      ...summary.payoutEntries.map(p => row(p.name, ['จ่ายผู้ช่วยโค้ช', p.dateStr, `${p.sessions} ครั้ง × ${fmt(summary.wageRate)} บ.`], `-${fmt(p.amount)} บ.`, 'expense')),
+      row('ค่าเช่าสนาม', [`${summary.courtActiveDays} วัน`, `${summary.courtHours} ชม.`], `-${fmt(summary.courtExpense)} บ.`, 'expense')
+    ].join('');
   }
 }
 

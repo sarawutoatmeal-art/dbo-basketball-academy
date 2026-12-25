@@ -5,70 +5,36 @@
 
 let currentAppLang = localStorage.getItem('dbo_app_lang_v1') || 'th';
 
-const DBO_NICKNAMES_EN = {
-  'บอสตัน': 'Boston',
-  'ฮาเด้น': 'Harden',
-  'ต้นพุด': 'Tonphut',
-  'ซับ': 'Sub',
-  'ไทม์': 'Time',
-  'พัช': 'Patch',
-  'แอร์บัส': 'Airbus',
-  'วินแฟลค': 'Winflag',
-  'ไวล์แฟรงค์': 'Wildfrank',
-  'ดลย์': 'Don',
-  'อคิณ': 'Akin',
-  'ชัทเตอร์': 'Shutter',
-  'ไม้เอก': 'Mai-ek',
-  'จัสติน': 'Justin',
-  'พีต้า': 'Peta',
-  'มาร์ค': 'Mark',
-  'แอร์เมส': 'Hermes',
-  'มาตังค์': 'Matang',
-  'มันตา': 'Manta',
-  'ข้าวตั้ง': 'Khaotang',
-  'สรา': 'Sara',
-  'เป็นหนึ่ง': 'Pennueng',
-  'อินธัช': 'Inthach',
-  'กั๊ตจัง': 'Gatchan',
-  'ชิต้า': 'Cheetah',
-  'เจ้านาย': 'Jaonai',
-  'ภีม': 'Pheme',
-  'เดล': 'Dale',
-  'คิน': 'Kin',
-  'คุณ': 'Khun',
-  'คุณคูณ': 'Khunkoon',
-  'เปรม': 'Prem',
-  'ก๊วยเจ๋ง': 'Guojing',
-  'ปกป้อง': 'Pokpong',
-  'เจคอบ': 'Jacob',
-  'ซิดนีย์': 'Sydney',
-  'ภีมมี่': 'Pheemmy',
-  'เต็งหนึ่ง': 'Tengnueng',
-  'เจ้าขุน': 'Jaokhun'
-};
-
-function getStudentDisplayName(name, isEn) {
+// Names read the same in both languages.
+function getStudentDisplayName(name) {
   if (!name) return '';
-  const clean = String(name).replace(/^น้อง\s*/, '').trim();
-  if (!isEn) return `น้อง ${clean}`;
-  return DBO_NICKNAMES_EN[clean] || clean;
+  return `น้อง ${String(name).replace(/^น้อง\s*/, '').trim()}`;
 }
 
 const DBO_I18N_DICT = {
   th: {
     // Nav
-    nav_home_login: 'เข้าสู่ระบบ',
-    nav_home_coach: 'หน้าหลัก',
-    nav_calendar: 'ปฏิทิน',
-    nav_calendar_full: 'ปฏิทิน & ตารางซ้อม',
-    nav_today_class: 'คลาสวันนี้',
-    nav_today_class_short: 'คลาสวันนี้',
+    nav_home: 'หน้าหลัก',
+    nav_calendar: 'ตาราง',
+    nav_today_class: 'วันนี้',
+    nav_growth: 'พัฒนาการ',
+    nav_finance: 'การเงิน',
     nav_renew: 'ต่อคอร์ส',
-    nav_register: 'สมัครเรียนใหม่',
-    nav_register_short: 'สมัครเรียน',
-    nav_coach_board: 'Coach Board',
-    nav_coach_board_short: 'บอร์ดโค้ช',
-    nav_coach_panel: 'แผงโค้ช',
+    nav_coach_board: 'บอร์ด',
+    nav_coach_panel: 'นักเรียน',
+    open_coach_board: 'เปิดบอร์ดโค้ช',
+    next_class_title: 'รอบซ้อมถัดไป',
+    daily_btn_rollcall: 'เช็กชื่อ',
+    records_heading: 'บันทึกการสอนที่ผ่านมา',
+    records_all: 'ทั้งหมด',
+    audit_heading: 'ประวัติเพิ่ม/หักสิทธิ์',
+    renew_step_package: 'เลือกแพ็กเกจ',
+    renew_step_pay: 'โอนเงิน',
+    renew_step_slip: 'แนบสลิป',
+    renew_submit: 'ส่งสลิปให้ทีมงานตรวจ',
+    account_change_pin: 'เปลี่ยน PIN',
+    account_language: 'ภาษา',
+    account_pin_warning: 'ยังใช้ PIN เริ่มต้น 0000 ควรเปลี่ยนเป็นรหัสของตัวเอง',
 
     // Header & Status
     header_demo_badge: 'จำลองระบบเสมือนจริง (Demo Playground)',
@@ -90,8 +56,6 @@ const DBO_I18N_DICT = {
     back_to_login_btn: 'กลับหน้าเข้าสู่ระบบ',
 
     // Student Dashboard & Quota
-    student_info_heading: 'ข้อมูลนักเรียน',
-    athlete_modal_btn: 'ข้อมูลนักกีฬา / รุ่น (U)',
     remaining_quota_label: 'สิทธิ์คงเหลือ',
     ready_for_practice: 'พร้อมเข้าฝึกซ้อม',
     quota_exhausted: 'เรียนครบจำนวนครั้งแล้ว',
@@ -107,7 +71,6 @@ const DBO_I18N_DICT = {
 
     // Family / Sibling
     family_account_label: 'สลับดูข้อมูลพี่น้อง (บัญชีครอบครัว)',
-    family_separate_desc: 'สิทธิ์แยกตามนักเรียน',
     sibling_count_badge: 'พี่น้อง',
     sibling_modal_title: 'เลือกข้อมูลบุตรหลาน',
     sibling_modal_subtitle: 'เข้าสู่ระบบบัญชีครอบครัว DBO',
@@ -121,8 +84,6 @@ const DBO_I18N_DICT = {
     showing_history_for: 'กำลังดูประวัติ',
     tap_to_view_history: 'กดดูประวัติ',
     quota_remaining_label: 'คงเหลือ',
-    selected_badge: 'กำลังเลือก',
-    select_btn: 'เลือก',
     btn_athlete_info: 'ข้อมูลนักกีฬา',
 
     // Today's Practice Card
@@ -130,20 +91,15 @@ const DBO_I18N_DICT = {
     status_unspecified: 'ยังไม่ได้ระบุสถานะ',
     status_attending: '✓ มาเรียนวันนี้',
     status_leave: 'แจ้งลา',
-    btn_attend_today: 'แจ้งเข้าเรียน',
+    btn_attend_today: 'มาเรียน',
     btn_leave_today: 'แจ้งลา',
     no_class_today: 'วันนี้ไม่มีคลาส',
     class_canceled: 'วันนี้นัดงดคลาสการฝึกซ้อม',
 
     // Category Tabs
-    cat_history: 'ประวัติเข้าเรียน',
-    cat_growth: 'พัฒนาการ & สมรรถภาพ',
-    cat_classmates: 'เพื่อนร่วมคลาส',
-    cat_schedule: 'ตารางซ้อม',
 
     // History Table
-    history_heading: 'บันทึกการเช็คชื่อเข้าฝึกซ้อม',
-    history_subtitle: 'แสดง 1 บรรทัดต่อ 1 วัน • เรียลไทม์',
+    history_heading: 'ประวัติเข้าเรียน',
     col_date: 'วันที่ซ้อม',
     col_class: 'คลาส',
     col_status: 'สถานะ',
@@ -155,7 +111,6 @@ const DBO_I18N_DICT = {
     class_regular: 'คลาสปกติ',
     class_saturday: 'คลาสเสาร์',
     no_history_records: 'ยังไม่มีประวัติเข้าเรียน',
-    remaining_balance_prefix: 'เหลือ ',
     renew_notice_expired: 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่',
     renew_notice_ok: 'ไม่มีวันตัดรอบ • เรียนให้ครบจำนวนครั้ง (จ./อ./พฤ.)',
 
@@ -174,22 +129,17 @@ const DBO_I18N_DICT = {
     oak_specialty: 'สมรรถภาพ & Footwork',
     eval_pending_oat: 'อยู่ระหว่างการประเมินพัฒนาการโดยโค้ชโอ๊ต',
     eval_pending_oak: 'อยู่ระหว่างการประเมินพัฒนาการโดยโค้ชโอ๊ค',
-    sports_science_heading: 'การทดสอบสมรรถภาพทางกาย (Sports Science)',
     vjump_title: 'Vertical Jump (กระโดดสูง)',
     longjump_title: 'Long Jump (กระโดดไกล)',
     cm_unit: 'ซม.',
     pending_test: 'รอทดสอบ',
 
     // Classmates Tab
-    classmates_attending_title: 'เพื่อนร่วมคลาสที่มาเรียนวันนี้',
-    classmates_leave_title: 'เพื่อนร่วมคลาสที่แจ้งลาวันนี้',
     no_classmates_attending: 'ยังไม่มีเพื่อนร่วมคลาสยืนยันมาเรียน',
     no_classmates_leave: 'ไม่มีเพื่อนร่วมคลาสแจ้งลา',
 
     // Calendar & Curriculum
     curriculum_heading: 'หัวข้อซ้อมรายสัปดาห์',
-    view_curriculum_btn: 'ดูหัวข้อฝึกซ้อม',
-    hide_curriculum_btn: 'ซ่อนหัวข้อ',
     training_topic_label: 'หัวข้อซ้อม:',
     coaches_label: 'โค้ชผู้ฝึกสอน:',
     time_prefix: 'เวลา: ',
@@ -246,16 +196,9 @@ const DBO_I18N_DICT = {
     bank_name_label: 'ธนาคาร:',
     bank_kbank: 'กสิกรไทย (KBANK)',
     btn_copy: 'คัดลอก',
-    renew_sibling_picker_title: 'เลือกบุตรหลานที่ต้องการต่อคอร์สเรียน (ป้องกันการต่อคอร์สผิดคน)',
-    package_selected_label: 'แพ็กเกจที่เลือก',
-    amount_transfer_label: 'ยอดที่ต้องโอน (บาท)',
-    slip_upload_label: 'แนบสลิปโอนเงิน (ภาพถ่าย / PDF)',
 
     // Accordion History
-    history_tap_view: 'แตะเพื่อดูประวัติ',
-    history_tap_hide: 'แตะเพื่อซ่อน',
     history_th_date: 'วันที่ซ้อม',
-    history_th_class: 'คลาส',
     history_th_status: 'สถานะ',
     history_th_deduct: 'หักสิทธิ์',
     history_th_remain: 'คงเหลือ',
@@ -264,14 +207,12 @@ const DBO_I18N_DICT = {
     btn_sync_calendar: 'ซิงค์ปฏิทิน',
     btn_google_calendar: 'Google Calendar',
     btn_download_ical: 'ดาวน์โหลด iCal (.ics)',
-    cal_header_title: 'ปฏิทินฝึกซ้อม',
-    cal_header_subtitle: 'ตารางฝึกซ้อมประจำสัปดาห์ & ปฏิทิน Google Calendar',
     cal_cur_month_btn: 'เดือนปัจจุบัน',
 
     // Curriculum
     weekly_curriculum_main_title: 'หัวข้อซ้อมรายสัปดาห์',
     weekly_focus_title: 'เป้าหมายการฝึกซ้อมประจำสัปดาห์:',
-    edit_weekly_schedule_btn: 'แก้ไขเนื้อหาการสอนประจำสัปดาห์',
+    edit_weekly_schedule_btn: 'แก้ไขทั้งสัปดาห์',
 
     // Registration Form
     reg_title: 'สมัครเรียน',
@@ -309,40 +250,41 @@ const DBO_I18N_DICT = {
     bank_kbank_full: 'ธนาคารกสิกรไทย (KBANK)',
 
     // Today's Board & Status
-    daily_board_title: 'คลาสวันนี้',
+    daily_board_title: 'วันนี้',
     daily_choose_student: 'เลือกนักเรียน',
     gym_badge: 'โรงยิม รร.เตชะวิทย์',
     daily_stat_attending: 'มาเรียน',
     daily_stat_leave: 'แจ้งลา',
-    daily_stat_unconfirmed: 'รอยืนยัน',
-    header_notify_badge: 'เปิดแจ้งเตือน',
-    daily_btn_stats: 'ยอดรายวัน',
-    daily_btn_leave: 'แจ้งลา',
-    daily_btn_attend: 'แจ้งเข้าเรียน',
-    daily_section_attending: 'ยืนยันมาเรียน',
-    daily_section_leave: 'รายชื่อน้องที่แจ้งขอลาหยุดวันนี้',
-    daily_section_other: 'นักเรียนท่านอื่นในคอร์ส',
-    daily_btn_toggle_all: 'แสดงรายชื่อทั้งหมด',
-    daily_class_location_hint: 'คลาสมาตรฐาน ยิมเตชะวิทย์',
-    daily_leave_notified_hint: 'แจ้งล่วงหน้าเรียบร้อย',
-    people_unit: 'คน',
+    daily_stat_unconfirmed: 'ยังไม่แจ้ง',
+    daily_section_attending: 'มาเรียน',
+    daily_section_leave: 'แจ้งลา',
+    daily_section_other: 'ยังไม่แจ้ง',
     btn_edit_today_curriculum: 'แก้ไขหัวข้อซ้อม',
     btn_edit_schedule_full: 'แก้หัวข้อซ้อม'
   },
   en: {
     // Nav
-    nav_home_login: 'Sign In',
-    nav_home_coach: 'Home',
-    nav_calendar: 'Calendar',
-    nav_calendar_full: 'Calendar & Schedule',
-    nav_today_class: "Today's Class",
-    nav_today_class_short: 'Today',
-    nav_renew: 'Renew Course',
-    nav_register: 'Enroll New',
-    nav_register_short: 'Enroll',
-    nav_coach_board: 'Coach Board',
-    nav_coach_board_short: 'Board',
-    nav_coach_panel: 'Coach Admin',
+    nav_home: 'Home',
+    nav_calendar: 'Schedule',
+    nav_today_class: 'Today',
+    nav_growth: 'Progress',
+    nav_finance: 'Finance',
+    nav_renew: 'Renew',
+    nav_coach_board: 'Board',
+    nav_coach_panel: 'Students',
+    open_coach_board: 'Open coach board',
+    next_class_title: 'Next session',
+    daily_btn_rollcall: 'Check in',
+    records_heading: 'Past sessions',
+    records_all: 'All',
+    audit_heading: 'Quota changes',
+    renew_step_package: 'Choose a package',
+    renew_step_pay: 'Transfer',
+    renew_step_slip: 'Attach slip',
+    renew_submit: 'Send slip for review',
+    account_change_pin: 'Change PIN',
+    account_language: 'Language',
+    account_pin_warning: 'You still use the default PIN 0000. Please set your own.',
 
     // Header & Status
     header_demo_badge: 'Simulated Sandbox (Demo Playground)',
@@ -364,8 +306,6 @@ const DBO_I18N_DICT = {
     back_to_login_btn: 'Back to Sign In',
 
     // Student Dashboard & Quota
-    student_info_heading: 'Athlete Profile & Dashboard',
-    athlete_modal_btn: 'Athlete Profile / Age Group (U)',
     remaining_quota_label: 'REMAINING SESSIONS',
     ready_for_practice: 'Ready for Practice',
     quota_exhausted: 'Course completed. Please renew.',
@@ -381,7 +321,6 @@ const DBO_I18N_DICT = {
 
     // Family / Sibling
     family_account_label: 'Switch Sibling (Family Account)',
-    family_separate_desc: 'Quotas tracked separately per athlete',
     sibling_count_badge: 'Siblings',
     sibling_modal_title: 'Select Student Profile',
     sibling_modal_subtitle: 'DBO Family Account Login',
@@ -395,8 +334,6 @@ const DBO_I18N_DICT = {
     showing_history_for: 'Viewing records for',
     tap_to_view_history: 'View records for',
     quota_remaining_label: 'Remaining',
-    selected_badge: 'Selected',
-    select_btn: 'Select',
     btn_athlete_info: 'Athlete Profile',
 
     // Today's Practice Card
@@ -404,20 +341,15 @@ const DBO_I18N_DICT = {
     status_unspecified: 'Status Not Specified',
     status_attending: '✓ Attending Today',
     status_leave: 'Excused / Leave',
-    btn_attend_today: 'Confirm Attending Today',
-    btn_leave_today: 'Request Leave / Absence',
+    btn_attend_today: 'Attending',
+    btn_leave_today: 'Report leave',
     no_class_today: 'No Class Scheduled Today',
     class_canceled: 'Class Canceled Today',
 
     // Category Tabs
-    cat_history: 'Attendance History',
-    cat_growth: 'Growth & Fitness',
-    cat_classmates: 'Classmates',
-    cat_schedule: 'Schedule',
 
     // History Table
     history_heading: 'Attendance Log & Quota History',
-    history_subtitle: '1 line per day • Real-time',
     col_date: 'Date',
     col_class: 'Class',
     col_status: 'Status',
@@ -429,7 +361,6 @@ const DBO_I18N_DICT = {
     class_regular: 'Regular Class',
     class_saturday: 'Saturday Class',
     no_history_records: 'No attendance records yet',
-    remaining_balance_prefix: 'Bal: ',
     renew_notice_expired: 'Course completed. Please renew course.',
     renew_notice_ok: 'No expiration date • Complete all sessions (Mon/Tue/Thu)',
 
@@ -442,28 +373,23 @@ const DBO_I18N_DICT = {
     pdpa_status_label: 'PDPA Consent Status',
     pdpa_accepted: '✓ Consented (Audit Logged)',
     pdpa_pending: 'Pending Consent',
-    coach_oat_title: 'Coach Oat (Head Coach)',
-    coach_oak_title: 'Coach Oak (Head Coach)',
+    coach_oat_title: 'โค้ชโอ๊ต (Head Coach)',
+    coach_oak_title: 'โค้ชโอ๊ค (Head Coach)',
     oat_specialty: 'Basketball & Game IQ',
     oak_specialty: 'Fitness & Footwork',
-    eval_pending_oat: 'Currently undergoing assessment by Coach Oat',
-    eval_pending_oak: 'Currently undergoing assessment by Coach Oak',
-    sports_science_heading: 'Physical Fitness Assessment (Sports Science)',
+    eval_pending_oat: 'Currently undergoing assessment by โค้ชโอ๊ต',
+    eval_pending_oak: 'Currently undergoing assessment by โค้ชโอ๊ค',
     vjump_title: 'Vertical Jump',
     longjump_title: 'Long Jump',
     cm_unit: 'cm',
     pending_test: 'Pending Test',
 
     // Classmates Tab
-    classmates_attending_title: 'Classmates Attending Today',
-    classmates_leave_title: 'Classmates on Leave Today',
     no_classmates_attending: 'No classmates confirmed attending yet',
     no_classmates_leave: 'No classmates on leave today',
 
     // Calendar & Curriculum
     curriculum_heading: 'Weekly Training Curriculum',
-    view_curriculum_btn: 'View Drill Topics',
-    hide_curriculum_btn: 'Hide Drill Topics',
     training_topic_label: 'Drill Topic:',
     coaches_label: 'Coaches:',
     time_prefix: 'Time: ',
@@ -513,23 +439,16 @@ const DBO_I18N_DICT = {
     logout_all_devices: 'Sign Out of All Devices',
 
     // Bank & Payment Details
-    bank_account_holder: 'Mr. Sarawut Sakaethong',
-    bank_account_holder_short: 'Account Name: Sarawut Sakaethong',
+    bank_account_holder: 'นายศราวุธ สระแกทอง',
+    bank_account_holder_short: 'Account Name: ศราวุธ สระแกทอง',
     bank_account_name_label: 'Account Name:',
     bank_account_num_label: 'Account Number:',
     bank_name_label: 'Bank:',
     bank_kbank: 'Kasikornbank (KBANK)',
     btn_copy: 'Copy',
-    renew_sibling_picker_title: 'Select student to renew course (prevents incorrect renewal)',
-    package_selected_label: 'Selected Package',
-    amount_transfer_label: 'Transfer Amount (THB)',
-    slip_upload_label: 'Attach Payment Slip (Photo / PDF)',
 
     // Accordion History
-    history_tap_view: 'Tap to view history',
-    history_tap_hide: 'Tap to collapse',
     history_th_date: 'Date',
-    history_th_class: 'Class',
     history_th_status: 'Status',
     history_th_deduct: 'Deduction',
     history_th_remain: 'Balance',
@@ -538,14 +457,12 @@ const DBO_I18N_DICT = {
     btn_sync_calendar: 'Sync Calendar',
     btn_google_calendar: 'Google Calendar',
     btn_download_ical: 'Download iCal (.ics)',
-    cal_header_title: 'Training Schedule',
-    cal_header_subtitle: 'Weekly Training Schedule & Google Calendar',
     cal_cur_month_btn: 'Current Month',
 
     // Curriculum
     weekly_curriculum_main_title: 'Weekly Training Curriculum',
     weekly_focus_title: 'Weekly Training Focus:',
-    edit_weekly_schedule_btn: 'Edit Weekly Curriculum',
+    edit_weekly_schedule_btn: 'Edit week',
 
     // Registration Form
     reg_title: 'Enroll / Register',
@@ -555,7 +472,7 @@ const DBO_I18N_DICT = {
     reg_course_regular_time: 'Mon / Tue / Thu · 5:30–7:30 PM',
     reg_price_regular: '4,290 THB',
     reg_course_sat: 'Saturday Course (4 Sessions)',
-    reg_course_sat_time: 'Coach Oat · 4:00–5:30 PM',
+    reg_course_sat_time: 'โค้ชโอ๊ต · 4:00–5:30 PM',
     reg_price_sat: '1,690 THB',
     reg_course_monthly: 'Monthly Membership',
     reg_course_monthly_desc: 'Practice 2 days per week',
@@ -583,25 +500,17 @@ const DBO_I18N_DICT = {
     bank_kbank_full: 'Kasikornbank (KBANK)',
 
     // Today's Board & Status
-    daily_board_title: "Today’s class",
+    daily_board_title: 'Today',
     daily_choose_student: "Choose a student",
     gym_badge: 'Techawit School Gymnasium',
     daily_stat_attending: 'Attending / Confirmed',
     daily_stat_leave: 'On Leave',
-    daily_stat_unconfirmed: 'Pending Confirmation',
-    header_notify_badge: 'Alerts Active',
-    daily_btn_stats: 'Daily Stats',
-    daily_btn_leave: 'Request Leave',
-    daily_btn_attend: 'Confirm Attendance',
-    daily_section_attending: 'Confirmed Attending',
-    daily_section_leave: 'Students on Leave Today',
-    daily_section_other: 'Other Students in Course',
-    daily_btn_toggle_all: 'Show All Students',
-    daily_class_location_hint: 'Standard Class · Techawit Gym',
-    daily_leave_notified_hint: 'Notified in Advance',
-    people_unit: 'students',
+    daily_stat_unconfirmed: 'Not reported',
+    daily_section_attending: 'Attending',
+    daily_section_leave: 'On leave',
+    daily_section_other: 'Not reported',
     btn_edit_today_curriculum: 'Edit Training Topic',
-    btn_edit_schedule_full: 'Edit Topic & Coaches'
+    btn_edit_schedule_full: 'Edit Topic'
   }
 };
 
@@ -610,15 +519,139 @@ function tLang(key) {
   return dict[key] || DBO_I18N_DICT.th[key] || key;
 }
 
+// ========================================================
+// Screen translation: every Thai text the app draws goes through tText() in English mode.
+// ========================================================
+const TH_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const TH_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const TH_WEEKDAYS = { 'อาทิตย์': 'Sunday', 'จันทร์': 'Monday', 'อังคาร': 'Tuesday', 'พุธ': 'Wednesday', 'พฤหัสบดี': 'Thursday', 'พฤหัสฯ': 'Thursday', 'พฤหัส': 'Thursday', 'ศุกร์': 'Friday', 'เสาร์': 'Saturday', 'อา.': 'Sun', 'จ.': 'Mon', 'อ.': 'Tue', 'พ.': 'Wed', 'พฤ.': 'Thu', 'ศ.': 'Fri', 'ส.': 'Sat' };
+const regexText = value => value.replace(/[.*+?^$()|[\]\\/{}]/g, '\\$&');
+const TH_DATE = new RegExp('^(?:(?:วัน)?(' + Object.keys(TH_WEEKDAYS).map(regexText).join('|') + ')(?:ที่)?,?)?\\s*(?:(\\d{1,2})\\s*)?(' + [...TH_MONTHS, ...TH_MONTHS_SHORT].map(regexText).join('|') + ')?(?:\\s*(?:พ\\.ศ\\.\\s*)?(\\d{4}|\\d{2}))?(\\s+\\d{1,2}:\\d{2}.*)?$');
+
+function translateThaiDate(text) {
+  const m = text.match(TH_DATE);
+  if (!m || (!m[1] && !m[3])) return null;
+  const month = TH_MONTHS.indexOf(m[3]) >= 0 ? EN_MONTHS[TH_MONTHS.indexOf(m[3])] : m[3] ? EN_MONTHS[TH_MONTHS_SHORT.indexOf(m[3])].slice(0, 3) : '';
+  const year = m[4] ? (m[4].length === 2 ? 2500 + Number(m[4]) : Number(m[4])) : '';
+  return [TH_WEEKDAYS[m[1]], m[2], month, year > 2400 ? year - 543 : year, m[5] && tText(m[5].trim())].filter(Boolean).join(' ');
+}
+
+let textTables = null;
+function getTextTables() {
+  if (textTables) return textTables;
+  const exact = new Map();
+  Object.entries(DBO_I18N_DICT.th).forEach(([key, th]) => {
+    if (DBO_I18N_DICT.en[key] && !th.includes('<')) exact.set(th, DBO_I18N_DICT.en[key]);
+  });
+  const patterns = [];
+  Object.entries(typeof DBO_TEXT_EN === 'undefined' ? {} : DBO_TEXT_EN).forEach(([th, en]) => {
+    if (!/\{n?\}/.test(th)) return exact.set(th, en);
+    // "น้อง" belongs to the name, so it is kept together with it.
+    const source = regexText(th.replace(/น้อง ?\{\}/g, '{s}')).replace(/\\\{(n|s)?\\\}/g, (slot, kind) =>
+      kind === 'n' ? '([+\\-−~]?\\d[\\d.,/+\\-]*)' : kind === 's' ? '(น้อง ?.+?)' : '(.+?)');
+    patterns.push({ regex: new RegExp('^' + source + '$'), en, weight: th.replace(/\{n?\}/g, '').length });
+  });
+  patterns.sort((a, b) => b.weight - a.weight);
+  textTables = { exact, patterns };
+  return textTables;
+}
+
+let personNames = new Set();
+function refreshPersonNames() {
+  const names = [];
+  if (typeof students !== 'undefined') students.forEach(s => names.push(s.name));
+  if (typeof teachingRecords !== 'undefined') teachingRecords.forEach(r => (r.walkInStudents || []).forEach(w => names.push(w.name)));
+  personNames = new Set(names.filter(Boolean));
+}
+
+// Returns the English text, or the text unchanged when it is a name or something a person typed.
+function tText(value) {
+  if (typeof value !== 'string' || !/[ก-๛]/.test(value)) return value;
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (personNames.has(text)) return value;
+  const { exact, patterns } = getTextTables();
+  if (exact.has(text)) return exact.get(text);
+  const date = translateThaiDate(text);
+  if (date) return date;
+  if (/^[\d:.\s–-]+น\.$/.test(text)) return text.replace(/\s*น\.$/, '');
+  for (const { regex, en } of patterns) {
+    const m = text.match(regex);
+    if (m) { let i = 1; return en.replace(/\{n?\}/g, () => tText(m[i++])).replace(/(?<![\d.,])1 (session|day|hr|hour|slip|student)s\b/g, '1 $1').replace(/(?<![\d.,])1 people\b/g, '1 person'); }
+  }
+  const bracket = text.match(/^(.+) \(([^()]+)\)$/);
+  if (bracket) return `${tText(bracket[1])} (${tText(bracket[2])})`;
+  const parts = text.split(/( [·•|—&–-] |, |: |\/ )/);
+  if (parts.length > 1) return parts.map(tText).join('');
+  const edge = text.match(/^([\s·•(+*✓🔔-]*)(.+?)([\s):·•]*)$/u);
+  if (edge && edge[2] !== text) return edge[1] + tText(edge[2]) + edge[3];
+  return value;
+}
+
+const LANG_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'label'];
+const thaiOriginals = new WeakMap(); // Text or Attr node -> { th, en }
+
+function translateNode(node) {
+  const isText = node.nodeType === 3;
+  // The court statement is a Thai document for the school; it stays Thai.
+  if (isText ? node.parentElement?.closest('script, style, textarea, #printCourtDocumentSheet') : node.ownerElement?.closest('#printCourtDocumentSheet')) return;
+  const th = node.nodeValue;
+  const en = tText(th);
+  if (en === th) return;
+  const shown = isText ? th.match(/^\s*/)[0] + en.trim() + th.match(/\s*$/)[0] : en;
+  thaiOriginals.set(node, { th, en: shown });
+  node.nodeValue = shown;
+}
+
+function restoreNode(node) {
+  const saved = thaiOriginals.get(node);
+  if (saved && node.nodeValue === saved.en) node.nodeValue = saved.th;
+}
+
+function eachLangNode(root, visit) {
+  if (root.nodeType === 3) return visit(root);
+  if (root.nodeType !== 1) return;
+  const walker = document.createTreeWalker(root, 5); // elements and text
+  for (let node = root; node; node = walker.nextNode()) {
+    if (node.nodeType === 3) visit(node);
+    else LANG_ATTRIBUTES.forEach(name => { const attr = node.getAttributeNode(name); if (attr) visit(attr); });
+  }
+}
+
+const langObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(changes => {
+  refreshPersonNames();
+  changes.forEach(change => {
+    if (change.type === 'childList') change.addedNodes.forEach(node => { if (node.isConnected) eachLangNode(node, translateNode); });
+    else if (change.type === 'characterData') translateNode(change.target);
+    else { const attr = change.target.getAttributeNode(change.attributeName); if (attr) translateNode(attr); }
+  });
+  langObserver.takeRecords(); // our own edits
+});
+
+function syncScreenLanguage() {
+  if (!langObserver) return;
+  langObserver.disconnect();
+  if (currentAppLang !== 'en') return eachLangNode(document.documentElement, restoreNode);
+  refreshPersonNames();
+  eachLangNode(document.documentElement, translateNode);
+  langObserver.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: LANG_ATTRIBUTES });
+}
+
+// Browser dialogs are not part of the page, so the observer cannot reach them.
+if (typeof window !== 'undefined') ['confirm', 'prompt'].forEach(name => {
+  const native = window[name]?.bind(window);
+  if (native) window[name] = (message, ...rest) => native(currentAppLang === 'en' ? tText(message) : message, ...rest);
+});
+
 function toggleAppLanguage(lang) {
   currentAppLang = lang || (currentAppLang === 'th' ? 'en' : 'th');
   localStorage.setItem('dbo_app_lang_v1', currentAppLang);
-  applyAppLanguageUI();
+  syncScreenLanguage();
   if (typeof updateHeaderProfileUI === 'function') updateHeaderProfileUI();
+  if (typeof updateNotificationPermissionUI === 'function') updateNotificationPermissionUI();
   if (typeof renderParentView === 'function') renderParentView();
   if (typeof renderWeeklyScheduleView === 'function') renderWeeklyScheduleView();
-  if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
-  if (typeof renderMasterCalendarGrid === 'function') renderMasterCalendarGrid();
+  refreshAllViews();
 }
 
 function applyAppLanguageUI() {
@@ -664,31 +697,6 @@ function applyAppLanguageUI() {
     if (inp) inp.placeholder = ph;
   });
 
-  // Translate navigation tabs & core labels directly by ID
-  const setSpan = (id, key) => {
-    const el = document.querySelector(`#${id} span`);
-    if (el) el.textContent = tLang(key);
-  };
-  setSpan('nav-calendar', 'nav_calendar');
-  setSpan('nav-m-calendar', 'nav_calendar');
-  setSpan('nav-daily-attendance', 'nav_today_class');
-  setSpan('nav-m-daily-attendance', 'nav_today_class_short');
-  setSpan('nav-renew-payment', 'nav_renew');
-  setSpan('nav-m-renew-payment', 'nav_renew');
-  setSpan('nav-register-new', 'nav_register');
-  setSpan('nav-m-register-new', 'nav_register_short');
-  setSpan('nav-coach-board', 'nav_coach_board');
-  setSpan('nav-m-coach-board', 'nav_coach_board_short');
-  setSpan('nav-coach-roster', 'nav_coach_panel');
-  setSpan('nav-m-coach-roster', 'nav_coach_panel');
-  setSpan('pcat-btn-history', 'cat_history');
-  setSpan('pcat-btn-growth', 'cat_growth');
-  setSpan('pcat-btn-classmates', 'cat_classmates');
-  setSpan('pcat-btn-schedule', 'cat_schedule');
-  setSpan('btnParentLogoutBottom', 'logout_this_device');
-  setSpan('btnParentLogoutAllDevices', 'logout_all_devices');
-
-  // Top Bar elements
   const demoBadge = document.querySelector('.demo-banner span');
   if (demoBadge) demoBadge.textContent = tLang('header_demo_badge');
   const testDemoBanner = document.getElementById('testDemoModeBanner');
@@ -711,11 +719,6 @@ function applyAppLanguageUI() {
   if (loginTodaySpan) loginTodaySpan.textContent = tLang('login_today_btn');
 
   // Dashboard static cards & headers
-  const studentHeading = document.querySelector('[data-i18n="student_info_heading"]');
-  if (studentHeading) studentHeading.textContent = tLang('student_info_heading');
-  const athleteModalBtnSpan = document.querySelector('[data-i18n="athlete_modal_btn"]');
-  if (athleteModalBtnSpan) athleteModalBtnSpan.textContent = tLang('athlete_modal_btn');
-
   // Quota card labels
   const isLoggedMonthly = (typeof loggedInStudent !== 'undefined' && loggedInStudent && loggedInStudent.courseType === 'monthly');
   const quotaHeaderLabel = document.getElementById('dash-quota-card-title') || document.querySelector('.player-quota .text-nike-ink.uppercase');
@@ -727,27 +730,6 @@ function applyAppLanguageUI() {
   const quotaUnitLabel = document.getElementById('dash-quota-unit') || document.querySelector('.player-quota .text-sm.font-bold.text-nike-mute');
   if (quotaUnitLabel) quotaUnitLabel.textContent = tLang('sessions_unit');
 
-  // Attendance history table headers
-  const historyHeaders = document.querySelectorAll('#parentCatPanel-history thead th');
-  if (historyHeaders.length >= 5) {
-    historyHeaders[0].textContent = tLang('history_th_date');
-    historyHeaders[1].textContent = tLang('history_th_class');
-    historyHeaders[2].textContent = tLang('history_th_status');
-    historyHeaders[3].textContent = tLang('history_th_deduct');
-    historyHeaders[4].textContent = tLang('history_th_remain');
-  }
-
-  // Attendance history accordion hint
-  const accHint = document.getElementById('parentHistoryAccordionHint');
-  if (accHint) {
-    const accBody = document.getElementById('parentHistoryAccordionBody');
-    const isAccOpen = accBody && !accBody.classList.contains('hidden');
-    accHint.textContent = isAccOpen ? tLang('history_tap_hide') : tLang('history_tap_view');
-  }
-
-  // Sibling Course Renew Picker Title
-  const renewSibTitle = document.querySelector('#renewSiblingPickerTitle span');
-  if (renewSibTitle) renewSibTitle.textContent = tLang('renew_sibling_picker_title');
 
   // Sibling Modal Static Labels
   const sibModalH2 = document.querySelector('#siblingSelectModal [data-i18n="sibling_modal_title"]');
@@ -764,18 +746,6 @@ function applyAppLanguageUI() {
   if (bankHolderShortEl) bankHolderShortEl.textContent = tLang('bank_account_holder_short');
   const bankAccountNameLabel = document.querySelector('[data-i18n="bank_account_name_label"]');
   if (bankAccountNameLabel) bankAccountNameLabel.textContent = tLang('bank_account_name_label');
-
-  // Calendar Header for Parents & Public
-  const calTabH2 = document.getElementById('calendarTabHeaderTitle');
-  if (calTabH2 && (typeof currentStaff === 'undefined' || !currentStaff || !isCoachAuth || currentStaff.isAssistant)) {
-    calTabH2.textContent = tLang('cal_header_title');
-  }
-  const calTabSub = document.getElementById('calendarTabHeaderSubtitle');
-  if (calTabSub && (typeof currentStaff === 'undefined' || !currentStaff || !isCoachAuth || currentStaff.isAssistant)) {
-    calTabSub.textContent = tLang('cal_header_subtitle');
-  }
-  const btnSubViewGCalSpan = document.querySelector('#btnSubViewGCal span');
-  if (btnSubViewGCalSpan) btnSubViewGCalSpan.textContent = tLang('cal_header_title');
 
   // Curriculum Main Section Heading
   const currHeadingSpan = document.querySelector('#weeklyScheduleCardsContainer')?.previousElementSibling?.previousElementSibling?.querySelector('h3 span');
@@ -821,33 +791,6 @@ function applyAppLanguageUI() {
   if (clearBtn) {
     const cSpan = clearBtn.querySelector('span');
     if (cSpan) cSpan.textContent = tLang('board_tool_clear');
-  }
-
-  // Single-child card action buttons
-  const renewSingleBtn = document.querySelector('.player-quota button[onclick*="renew-payment"] span');
-  if (renewSingleBtn) renewSingleBtn.textContent = tLang('btn_renew_course');
-  const attendSingleBtn = document.querySelector('#hasNormalClassActions button[onclick*="attending"] span');
-  if (attendSingleBtn) attendSingleBtn.textContent = tLang('btn_attend_today');
-  const leaveSingleBtn = document.querySelector('#hasNormalClassActions button[onclick*="openLeaveModal"] span');
-  if (leaveSingleBtn) leaveSingleBtn.textContent = tLang('btn_leave_today');
-
-  // Category Tab Headings
-  const classmateHeadings = document.querySelectorAll('#parentCatPanel-classmates h4 span:last-child');
-  if (classmateHeadings.length >= 2) {
-    classmateHeadings[0].textContent = tLang('classmates_attending_title');
-    classmateHeadings[1].textContent = tLang('classmates_leave_title');
-  }
-
-  // Sports science title
-  const ssHeading = document.querySelector('#parentCatPanel-growth h4 span:last-child');
-  if (ssHeading) ssHeading.textContent = tLang('sports_science_heading');
-
-  // Push Notification Badge
-  const pushBadge = document.getElementById('pushStatusBadge');
-  if (pushBadge) {
-    if (pushBadge.textContent.includes('แจ้งเตือน') || pushBadge.textContent.includes('Alerts')) {
-      pushBadge.textContent = isEn ? 'Alerts Active' : 'เปิดแจ้งเตือนแล้ว';
-    }
   }
 
   // Calculate Fee Display in Registration
@@ -955,7 +898,7 @@ function acceptPdpaConsent() {
 // ========================================================
 // 4. Logout All Devices (Revoke Session Across All Phones/iPads)
 // ========================================================
-function parentLogoutAllDevices() {
+async function parentLogoutAllDevices() {
   if (!loggedInStudent) {
     if (typeof parentLogout === 'function') parentLogout();
     return;
@@ -964,6 +907,11 @@ function parentLogoutAllDevices() {
   const family = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
   const names = family.map(s => `น้อง ${s.name}`).join(', ');
   if (!confirm(`ยืนยัน "ออกจากระบบทุกเครื่อง (Logout All Devices)" สำหรับบัญชีของ ${names} หรือไม่?\n\nมือถือและ iPad ทุกเครื่องที่ล็อกอินค้างไว้จะถูกบังคับออกจากระบบทันที`)) {
+    return;
+  }
+
+  if (isCloudMode() && !(await callAuthApi('logout_all', {}))?.ok) {
+    showToast('ออกจากระบบทุกเครื่องไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');
     return;
   }
 
@@ -977,11 +925,7 @@ function parentLogoutAllDevices() {
   localStorage.setItem('dbo_students_v14', JSON.stringify(students));
   localStorage.setItem('dbo_my_device_login_ts', String(revokeTs - 5000));
 
-  if (typeof saveState === 'function') {
-    saveState(true, `ผู้ปกครองสั่งออกจากระบบทุกเครื่อง (Logout All Devices): ${names}`, true);
-  }
-
-  // Broadcast real-time revocation via MQTT & BroadcastChannel
+  // Other tabs leave now; other devices leave on their next sync
   const revokePayload = {
     senderId: window.dboClientId || 'dbo_peer',
     type: 'FORCE_LOGOUT_ALL_DEVICES',
@@ -990,9 +934,6 @@ function parentLogoutAllDevices() {
     revokedAt: revokeTs
   };
 
-  if (typeof publishToMqttBrokers === 'function') {
-    publishToMqttBrokers(REALTIME_SYNC_TOPIC, revokePayload);
-  }
   if (window.dboRealtimeBC) {
     try { window.dboRealtimeBC.postMessage(revokePayload); } catch (e) {}
   }
@@ -1147,18 +1088,3 @@ function closeSlipSubmissionReceiptModal() {
   document.getElementById('slipReceiptConfirmationModal')?.classList.add('hidden');
 }
 
-// ========================================================
-// 7. EMVCo PromptPay Dynamic Amount QR Generator (Client-Side)
-// ========================================================
-// Generates a dynamic QR image URL with exact amount badge for renewal checkout
-function updateDynamicPromptPayQrDisplay(amountNum, packageName) {
-  const amt = Number(amountNum || 0);
-  const amountBanner = document.getElementById('qrExactAmountBadge');
-  if (amountBanner) {
-    amountBanner.textContent = `ยอดโอนตามแพ็กเกจ: ${amt.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`;
-  }
-  const pkgLabel = document.getElementById('qrSelectedPackageNameLabel');
-  if (pkgLabel && packageName) {
-    pkgLabel.textContent = packageName;
-  }
-}

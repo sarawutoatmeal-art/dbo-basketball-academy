@@ -31,7 +31,7 @@ dbo-basketball-app/
     ├── state/                   # ระบบจัดการสถานะและซิงค์ข้อมูล
     │   ├── store.js             # ตัวแปรสถานะส่วนกลาง, LocalStorage & Import/Export
     │   ├── siblingSync.js       # ระบบรวมสิทธิ์พี่น้อง (Pooled Quota) & ลิงก์เบอร์เดียวแยกคอร์ส
-    │   └── cloudSync.js         # Real-Time Multi-Device Sync (MQTT WebSocket & Vercel API)
+    │   └── cloudSync.js         # Real-Time Multi-Device Sync (Vercel API)
     │
     ├── modules/                 # ฟังก์ชันการทำงานแยกตามส่วนการใช้งาน (Domain Modules)
     │   ├── auth.js              # ระบบล็อกอินเบอร์โทรผู้ปกครอง & รหัสผ่านทีมโค้ช

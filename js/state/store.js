@@ -51,16 +51,6 @@ delete deletedStudentIds['58'];
 delete deletedStudentIds['59'];
 localStorage.setItem('dbo_deleted_students_v16', JSON.stringify(deletedStudentIds));
 
-// Sanitize assistantCoaches so parent phone 0612182195 is never hijacked as coach
-if (Array.isArray(assistantCoaches)) {
-  assistantCoaches.forEach(a => {
-    if ((a.phone || '').replace(/[^\d]/g, '') === '0612182195') {
-      a.phone = '0900000002';
-      a.name = 'ผู้ช่วยโค้ชคนที่ 2';
-    }
-  });
-  localStorage.setItem('dbo_assistant_coaches_v14', JSON.stringify(assistantCoaches));
-}
 let processedSlipIds = JSON.parse(localStorage.getItem('dbo_processed_slips_v16')) || {};
 let lastSubmittedAt = parseInt(localStorage.getItem('dbo_last_submitted_at_v16') || '0', 10);
 let lastSubmittedBy = localStorage.getItem('dbo_last_submitted_by_v16') || '';

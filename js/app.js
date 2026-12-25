@@ -13,45 +13,47 @@ function switchTab(tabName, options = {}) {
       tabName = 'parent-portal';
     }
     sessionStorage.removeItem('dbo_active_tab');
-  } else if (tabName === 'coach-roster' && !isCoachAuth) {
-    showToast('เฉพาะโค้ชและทีมงานเท่านั้นที่มีสิทธิ์เข้าใช้งานหน้านี้');
-    switchTab('parent-portal');
-    return;
+  } else {
+    tabName = resolveTabForRole(tabName);
   }
 
-  const tabs = ['parent-portal', 'daily-attendance', 'renew-payment', 'register-new', 'calendar', 'coach-board', 'coach-roster'];
-  
-  if (!tabs.includes(tabName)) tabName = 'parent-portal';
+  const tabs = ['parent-portal', 'daily-attendance', 'renew-payment', 'register-new', 'calendar', 'coach-board', 'coach-roster', 'finance', 'growth'];
+
   if (authed) {
     sessionStorage.setItem('dbo_active_tab', tabName);
   }
+  // Parents reach the coach board from the growth page, so that menu item stays lit
+  const navTab = tabName === 'coach-board' && !isCoachAuth ? 'growth' : tabName;
 
   tabs.forEach(t => {
     const sec = document.getElementById(`tab-${t}`);
     const navBtn = document.getElementById(`nav-${t}`);
     const navMBtn = document.getElementById(`nav-m-${t}`);
 
-    if (t === tabName) {
-      if (sec) sec.classList.remove('hidden');
+    if (sec) sec.classList.toggle('hidden', t !== tabName);
+    navBtn?.setAttribute?.('aria-current', t === navTab ? 'page' : 'false');
+    navMBtn?.setAttribute?.('aria-current', t === navTab ? 'page' : 'false');
+    if (t === navTab) {
       if (navBtn) { navBtn.classList.add('active'); navBtn.classList.remove('inactive'); }
       if (navMBtn) { navMBtn.classList.add('active'); }
     } else {
-      if (sec) sec.classList.add('hidden');
       if (navBtn) { navBtn.classList.remove('active'); navBtn.classList.add('inactive'); }
       if (navMBtn) { navMBtn.classList.remove('active'); }
     }
   });
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (tabName === 'parent-portal') renderNextTraining();
   if (tabName === 'daily-attendance') {
     renderTrainingWeek();
     renderDailyAttendanceBoard();
   }
   if (tabName === 'calendar') {
-    if (typeof updateCourtCalendarRoleVisibility === 'function') updateCourtCalendarRoleVisibility();
-    if (typeof renderCourtExpenseStatement === 'function') renderCourtExpenseStatement();
-    if (typeof renderMasterCalendar === 'function') renderMasterCalendar();
+    if (typeof renderMasterCalendarGrid === 'function') renderMasterCalendarGrid();
+    if (typeof renderWeeklyScheduleView === 'function') renderWeeklyScheduleView();
+  }
+  if (tabName === 'finance') {
+    renderPendingSlips();
+    switchFinanceTab();
   }
   if (tabName === 'coach-board') {
     if (typeof initCoachBoard === 'function') initCoachBoard();
@@ -59,18 +61,35 @@ function switchTab(tabName, options = {}) {
   if (tabName === 'coach-roster') {
     if (typeof renderCoachRosterTable === 'function') renderCoachRosterTable();
     if (typeof renderParentRegistrations === 'function') renderParentRegistrations();
-    if (typeof renderPendingSlips === 'function') renderPendingSlips();
   }
   lucide.createIcons();
 }
 
-function handlePortalTabClick() {
-  switchTab('parent-portal');
+// Send old or off-limits page names to the page that now does that job
+function resolveTabForRole(tabName) {
+  if (isCoachAuth) {
+    if (tabName === 'finance' && !isHeadCoach()) {
+      showToast('หน้าการเงินเปิดได้เฉพาะหัวหน้าโค้ช');
+      return 'daily-attendance';
+    }
+    return ['coach-roster', 'calendar', 'finance', 'coach-board', 'register-new'].includes(tabName) ? tabName : 'daily-attendance';
+  }
+  if (tabName === 'coach-roster' || tabName === 'finance') {
+    showToast('เฉพาะโค้ชและทีมงานเท่านั้นที่มีสิทธิ์เข้าใช้งานหน้านี้');
+    return 'parent-portal';
+  }
+  return ['calendar', 'growth', 'renew-payment', 'coach-board', 'register-new'].includes(tabName) ? tabName : 'parent-portal';
+}
+
+// Dot on a menu item while something there waits for the head coach
+function setNavPending(tabName, count) {
+  ['nav-', 'nav-m-'].forEach(prefix => {
+    document.getElementById(prefix + tabName)?.classList.toggle('has-pending', count > 0 && isHeadCoach());
+  });
 }
 
 // Global View Refresh Helper
 function refreshAllViews() {
-  renderNextTraining();
   renderTrainingWeek();
   if (isCoachAuth) {
     if (typeof updateSessionDateDisplay === 'function') updateSessionDateDisplay();
@@ -85,9 +104,8 @@ function refreshAllViews() {
     if (typeof renderParentView === 'function') renderParentView();
   }
   if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
-  if (typeof updateCourtCalendarRoleVisibility === 'function') updateCourtCalendarRoleVisibility();
   if (typeof renderMasterCalendarGrid === 'function') renderMasterCalendarGrid();
-  if (typeof renderCourtExpenseStatement === 'function') renderCourtExpenseStatement();
+  if (isHeadCoach()) switchFinanceTab();
   if (typeof updateInstallButtonVisibility === 'function') updateInstallButtonVisibility();
   if (typeof applyAppLanguageUI === 'function') applyAppLanguageUI();
   lucide.createIcons();
@@ -177,17 +195,15 @@ window.addEventListener('DOMContentLoaded', () => {
   if (typeof updateHeaderProfileUI === 'function') updateHeaderProfileUI();
   if (typeof updateNotificationPermissionUI === 'function') updateNotificationPermissionUI();
   if (typeof renderMasterCalendar === 'function') renderMasterCalendar();
-  if (typeof renderCourtExpenseStatement === 'function') renderCourtExpenseStatement();
   if (typeof renderWeeklyScheduleView === 'function') renderWeeklyScheduleView();
   if (typeof renderPendingSlips === 'function') renderPendingSlips();
   if (typeof renderParentRegistrations === 'function') renderParentRegistrations();
   if (typeof renderTeachingRecordsList === 'function') renderTeachingRecordsList();
   if (typeof renderDailyAttendanceBoard === 'function') renderDailyAttendanceBoard();
-  if (typeof updateCourtCalendarRoleVisibility === 'function') updateCourtCalendarRoleVisibility();
   if (typeof renderMasterCalendarGrid === 'function') renderMasterCalendarGrid();
-  if (typeof renderCourtExpenseStatement === 'function') renderCourtExpenseStatement();
   if (typeof updateInstallButtonVisibility === 'function') updateInstallButtonVisibility();
   if (typeof applyAppLanguageUI === 'function') applyAppLanguageUI();
+  syncScreenLanguage();
   lucide.createIcons();
 
   // Background sync for Web Push Subscription if permission already granted
@@ -236,6 +252,11 @@ function initAccessibleModals() {
   let lastTriggerEl = null;
 
   document.addEventListener('click', (e) => {
+    // The records "more" menu floats over the list: a tap outside it or on one of its actions closes it
+    document.querySelectorAll('.compact-record-actions details[open]').forEach(menu => {
+      if (!menu.contains(e.target) || e.target.closest('button')) menu.open = false;
+    });
+
     const btn = e.target && e.target.closest ? e.target.closest('button, a, summary, [tabindex]') : null;
     if (btn && !btn.closest('[id$="Modal"]')) {
       lastTriggerEl = btn;
@@ -291,7 +312,7 @@ function initAccessibleModals() {
 
     if (e.key === 'Escape') {
       if (activeModal.id === 'pdpaConsentModal') return;
-      const closeBtn = dialog.querySelector('button[onclick*="close"], button[aria-label*="ปิด"]');
+      const closeBtn = dialog.querySelector('button[onclick*="close"], button[aria-label*="ปิด"], button[aria-label^="Close"]');
       if (closeBtn) {
         e.preventDefault();
         closeBtn.click();

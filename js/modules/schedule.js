@@ -75,31 +75,6 @@ function getDayCurriculumDetails(dateKey, dayOfWeek) {
   };
 }
 
-function getNextTrainingSessionDetails() {
-  const todayStr = (typeof getTodayDateKey === 'function') ? getTodayDateKey() : new Date().toISOString().slice(0, 10);
-  const today = new Date(todayStr + 'T12:00:00');
-  const dayNames = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
-  const monthShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-
-  for (let offset = 0; offset <= 31; offset++) {
-    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
-    const session = getTrainingDay(date);
-    if (!session.kind || session.kind === 'canceled') continue;
-    const cur = getDayCurriculumDetails(session.dateKey, session.weekday);
-    const prefix = offset === 0 ? 'วันนี้ · ' : offset === 1 ? 'พรุ่งนี้ · ' : '';
-    return {
-      dateKey: session.dateKey,
-      weekday: session.weekday,
-      dateLabel: `${prefix}${dayNames[session.weekday]}ที่ ${date.getDate()} ${monthShort[date.getMonth()]}`,
-      time: session.time || (session.isSaturday ? '16:00 - 17:30 น.' : '17:30 - 19:30 น.'),
-      title: session.title,
-      topic: cur.topic,
-      coaches: cur.coaches
-    };
-  }
-  return null;
-}
-
 function getThisWeeksDatesMap() {
   const todayStr = (typeof getTodayDateKey === 'function') ? getTodayDateKey() : new Date().toISOString().slice(0, 10);
   const parts = todayStr.split('-');
@@ -108,13 +83,11 @@ function getThisWeeksDatesMap() {
   // Anchor to Monday of current week (if Sunday, use upcoming Monday)
   const diffToMon = (day === 0) ? 1 : (1 - day);
   const monDate = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() + diffToMon);
-  const thaiMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
   const makeInfo = (offsetDays) => {
     const d = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + offsetDays);
     const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const thaiDateLabel = `${d.getDate()} ${thaiMonthsShort[d.getMonth()]} ${d.getFullYear() + 543}`;
-    return { dateObj: d, dateKey, thaiDateLabel };
+    return { dateObj: d, dateKey };
   };
 
   return {
@@ -125,119 +98,35 @@ function getThisWeeksDatesMap() {
   };
 }
 
-function toggleWeeklyCurriculumDetails(dayKey, btn) {
-  let card = btn ? btn.closest('.card-clean') : null;
-  let details = card ? card.querySelector('.curriculum-details-box') : document.getElementById(`curriculumDetails-${dayKey}`);
-  let chevron = card ? card.querySelector('.curriculum-chevron-icon') : document.getElementById(`iconCurriculumChevron-${dayKey}`);
-  let label = card ? card.querySelector('.curriculum-toggle-label') : document.getElementById(`labelToggleCurriculum-${dayKey}`);
-
-  if (!details) {
-    details = document.getElementById(`curriculumDetails-${dayKey}`);
-  }
-  if (!details) return;
-
-  const isHidden = details.classList.contains('hidden');
-  details.classList.toggle('hidden', !isHidden);
-  if (chevron) {
-    chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
-  }
-  if (label) {
-    const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
-    label.textContent = isHidden ? (isEn ? 'Hide Topics ▴' : 'ซ่อนหัวข้อ ▴') : (isEn ? 'View Topics ▾' : 'ดูหัวข้อฝึกซ้อม ▾');
-  }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
-}
-
-function buildWeeklyScheduleCardsHtml(allowCoachEditButton = true) {
-  const isCoach = Boolean((typeof isCoachAuth !== 'undefined' && isCoachAuth) || (typeof currentStaff !== 'undefined' && currentStaff));
+function buildWeeklyScheduleHtml() {
   const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
-  const weekMap = getThisWeeksDatesMap();
-  const days = [
-    { key: 'mon', dayOfWeek: 1, dayName: isEn ? 'Monday' : 'วันจันทร์', time: isEn ? '5:30 PM - 7:30 PM' : '17:30 - 19:30 น.', color: 'amber', badge: isEn ? 'Regular (Mon/Tue/Thu)' : 'คลาสปกติ (จ./อ./พฤ.)' },
-    { key: 'tue', dayOfWeek: 2, dayName: isEn ? 'Tuesday' : 'วันอังคาร', time: isEn ? '5:30 PM - 7:30 PM' : '17:30 - 19:30 น.', color: 'amber', badge: isEn ? 'Regular (Mon/Tue/Thu)' : 'คลาสปกติ (จ./อ./พฤ.)' },
-    { key: 'thu', dayOfWeek: 4, dayName: isEn ? 'Thursday' : 'วันพฤหัสบดี', time: isEn ? '5:30 PM - 7:30 PM' : '17:30 - 19:30 น.', color: 'amber', badge: isEn ? 'Regular (Mon/Tue/Thu)' : 'คลาสปกติ (จ./อ./พฤ.)' },
-    { key: 'sat', dayOfWeek: 6, dayName: isEn ? 'Saturday' : 'วันเสาร์', time: isEn ? '4:00 PM - 5:30 PM' : '16:00 - 17:30 น.', color: 'indigo', badge: 'Basic Coach Oat' }
-  ];
+  const locale = isEn ? 'en-GB' : 'th-TH';
+  const todayKey = getTodayDateKey();
 
-  const safeEsc = (str) => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
-
-  return days.map(d => {
-    const wInfo = weekMap[d.key];
-    const override = (typeof calendarDayOverrides !== 'undefined' && calendarDayOverrides && wInfo)
-      ? calendarDayOverrides[wInfo.dateKey]
-      : null;
-    const isCanceled = Boolean(override && override.status === 'canceled');
-    const cur = (wInfo && typeof getDayCurriculumDetails === 'function')
-      ? getDayCurriculumDetails(wInfo.dateKey, d.dayOfWeek)
-      : ((weeklySchedule && weeklySchedule[d.key]) || defaultWeeklySchedule[d.key]);
-
-    const isIndigo = d.color === 'indigo';
-    const borderClass = isCanceled
-      ? 'border-rose-200 bg-rose-50/50 opacity-75'
-      : 'border-nike-hairlineSoft bg-white';
-    const textClass = isCanceled ? 'text-rose-800 line-through' : 'text-[#241044]';
-    const badgeClass = isCanceled
-      ? 'bg-rose-100 text-rose-800 border-rose-300'
-      : 'bg-nike-cloud text-nike-ink border-nike-hairlineSoft';
-    
-    let dateStr = '';
-    if (wInfo) {
-      if (isEn) {
-        const dObj = new Date(wInfo.dateKey + 'T12:00:00');
-        const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        dateStr = `${d.dayName}, ${dObj.getDate()} ${monthsEn[dObj.getMonth()]} ${dObj.getFullYear()}`;
-      } else {
-        dateStr = `${d.dayName}ที่ ${wInfo.thaiDateLabel}`;
-      }
-    } else {
-      dateStr = d.dayName;
-    }
-
-    const gymLabel = isEn ? 'Techawit School Gym' : 'โรงยิม รร.เตชะวิทย์';
-    const timeLabel = isEn ? `Time: ${d.time}` : `เวลา: ${d.time}`;
-    const canceledBadge = isEn ? 'Class Canceled' : 'งดคลาสซ้อม';
-    const editBtnText = isEn ? 'Edit' : 'แก้ไข';
+  return Object.values(getThisWeeksDatesMap()).map(({ dateObj, dateKey }) => {
+    const session = getTrainingDay(dateObj);
+    const isOff = session.kind === 'canceled' || session.kind === 'activity';
+    const override = calendarDayOverrides[dateKey];
+    const cur = getDayCurriculumDetails(dateKey, session.weekday);
+    // Topics are written "headline — details"; the details open with the day
+    const headline = session.kind === 'canceled' ? (isEn ? 'Class canceled' : 'งดคลาส')
+      : session.kind === 'activity' ? session.title
+      : cur.topic.split(' — ')[0];
+    const time = isEn ? String(session.time || '').replace(/\s*น\.$/, '') : session.time;
+    const meta = [time, isOff ? override?.reason : cur.coaches].filter(text => text && text !== headline).join(' · ');
+    const dateLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateObj);
 
     return `
-      <div class="card-clean p-3.5 sm:p-4 rounded-2xl border ${borderClass} space-y-2.5 shadow-2xs">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5 flex-wrap">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full ${isCanceled ? 'bg-rose-500' : (isIndigo ? 'bg-indigo-600' : 'bg-[#DEB95B]')}"></span>
-              <h4 class="text-sm sm:text-base font-extrabold ${textClass}">${dateStr}</h4>
-            </div>
-            <p class="text-xs font-mono font-medium text-slate-600 mt-1 flex items-center gap-1.5 flex-wrap">
-              <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3 text-slate-400"></i> ${timeLabel}</span>
-              <span>•</span>
-              <span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-slate-400"></i> ${gymLabel}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}">${isCanceled ? canceledBadge : d.badge}</span>
-            ${(isCoach && allowCoachEditButton) ? `<button type="button" onclick="openDayScheduleModal('${wInfo ? wInfo.dateKey : ''}')" class="hit-44 h-7 px-2.5 rounded-md text-xs font-semibold bg-[#241044] text-white hover:bg-[#38196B] cursor-pointer inline-flex items-center gap-1"><i data-lucide="edit-3" class="w-3 h-3"></i><span>${editBtnText}</span></button>` : ''}
-          </div>
-        </div>
-
-        <!-- Minimal Toggle Button: Slim quiet link with 44px hit area -->
-        <div class="flex items-center justify-between">
-          <button type="button" onclick="toggleWeeklyCurriculumDetails('${d.key}', this)" class="hit-44 h-8 px-2.5 rounded-lg text-xs font-medium bg-white/80 hover:bg-white text-slate-700 border border-slate-200/80 inline-flex items-center gap-1.5 cursor-pointer transition-colors">
-            <span class="curriculum-toggle-label">${isEn ? 'View Topics ▾' : 'ดูหัวข้อฝึกซ้อม ▾'}</span>
-            <i data-lucide="chevron-down" class="curriculum-chevron-icon w-3.5 h-3.5 text-slate-500 transition-transform duration-200"></i>
-          </button>
-        </div>
-
-        <!-- Collapsible Content -->
-        <div id="curriculumDetails-${d.key}" class="curriculum-details-box hidden pt-1 transition-all">
-          ${isCanceled
-            ? `<p class="text-xs text-rose-700 font-semibold bg-white p-2.5 rounded-xl border border-rose-200 flex items-center gap-1.5"><i data-lucide="ban" class="w-4 h-4 text-rose-500 flex-shrink-0"></i> <span>${isEn ? 'Class canceled today' : 'งดคลาสฝึกซ้อมในวันนี้'} (${safeEsc((override && override.note) || (isEn ? 'Per calendar notice' : 'ตามประกาศในปฏิทิน'))})</span></p>`
-            : `<div class="text-xs text-slate-800 font-medium leading-relaxed bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs space-y-1.5">
-                 <div><strong class="text-[#241044]">${isEn ? 'Training Topic:' : 'หัวข้อซ้อม:'}</strong> ${safeEsc(cur.topic)}</div>
-                 <div class="text-[11px] text-slate-500 flex items-center gap-1.5 pt-0.5"><i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400"></i> <span>${isEn ? 'Coaches:' : 'โค้ชผู้ฝึกสอน:'} ${safeEsc(cur.coaches)}</span></div>
-               </div>`
-          }
-        </div>
-      </div>
-    `;
+      <button type="button" class="week-row" data-class-status="${session.kind}"${dateKey === todayKey ? ' aria-current="date"' : ''}
+        onclick="openCalendarDayModal(${dateObj.getDate()}, ${session.weekday}, ${session.isSaturday}, ${session.isNormal}, '${dateKey}', true)">
+        <span class="sr-only">${dateLabel}</span>
+        <span class="week-row-date" aria-hidden="true">${new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(dateObj)}<strong>${dateObj.getDate()}</strong></span>
+        <span class="week-row-info">
+          <strong>${escapeHtml(headline)}</strong>
+          <span>${escapeHtml(meta)}</span>
+        </span>
+        <i data-lucide="chevron-right" aria-hidden="true"></i>
+      </button>`;
   }).join('');
 }
 
@@ -262,12 +151,7 @@ function renderWeeklyScheduleView() {
 
   const container = document.getElementById('weeklyScheduleCardsContainer');
   if (container) {
-    container.innerHTML = buildWeeklyScheduleCardsHtml(true);
-  }
-
-  const parentList = document.getElementById('parentWeeklyCurriculumList');
-  if (parentList) {
-    parentList.innerHTML = buildWeeklyScheduleCardsHtml(false);
+    container.innerHTML = buildWeeklyScheduleHtml();
   }
 
   if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -369,6 +253,11 @@ function stepMasterCalendarMonth(step) {
   renderMasterCalendarGrid();
 }
 
+function changeMasterCalendarMonth(value) {
+  [currentMasterCalYear, currentMasterCalMonth] = value.split('-').map(Number);
+  renderMasterCalendarGrid();
+}
+
 function jumpToCurrentMasterCalendarMonth() {
   [currentMasterCalYear, currentMasterCalMonth] = getTodayDateKey().split('-').map(Number);
   renderMasterCalendarGrid();
@@ -416,6 +305,7 @@ function getTrainingDay(date) {
 function renderNextTraining() {
   const card = document.getElementById('nextTrainingCard');
   if (!card) return;
+  const locale = typeof currentAppLang !== 'undefined' && currentAppLang === 'en' ? 'en-GB' : 'th-TH';
   const today = new Date(getTodayDateKey() + 'T12:00:00');
   for (let offset = 1; offset <= 31; offset++) {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
@@ -423,7 +313,7 @@ function renderNextTraining() {
     if (!session.kind || session.kind === 'canceled') continue;
 
     document.getElementById('nextTrainingDay').textContent = date.getDate();
-    document.getElementById('nextTrainingMonth').textContent = new Intl.DateTimeFormat('th-TH', { month: 'short' }).format(date);
+    document.getElementById('nextTrainingMonth').textContent = new Intl.DateTimeFormat(locale, { month: 'short' }).format(date);
     document.getElementById('nextTrainingTitle').textContent = session.title;
     document.getElementById('nextTrainingTime').textContent = session.time || '';
     const dateLabel = new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
@@ -469,22 +359,10 @@ function renderMasterCalendarGrid() {
   grid.innerHTML = '';
 
   const isEn = typeof currentAppLang !== 'undefined' && currentAppLang === 'en';
-  const labelEl = document.getElementById('calCurrentMonthLabel');
-  if (labelEl) {
-    if (isEn) {
-      const enMonths = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
-      ];
-      labelEl.innerText = `${enMonths[currentMasterCalMonth - 1]} ${currentMasterCalYear}`;
-    } else {
-      const monthNames = (typeof THAI_MONTHS_NAMES !== 'undefined') ? THAI_MONTHS_NAMES : [
-        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
-        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
-      ];
-      labelEl.innerText = `${monthNames[currentMasterCalMonth - 1]} ${currentMasterCalYear + 543}`;
-    }
-  }
+  const monthSelect = document.getElementById('calMonthSelect');
+  if (monthSelect) populateMonthSelect(monthSelect, currentMasterCalYear, currentMasterCalMonth);
+  const shownMonth = `${currentMasterCalYear}-${String(currentMasterCalMonth).padStart(2, '0')}`;
+  document.getElementById('btnCalCurrentMonth')?.classList.toggle('hidden', getTodayDateKey().startsWith(shownMonth));
 
   // Update Weekday Headers (Sun-Sat)
   const weekdayHeaderDivs = document.querySelectorAll('.calendar-weekdays > div');
@@ -493,8 +371,6 @@ function renderMasterCalendarGrid() {
     weekdayHeaderDivs.forEach((div, i) => { div.textContent = daysArr[i]; });
   }
 
-  const btnCurMonth = document.getElementById('btnCalCurrentMonth');
-  if (btnCurMonth) btnCurMonth.textContent = isEn ? 'Current Month' : 'เดือนปัจจุบัน';
 
   const totalDays = new Date(currentMasterCalYear, currentMasterCalMonth, 0).getDate();
   const firstDayDateObj = new Date(currentMasterCalYear, currentMasterCalMonth - 1, 1);

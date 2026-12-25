@@ -94,7 +94,7 @@ const coachBoardState = {
   initialized: false,
   courtMode: 'full',       // 'full' | 'half' | 'landscape'
   tool: 'move',            // 'move' | 'arrow' | 'dribble' | 'screen' | 'pen'
-  strokeColor: '#FFFFFF',  // Crisp white tactical lines matching screenshot
+  strokeColor: '#241044',  // DBO purple, readable on the ivory court
   offenseTheme: 'blue',    // Team A: Royal Blue (Photo 1 & 2)
   defenseTheme: 'red',     // Team B: Tactical Red (Photo 1 & 2)
   showDefense: true,
@@ -437,19 +437,19 @@ function applyCoachBoardPreset(presetKey) {
 
   if (presetKey === 'pick_roll') {
     coachBoardState.drawings.push(
-      { type: 'screen', color: '#DEB95B', points: [{ x: 420, y: 330 }, { x: 465, y: 370 }] },
-      { type: 'dribble', color: '#DEB95B', points: [{ x: 500, y: 380 }, { x: 370, y: 310 }, { x: 380, y: 180 }] },
-      { type: 'arrow', color: '#FFFFFF', points: [{ x: 420, y: 330 }, { x: 495, y: 165 }] }
+      { type: 'screen', color: '#8F6310', points: [{ x: 420, y: 330 }, { x: 465, y: 370 }] },
+      { type: 'dribble', color: '#8F6310', points: [{ x: 500, y: 380 }, { x: 370, y: 310 }, { x: 380, y: 180 }] },
+      { type: 'arrow', color: '#241044', points: [{ x: 420, y: 330 }, { x: 495, y: 165 }] }
     );
   } else if (presetKey === '5out') {
     coachBoardState.drawings.push(
-      { type: 'arrow', color: '#DEB95B', points: [{ x: 500, y: 400 }, { x: 785, y: 315 }] },
-      { type: 'arrow', color: '#FFFFFF', points: [{ x: 500, y: 400 }, { x: 500, y: 150 }] }
+      { type: 'arrow', color: '#8F6310', points: [{ x: 500, y: 400 }, { x: 785, y: 315 }] },
+      { type: 'arrow', color: '#241044', points: [{ x: 500, y: 400 }, { x: 500, y: 150 }] }
     );
   } else if (presetKey === 'cone_drill') {
     coachBoardState.showDefense = false;
     coachBoardState.drawings.push(
-      { type: 'dribble', color: '#DEB95B', points: [{ x: 500, y: 440 }, { x: 500, y: 365 }, { x: 370, y: 280 }, { x: 630, y: 220 }, { x: 390, y: 160 }, { x: 485, y: 115 }] }
+      { type: 'dribble', color: '#8F6310', points: [{ x: 500, y: 440 }, { x: 500, y: 365 }, { x: 370, y: 280 }, { x: 630, y: 220 }, { x: 390, y: 160 }, { x: 485, y: 115 }] }
     );
   } else {
     coachBoardState.showDefense = true;
@@ -719,6 +719,9 @@ function resizeAndRenderCoachBoardCanvas() {
   renderCoachBoardCanvas();
 }
 
+// Plays saved on the old dark court used white/gold lines, which vanish on ivory
+const COACH_BOARD_LEGACY_INK = { '#FFFFFF': '#241044', '#DEB95B': '#8F6310' };
+
 function renderCoachBoardCanvas() {
   const stage = document.getElementById('dboCoachBoardStage');
   const canvas = document.getElementById('dboCoachBoardCanvas');
@@ -751,13 +754,12 @@ function renderCoachBoardCanvas() {
     });
 
     ctx.save();
-    ctx.strokeStyle = stroke.color || '#DEB95B';
-    ctx.fillStyle = stroke.color || '#DEB95B';
+    const ink = COACH_BOARD_LEGACY_INK[stroke.color] || stroke.color || '#8F6310';
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 4;
 
     if (stroke.type === 'dribble') {
       ctx.setLineDash([10, 8]);

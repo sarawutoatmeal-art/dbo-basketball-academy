@@ -3,8 +3,6 @@
 // (Roster Table/Cards, Edit/Add Student, Adjust Quotas, Slip Approval, Assistant Coaches)
 // ========================================================
 
-let activeCoachSubTab = 'roster';
-
 function setCoachRosterViewMode(mode) {
   coachRosterViewMode = mode;
   localStorage.setItem('dbo_roster_view_mode_v2', mode);
@@ -22,44 +20,28 @@ function setCoachRosterViewMode(mode) {
 
 function filterCoachCategory(cat) {
   currentCoachFilter = cat;
-  const cats = ['all', 'regular', 'monthly', 'saturday', 'low', 'U8', 'U10', 'U12', 'U14', 'U16', 'U18'];
-  cats.forEach(c => {
-    const btn = document.getElementById(`btn-filter-${c}`);
-    btn?.setAttribute('aria-pressed', String(c === cat));
-  });
   renderCoachRosterTable();
 }
 
-function switchCoachSubTab(subTab) {
-  if (subTab === 'finance' && typeof currentStaff !== 'undefined' && currentStaff && currentStaff.isAssistant) {
-    subTab = 'roster';
-  }
-  activeCoachSubTab = subTab;
-  const rosterSec = document.getElementById('coachRosterViewSection');
-  const recordsSec = document.getElementById('coachRecordsViewSection');
-  const financeSec = document.getElementById('coachFinanceViewSection');
-  const btnRoster = document.getElementById('coachSubTabRoster');
-  const btnRecords = document.getElementById('coachSubTabRecords');
-  const btnFinance = document.getElementById('coachSubTabFinance');
+function toggleRosterCard(btn) {
+  const details = btn.parentElement.querySelector('.roster-details');
+  details.hidden = !details.hidden;
+  btn.setAttribute('aria-expanded', String(!details.hidden));
+}
 
-  const showingRecords = subTab === 'records';
-  const showingFinance = subTab === 'finance';
-  const showingRoster = !showingRecords && !showingFinance;
-
-  rosterSec?.classList.toggle('hidden', !showingRoster);
-  recordsSec?.classList.toggle('hidden', !showingRecords);
-  financeSec?.classList.toggle('hidden', !showingFinance);
-  btnRoster?.setAttribute('aria-pressed', String(showingRoster));
-  btnRecords?.setAttribute('aria-pressed', String(showingRecords));
-  btnFinance?.setAttribute('aria-pressed', String(showingFinance));
-  if (showingRecords) {
-    if (typeof renderTeachingRecordsList === 'function') renderTeachingRecordsList();
-  } else if (showingFinance) {
-    if (typeof renderAcademyFinanceView === 'function') renderAcademyFinanceView();
-  } else {
-    renderCoachRosterTable();
+function matchesRosterFilter(s, filter) {
+  const type = s.courseType || 'regular';
+  if (filter === 'all') return true;
+  if (filter === 'regular' || filter === 'saturday') return type === filter || type === 'both';
+  if (filter === 'monthly') return type === 'monthly';
+  if (filter === 'low') {
+    if (type === 'monthly') return getMonthlyCycleStatus(s).isDue;
+    const isRegularLow = (s.remaining ?? 0) <= 1;
+    const isSaturdayLow = (s.saturdayRemaining ?? 0) <= 1;
+    if (type === 'both') return isRegularLow || isSaturdayLow;
+    return type === 'saturday' ? isSaturdayLow : isRegularLow;
   }
-  lucide.createIcons();
+  return calculateAthleteAgeAndUCategory(s).uCategory === filter;
 }
 
 function buildCoachRosterQuotaBadge(s, isSaturdayFilter = false) {
@@ -113,47 +95,12 @@ function renderCoachRosterTable() {
   if (tbody) tbody.innerHTML = '';
   if (cardsContainer) cardsContainer.innerHTML = '';
 
-  const cAll = students.length;
-  const cReg = students.filter(s => s.courseType === 'regular' || s.courseType === 'both' || !s.courseType).length;
-  const cSat = students.filter(s => s.courseType === 'saturday' || s.courseType === 'both').length;
-  const cMon = students.filter(s => s.courseType === 'monthly').length;
-  const cLow = students.filter(s => {
-    if (s.courseType === 'monthly') {
-      // Monthly course: only alerts when reaching the next month's cutoff date!
-      return getMonthlyCycleStatus(s).isDue;
-    }
-    if (s.courseType === 'saturday') {
-      return (s.saturdayRemaining !== undefined ? s.saturdayRemaining : 0) <= 1;
-    }
-    if (s.courseType === 'both') {
-      return (s.remaining !== undefined ? s.remaining : 0) <= 1 || (s.saturdayRemaining !== undefined ? s.saturdayRemaining : 0) <= 1;
-    }
-    return (s.remaining !== undefined ? s.remaining : 0) <= 1;
-  }).length;
-
-  const cntAll = document.getElementById('count-all');
-  const cntReg = document.getElementById('count-regular');
-  const cntMon = document.getElementById('count-monthly');
-  const cntSat = document.getElementById('count-saturday');
-  const cntLow = document.getElementById('count-low');
-  const subTabRosterBadge = document.getElementById('subTabRosterCountBadge');
-  const subTabRecordsBadge = document.getElementById('subTabRecordsCountBadge');
-  if (cntAll) cntAll.innerText = cAll;
-  if (subTabRosterBadge) subTabRosterBadge.innerText = cAll;
-  if (subTabRecordsBadge && typeof teachingRecords !== 'undefined') subTabRecordsBadge.innerText = teachingRecords.length;
-  if (cntReg) cntReg.innerText = cReg;
-  if (cntMon) cntMon.innerText = cMon;
-  if (cntSat) cntSat.innerText = cSat;
-  if (cntLow) cntLow.innerText = cLow;
-
-  // Compute U-Age competition category counts (U8, U10, U12, U14, U16, U18)
-  const uBrackets = ['U8', 'U10', 'U12', 'U14', 'U16', 'U18'];
-  uBrackets.forEach(uCode => {
-    const cntEl = document.getElementById(`count-${uCode}`);
-    if (cntEl && typeof calculateAthleteAgeAndUCategory === 'function') {
-      cntEl.innerText = students.filter(s => calculateAthleteAgeAndUCategory(s).uCategory === uCode).length;
-    }
+  document.querySelectorAll('#rosterFilterSelect option').forEach(option => {
+    option.textContent = `${option.dataset.label} (${students.filter(s => matchesRosterFilter(s, option.value)).length})`;
   });
+  document.getElementById('rosterFilterSelect').value = currentCoachFilter;
+  document.getElementById('count-low').textContent = students.filter(s => matchesRosterFilter(s, 'low')).length;
+  document.getElementById('btnRosterLow').setAttribute('aria-pressed', String(currentCoachFilter === 'low'));
 
   const rawSearch = (search || '').trim().toLowerCase();
   const cleanSearch = rawSearch.replace(/^น้อง\s*/, '').trim();
@@ -179,29 +126,7 @@ function renderCoachRosterTable() {
     // If searching by keyword, show across all categories so search is never silently blocked
     if (rawSearch.length > 0) return true;
 
-    if (currentCoachFilter === 'all') return true;
-    if (uBrackets.includes(currentCoachFilter)) {
-      if (typeof calculateAthleteAgeAndUCategory === 'function') {
-        return calculateAthleteAgeAndUCategory(s).uCategory === currentCoachFilter;
-      }
-      return false;
-    }
-    if (currentCoachFilter === 'regular') return s.courseType === 'regular' || s.courseType === 'both' || !s.courseType;
-    if (currentCoachFilter === 'saturday') return s.courseType === 'saturday' || s.courseType === 'both';
-    if (currentCoachFilter === 'monthly') return s.courseType === 'monthly';
-    if (currentCoachFilter === 'low') {
-      if (s.courseType === 'monthly') {
-        return getMonthlyCycleStatus(s).isDue;
-      }
-      if (s.courseType === 'saturday') {
-        return (s.saturdayRemaining !== undefined ? s.saturdayRemaining : 0) <= 1;
-      }
-      if (s.courseType === 'both') {
-        return (s.remaining !== undefined ? s.remaining : 0) <= 1 || (s.saturdayRemaining !== undefined ? s.saturdayRemaining : 0) <= 1;
-      }
-      return (s.remaining !== undefined ? s.remaining : 0) <= 1;
-    }
-    return true;
+    return matchesRosterFilter(s, currentCoachFilter);
   });
 
   if (currentCoachFilter === 'low') {
@@ -217,7 +142,7 @@ function renderCoachRosterTable() {
 
   filtered.forEach(s => {
     const isSaturdayFilter = (currentCoachFilter === 'saturday');
-    const cleanName = (s.name || '').replace(/^น้อง\s*/, '').trim();
+    const cleanName = escapeHtml((s.name || '').replace(/^น้อง\s*/, '').trim());
     const remBadge = buildCoachRosterQuotaBadge(s, isSaturdayFilter);
 
     let typeBadge = '';
@@ -237,7 +162,7 @@ function renderCoachRosterTable() {
     const uInfo = (typeof calculateAthleteAgeAndUCategory === 'function') ? calculateAthleteAgeAndUCategory(s) : { uCategory: 'ไม่ระบุ', ageText: '' };
     const uBadgeLabel = uInfo.age != null && uInfo.ageText ? `${uInfo.uCategory} (${uInfo.ageText})` : uInfo.uCategory;
     const uBadgeHtml = uInfo.uCategory && uInfo.uCategory !== 'ไม่ระบุ'
-      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#241044] text-[#DEB95B] border border-[#DEB95B]/60">${uBadgeLabel}</span>`
+      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${uInfo.birthYear ? 'bg-[#241044] text-[#DEB95B]' : 'bg-slate-100 text-slate-600'}">${uBadgeLabel}</span>`
       : '';
     const pdpaBadgeHtml = s.pdpaConsentAccepted
       ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200" title="ผู้ปกครองยินยอม PDPA แล้ว">✓ PDPA</span>`
@@ -256,7 +181,7 @@ function renderCoachRosterTable() {
             ${uBadgeHtml}
             ${pdpaBadgeHtml}
           </div>
-          ${s.fullName ? `<div class="text-[11px] text-slate-500">${s.fullName}</div>` : ''}
+          ${s.fullName ? `<div class="text-[11px] text-slate-500">${escapeHtml(s.fullName)}</div>` : ''}
           ${s.phone ? `<span class="font-mono text-slate-500 text-xs flex items-center gap-1 pt-0.5"><i data-lucide="phone" class="w-3 h-3 text-slate-400"></i> ${maskPhone(s.phone)}</span>` : `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> รอผูกเบอร์</span>`}
         </td>
         <td data-label="คอร์ส" class="py-2.5 px-3 hidden sm:table-cell">${typeBadge}</td>
@@ -287,42 +212,31 @@ function renderCoachRosterTable() {
 
     if (cardsContainer) {
       const card = document.createElement('div');
-      card.className = 'card-clean roster-card';
+      const tag = s.courseType === 'single' ? 'รายครั้ง' : (uInfo.birthYear ? uInfo.uCategory : '');
       card.innerHTML = `
-        <div class="roster-card-heading">
-          <div class="roster-card-identity">
-            <h4><button type="button" onclick="openEditStudentModal(${s.id})" class="min-h-[44px] inline-flex items-center py-1 text-start hover:underline">น้อง ${cleanName}</button></h4>
-            <div class="roster-card-meta flex-wrap">
-              <span class="tabular-nums">#${s.id}</span>
-              ${typeBadge}
-              ${uBadgeHtml}
-              ${pdpaBadgeHtml}
-            </div>
-          </div>
-          <div class="roster-card-actions">
-            <button type="button" onclick="openAthleteProfileModal(${s.id})" class="roster-athlete-button" title="ข้อมูลนักกีฬาและรุ่น U">
-              <i data-lucide="contact-round" aria-hidden="true"></i><span>นักกีฬา</span>
-            </button>
-            <button type="button" onclick="openEditStudentModal(${s.id})" class="roster-edit-button" title="แก้ไขข้อมูลและปรับสิทธิ์">
-              <i data-lucide="pencil"></i><span>แก้ไข</span>
-            </button>
-            ${!isAsst ? `
-            <button type="button" onclick="coachDeleteStudent(${s.id})" aria-label="ลบชื่อ" title="ลบชื่อ" class="roster-delete-button">
-              <i data-lucide="trash-2"></i>
-            </button>` : ''}
-          </div>
-        </div>
-        <div class="roster-card-details">
-          <div class="roster-card-contact">
-            <i data-lucide="phone"></i>
-            <span>${s.phone ? maskPhone(s.phone) : 'รอผูกเบอร์'}</span>
-          </div>
-          <div class="roster-card-quota">${remBadge}</div>
+        <button type="button" class="roster-row" onclick="toggleRosterCard(this)" aria-expanded="false">
+          <strong>${cleanName}${tag ? ` <small>${tag}</small>` : ''}</strong>
+          <span class="roster-quota">${remBadge}</span>
+          <i data-lucide="chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="roster-details" hidden>
+          <div class="roster-meta">${typeBadge}${uBadgeHtml}${pdpaBadgeHtml}<span>${s.phone ? maskPhone(s.phone) : 'รอผูกเบอร์'}</span></div>
+          <button type="button" onclick="openEditStudentModal(${s.id})" class="roster-edit-button">
+            <i data-lucide="pencil" aria-hidden="true"></i><span>แก้ไข</span>
+          </button>
+          <button type="button" onclick="openAthleteProfileModal(${s.id})" class="roster-athlete-button">
+            <i data-lucide="contact-round" aria-hidden="true"></i><span>นักกีฬา</span>
+          </button>
+          ${!isAsst ? `
+          <button type="button" onclick="coachDeleteStudent(${s.id})" class="roster-delete-button">
+            <i data-lucide="trash-2" aria-hidden="true"></i><span>ลบชื่อ</span>
+          </button>` : ''}
         </div>
       `;
       cardsContainer.appendChild(card);
     }
   });
+  if (!filtered.length && cardsContainer) cardsContainer.innerHTML = '<p class="p-6 text-center text-sm">ไม่พบนักเรียน</p>';
   lucide.createIcons();
 }
 
@@ -391,19 +305,6 @@ function coachCheckInAction(studentId, delta, target = 'regular') {
   const curRem = (target === 'saturday') ? student.saturdayRemaining : student.remaining;
   const msg = `น้อง ${student.name} เช็คชื่อเข้าฝึกซ้อม${courseName}เรียบร้อยแล้วครับ! (โควต้าคงเหลือ: ${curRem} ครั้ง)`;
   
-  // Real-time broadcast to Parent devices via MQTT
-  if (typeof publishToMqttBrokers === 'function') {
-    publishToMqttBrokers(REALTIME_SYNC_TOPIC, {
-      senderId: window.dboClientId,
-      type: 'COACH_CHECKIN_EVENT',
-      coachName: staffName,
-      dateKey: sessionDateKey,
-      attendingStudents: [{ id: student.id, name: student.name, remaining: curRemAfter }],
-      leaveStudents: [],
-      timeStr: timeStr
-    });
-  }
-
   // Real Native Web Push to Parent device outside app (Lock screen / App closed)
   if (typeof sendCloudWebPush === 'function') {
     sendCloudWebPush({
@@ -1017,9 +918,6 @@ function handleSaveStudent(e) {
     if (window.dboRealtimeBC) {
       try { window.dboRealtimeBC.postMessage(checkinPayload); } catch (e) {}
     }
-    if (typeof publishToMqttBrokers === 'function') {
-      publishToMqttBrokers(REALTIME_SYNC_TOPIC, checkinPayload);
-    }
 
     // Trigger Real Cloud Web Push to Parent's locked phone outside app
     if (typeof sendCloudWebPush === 'function') {
@@ -1053,7 +951,7 @@ function handleSaveStudent(e) {
       }
       populateRecordChecklist(preserved);
       const q = document.getElementById('recordStudentSearchInput')?.value || '';
-      if (q && typeof filterRecordStudents === 'function') filterRecordStudents(q);
+      if (typeof filterRecordStudents === 'function') filterRecordStudents(q);
       lucide.createIcons();
     }
   }
@@ -1073,6 +971,7 @@ function renderPendingSlips() {
   if (!container || !badgeCount) return;
 
   badgeCount.innerText = pendingSlips.length;
+  if (typeof setNavPending === 'function') setNavPending('finance', pendingSlips.length);
   if (pendingSlips.length === 0) {
     if (sec) sec.classList.add('hidden');
     return;
@@ -1107,7 +1006,7 @@ function renderPendingSlips() {
           <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500"></i> <span>ตรวจสลิป</span>
         </a>
         <button onclick="approveSlip('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 shadow-2xs flex items-center gap-1.5 transition-colors">
-          <i data-lucide="check" class="w-3.5 h-3.5"></i> <span>อนุมัติ & เพิ่มสิทธิ์</span>
+          <i data-lucide="check" class="w-3.5 h-3.5"></i> <span>อนุมัติ</span>
         </button>
         <button onclick="rejectSlip('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
           ปฏิเสธ
@@ -1237,18 +1136,13 @@ function selectRenewPackage(name, price) {
   if (typeof updateDynamicPromptPayQrDisplay === 'function') {
     updateDynamicPromptPayQrDisplay(price, name);
   }
-  const el = document.getElementById('renewCheckoutSection');
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth' });
-    showToast(`เลือกแพ็กเกจ ${name} (${Number(price).toLocaleString()}.-) สแกน QR และแนบสลิปด้านล่าง`);
-  }
 }
 
 function updateDynamicPromptPayQrDisplay(price, pkgName) {
   const amountBadge = document.getElementById('qrExactAmountBadge');
   const pkgBadge = document.getElementById('qrSelectedPackageNameLabel');
   if (amountBadge) {
-    amountBadge.innerText = `ยอดชำระ ${Number(price || 0).toLocaleString()} บาท`;
+    amountBadge.innerText = `${Number(price || 0).toLocaleString()} บาท`;
   }
   if (pkgBadge && pkgName) {
     pkgBadge.innerText = pkgName;
