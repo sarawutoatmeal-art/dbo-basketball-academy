@@ -1062,7 +1062,7 @@ test('Multi-select lead coaches, assistant teachingCount +1/-1, quota audit log,
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/coach.js'), 'utf8'), app);
   app.renderTeachingRecordsList = app.updateSessionDateDisplay = app.renderDailyAttendanceBoard = app.renderCoachRosterTable = () => {};
 
-  app.modalSelectedAssistants = [{ id: 'asst_1', name: 'ผู้ช่วย 1' }];
+  vm.runInContext("modalSelectedAssistants = [{ id: 'asst_1', name: 'ผู้ช่วย 1' }]", app);
   await app.saveTeachingRecordFromModal();
 
   assert.deepEqual(JSON.parse(JSON.stringify(app.teachingRecords[0].coaches)), [

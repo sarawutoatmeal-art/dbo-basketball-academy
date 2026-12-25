@@ -3,12 +3,20 @@
 // ========================================================
 
 window.dboClientId = 'dbo_client_' + Math.random().toString(36).substring(2, 9);
-window.dboSessionToken = localStorage.getItem('dbo_session_token_v1') || '';
-window.dboPendingCloudSync = localStorage.getItem('dbo_pending_cloud_sync_v1') === '1';
+try {
+  window.dboSessionToken = (typeof localStorage !== 'undefined' ? localStorage.getItem('dbo_session_token_v1') : '') || '';
+  window.dboPendingCloudSync = typeof localStorage !== 'undefined' && localStorage.getItem('dbo_pending_cloud_sync_v1') === '1';
+} catch (e) {
+  window.dboSessionToken = '';
+  window.dboPendingCloudSync = false;
+}
 
 function getCloudSyncHeaders(extraHeaders = {}) {
   const headers = { ...extraHeaders };
-  const token = window.dboSessionToken || localStorage.getItem('dbo_session_token_v1') || '';
+  let token = window.dboSessionToken || '';
+  if (!token && typeof localStorage !== 'undefined') {
+    try { token = localStorage.getItem('dbo_session_token_v1') || ''; } catch (e) {}
+  }
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-const { execFileSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, '..');
 const jsDirs = ['api', 'js', 'js/config', 'js/state', 'js/modules', 'tests'];
 const filesToCheck = [path.join(rootDir, 'server.js')];
