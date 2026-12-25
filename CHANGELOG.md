@@ -11,6 +11,37 @@
 
 ---
 
+## `[v23.2]` — 2026-12-25 (Production: `main` / Base: `6bc2c79`)
+- **Production URL:** https://dbobasketball.vercel.app/
+- **Note on Scope:** นำการแก้ไขหลัง `v23.1` ขึ้น Production ทั้งชุด (`a7a70c5`, `0f3b1c4`, `6bc2c79`) **โดยยังไม่รวม `c240c11` ที่ต้องตั้งค่า `SUPABASE_SERVICE_ROLE_KEY` ก่อน** เพื่อไม่ให้เว็บจริงเกิด Error 503
+
+### สรุปสิ่งที่แก้ไขหลัง v23.1
+1. **หน้าเช็คชื่อนักเรียนเหลือ 2 ปุ่ม (`มาเรียน` / `ลา`) (`a7a70c5`):**
+   - ลบปุ่ม `"ยังไม่ระบุ"` และตัวเลข `ยังไม่ระบุ` ในสรุปท้าย Modal ออก เหลือเฉพาะปุ่ม `มาเรียน` และ `ลา` ที่กดซ้ำเพื่อยกเลิกการเลือกได้ (`toggleRecordStudentStatus`)
+   - ปรับกริด `.record-student-row > :last-child` ใน `css/style.css` เป็น 2 คอลัมน์พอดีพื้นที่
+2. **แก้แสดงผลโควต้าวันเสาร์ & คอร์สปกติ+เสาร์ติดลบ (`6bc2c79`):**
+   - หน้า Roster ของโค้ช (`buildCoachRosterQuotaBadge` ใน `coach.js`): แสดง **`เกินสิทธิ์ (-1 เสาร์)`** และ **`ปกติ: เกิน (-X) / เสาร์: เกิน (-X)`** ตรงตามจริงเมื่อค่าติดลบ (ไม่ซ่อนเป็น `0`)
+   - หน้า Modal เช็คชื่อ (`attendance.js`): แสดง `เสาร์คงเหลือ` สำหรับเด็กวันเสาร์และยอดติดลบในรายการ
+   - หน้าผู้ปกครอง (`parent.js`): แสดงแถบโควต้าวันเสาร์เมื่อ `saturdayRemaining !== 0` (รวมกรณีติดลบ)
+3. **ความปลอดภัย API, บีบอัดสลิป, Offline Sync, Audit Log, การ์ดพัฒนาการ PNG & สรุปบัญชีรายเดือน (`0f3b1c4`):**
+   - **API Security (`api/sync.js`, `auth.js`):** เพิ่ม Session Token HMAC-SHA256, ซ่อน `staffPins` hashes จากคนนอก/ผู้ปกครอง, กรอง `scope=parent` และบล็อก `overwrite: true` หากไม่มี Token ของ Head Coach / Admin
+   - **Slip & Cloud Sync (`coach.js`, `cloudSync.js`):** บีบอัดรูปสลิปความกว้างไม่เกิน `900px` ก่อนส่ง, รองรับอัปโหลดขึ้น Supabase Storage (`20261215_slips_storage_and_audit.sql` พร้อม fallback), และเพิ่มคิว Retry อัตโนมัติเมื่อเน็ตกลับมา
+   - **Quota Audit Log & Parent Experience (`coach.js`, `attendance.js`, `parent.js`):** บันทึกประวัติการเพิ่ม/ตัด/คืนสิทธิ์สูงสุด 20 รายการต่อเด็ก, แบนเนอร์เตือนต่อคอร์สล่วงหน้า (`<= 2` ครั้ง / รายเดือน `<= 3` วัน), และปุ่มดาวน์โหลดการ์ดสรุปพัฒนาการ PNG
+   - **สรุปบัญชีรายเดือน (`js/modules/finance.js`):** แท็บย่อย **"สรุปบัญชีรายเดือน"** เฉพาะ Head Coach / Admin (ซ่อนจากผู้ช่วยโค้ช) รวมรายรับสลิป + Walk-in − ค่าเช่าสนาม − ค่าสอนผู้ช่วยโค้ช พร้อมส่งออก CSV
+   - **CI & Verify (`scripts/verify-all.mjs`, `docs/ci-workflow.yml`):** เพิ่มสคริปต์ตรวจ syntax & unit test (`npm run check`)
+4. **Cache Busting:** อัปเดต `APP_VERSION = 'v23.2'` และ `?v=23.2` ใน `index.html`
+
+### ไฟล์ที่เปลี่ยนแปลงในรอบนี้
+- `api/sync.js`, `css/style.css`, `index.html`, `.gitignore`
+- `js/config/constants.js`, `js/state/store.js`, `js/state/cloudSync.js`
+- `js/modules/auth.js`, `js/modules/attendance.js`, `js/modules/coach.js`, `js/modules/parent.js`, `js/modules/finance.js`
+- `scripts/verify-all.mjs`, `package.json`, `docs/ci-workflow.yml`, `tests/attendance.test.js`, `supabase/migrations/20261215_slips_storage_and_audit.sql`
+
+### หมายเหตุสำหรับทีมงานเมื่อดึง Repo กลับไปทำงานต่อ
+- `dev` มี commit `c240c11` (เมนูใหม่ตามงาน + ภาษาอังกฤษครบ + Server-only login) รอตั้งค่า `SUPABASE_SERVICE_ROLE_KEY` และรัน `20261225_1_rate_limit.sql` ก่อนขึ้น Production ในรอบถัดไป
+
+---
+
 ## `[v23.1]` — 2026-12-08 (Production: `bcd80c8` / `dev`: `6134479`)
 - **Production URL:** https://dbobasketball.vercel.app/
 - **Baseline:** Merge `6134479` (`dev`) -> `bcd80c8` (`main`)

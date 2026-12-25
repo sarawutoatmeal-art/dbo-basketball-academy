@@ -2,6 +2,7 @@
 *.bak.html
 *.bak
 *.tmp
+backups/
 latest_sheet.csv
 sheet.csv
 start_server.ps1
