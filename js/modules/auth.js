@@ -7,6 +7,34 @@ function isUserAuthenticated() {
   return Boolean((typeof isCoachAuth !== 'undefined' && isCoachAuth && typeof currentStaff !== 'undefined' && currentStaff) || (typeof loggedInStudent !== 'undefined' && loggedInStudent));
 }
 
+function clearApiSessionToken() {
+  if (typeof window !== 'undefined') window.dboSessionToken = '';
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem('dbo_session_token_v1');
+  } catch (e) {}
+}
+
+async function exchangeApiSessionToken(action, payload) {
+  if (typeof fetch !== 'function') return;
+  if (typeof IS_TEST_DEMO_ENV !== 'undefined' && IS_TEST_DEMO_ENV) return;
+  try {
+    const res = await fetch(`/api/sync?action=${encodeURIComponent(action)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...payload })
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.token) {
+        if (typeof window !== 'undefined') window.dboSessionToken = json.token;
+        try { localStorage.setItem('dbo_session_token_v1', json.token); } catch (e) {}
+      }
+    }
+  } catch (e) {
+    // Offline or local demo fallback
+  }
+}
+
 function syncAuthGateState() {
   if (typeof document === 'undefined' || !document.body) return;
   const state = (typeof isCoachAuth !== 'undefined' && isCoachAuth && typeof currentStaff !== 'undefined' && currentStaff)
@@ -172,6 +200,7 @@ function appLogout() {
     isCoachAuth = false;
     currentStaff = null;
     loggedInStudent = null;
+    clearApiSessionToken();
     localStorage.setItem('dbo_is_coach_v14', 'false');
     localStorage.removeItem('dbo_current_staff');
     localStorage.removeItem('dbo_parent_logged_v14');
@@ -186,6 +215,7 @@ function appLogout() {
   } else if (loggedInStudent) {
     const sName = String(loggedInStudent.name || '').replace(/^น้อง\s*/, '').trim();
     loggedInStudent = null;
+    clearApiSessionToken();
     localStorage.removeItem('dbo_parent_logged_v14');
     localStorage.removeItem('dbo_active_sibling_id');
     sessionStorage.removeItem('dbo_tab_parent_logged');
@@ -270,10 +300,12 @@ function updateCoachStateUI() {
       if (descEl) descEl.innerHTML = `${currentStaff.desc}`;
     }
 
+    const btnFinanceSubTab = document.getElementById('coachSubTabFinance');
     if (currentStaff.isAssistant) {
       if (parentApprovalSec) parentApprovalSec.classList.add('hidden');
       if (pendingSlipSec) pendingSlipSec.classList.add('hidden');
       if (btnManageAsst) btnManageAsst.classList.add('hidden');
+      if (btnFinanceSubTab) btnFinanceSubTab.classList.add('hidden');
       if (btnCSV) btnCSV.classList.add('hidden');
       if (btnAddSt) btnAddSt.classList.remove('hidden');
       if (asstDutyCard) {
@@ -287,10 +319,14 @@ function updateCoachStateUI() {
       if (parentApprovalSec) parentApprovalSec.classList.remove('hidden');
       if (pendingSlipSec) pendingSlipSec.classList.remove('hidden');
       if (btnManageAsst) btnManageAsst.classList.remove('hidden');
+      if (btnFinanceSubTab) btnFinanceSubTab.classList.remove('hidden');
       if (btnCSV) btnCSV.classList.remove('hidden');
       if (btnAddSt) btnAddSt.classList.remove('hidden');
       if (asstDutyCard) asstDutyCard.classList.add('hidden');
       if (typeof renderAssistantPayoutBanner === 'function') renderAssistantPayoutBanner();
+      if (typeof renderAcademyFinanceView === 'function' && typeof activeCoachSubTab !== 'undefined' && activeCoachSubTab === 'finance') {
+        renderAcademyFinanceView();
+      }
       const staffCalDesc = document.getElementById('staffHomeCalendarDesc');
       if (staffCalDesc) staffCalDesc.textContent = 'ดูตารางฝึกซ้อมและสรุปค่าสนาม';
     }
@@ -456,6 +492,9 @@ function loginAsStudent(student, options = {}) {
   if (typeof renderParentView === 'function') renderParentView();
   if (!options.keepTab) {
     switchTab('parent-portal');
+  }
+  if (student.phone && (!window.dboSessionToken)) {
+    exchangeApiSessionToken('parent_login', { phone: String(student.phone).replace(/[^\d]/g, '') });
   }
 
   const family = (typeof getLinkedStudents === 'function') ? getLinkedStudents(loggedInStudent) : [loggedInStudent];
@@ -712,7 +751,15 @@ function handleStaffPinSubmit(e) {
 
   staffPinFailedAttempts = 0;
   staffPinLockedUntil = 0;
-  finalizeStaffLogin(pendingStaffLoginCandidate);
+  const candidateCopy = pendingStaffLoginCandidate;
+  const candidatePhone = pendingStaffLoginPhone;
+  finalizeStaffLogin(candidateCopy);
+  exchangeApiSessionToken('verify_pin', {
+    staffId: candidateCopy.id,
+    phone: candidatePhone || candidateCopy.phone || '',
+    isAssistant: Boolean(candidateCopy.isAssistant),
+    pinHash: enteredHash
+  });
 }
 
 function openChangeStaffPinModal() {

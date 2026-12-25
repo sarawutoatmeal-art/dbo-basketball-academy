@@ -273,8 +273,14 @@ if (loggedInStudent && !localStorage.getItem('dbo_parent_logged_metrics_reset_v2
 
 let currentCoachFilter = 'all';
 
-// Pending Slips Queue for Admin Verification
+// Pending Slips Queue & Approved Slip History for Accounting
 let pendingSlips = JSON.parse(localStorage.getItem('dbo_pending_slips_v14')) || [];
+let slipHistory = [];
+try {
+  slipHistory = JSON.parse(localStorage.getItem('dbo_slip_history_v1')) || [];
+} catch (e) {
+  slipHistory = [];
+}
 
 // Parent Account Registrations (Awaiting Coach Approval)
 let parentRegistrations = JSON.parse(localStorage.getItem('dbo_parent_registrations_v14')) || [];
@@ -336,6 +342,7 @@ function exportDatabaseJSON() {
     dailyAttendance,
     parentRegistrations,
     pendingSlips,
+    slipHistory,
     teachingRecords,
     weeklySchedule,
     assistantCoaches,

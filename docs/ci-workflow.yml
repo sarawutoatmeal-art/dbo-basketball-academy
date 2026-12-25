@@ -1,0 +1,29 @@
+name: DBO Academy CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  test-and-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax-check JavaScript modules and API handlers
+        run: |
+          for file in server.js api/*.js js/*.js js/config/*.js js/state/*.js js/modules/*.js tests/*.js; do
+            echo "Checking $file..."
+            node --check "$file"
+          done
+
+      - name: Run unit tests
+        run: node --test tests/attendance.test.js

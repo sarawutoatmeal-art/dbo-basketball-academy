@@ -365,6 +365,27 @@ function renderParentView(matchedList) {
     longJumpDiff.innerText = longJumpVal !== null ? `${longJumpVal} ซม.` : 'รอทดสอบ';
   }
 
+  const progressDeltaEl = document.getElementById('parentProgressDeltaText');
+  if (progressDeltaEl) {
+    const getDeltaSummary = (hist, cur, label) => {
+      const vals = (Array.isArray(hist) ? hist : []).map(h => Number(h && h.val)).filter(v => v > 0);
+      if (vals.length >= 2) {
+        const diff = vals[vals.length - 1] - vals[0];
+        const sign = diff > 0 ? `+${diff}` : String(diff);
+        return `${label}: ${vals[0]} → ${vals[vals.length - 1]} ซม. (${sign} ซม.)`;
+      }
+      if (cur !== null && cur > 0) return `${label}: ล่าสุด ${cur} ซม.`;
+      return '';
+    };
+    const parts = [
+      getDeltaSummary(loggedInStudent.vJumpHistory, vJumpVal, 'กระโดดสูง'),
+      getDeltaSummary(loggedInStudent.longJumpHistory, longJumpVal, 'กระโดดไกล')
+    ].filter(Boolean);
+    progressDeltaEl.innerHTML = parts.length > 0
+      ? `<strong class="text-[#241044]">สรุปพัฒนาการ:</strong> ${parts.map(p => `<span class="inline-block ml-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[11px]">${escapeHtml(p)}</span>`).join(' ')}`
+      : 'เมื่อทดสอบครบ 2 ครั้งขึ้นไป ระบบจะสรุปพัฒนาการความก้าวหน้าให้อัตโนมัติ';
+  }
+
   renderParentClassmatesList();
 
   // Course Type Badge
@@ -427,7 +448,7 @@ function renderParentView(matchedList) {
   const renewNoticeEl = document.getElementById('dash-renew-notice');
   const heroSatRowEl = document.getElementById('heroSaturdayRow');
   const heroSatRemEl = document.getElementById('hero-saturday-remaining');
-  const showDualSaturday = loggedInStudent.courseType === 'both' || (loggedInStudent.courseType !== 'saturday' && loggedInStudent.courseType !== 'monthly' && Number(loggedInStudent.saturdayRemaining || 0) > 0);
+  const showDualSaturday = loggedInStudent.courseType === 'both' || (loggedInStudent.courseType !== 'saturday' && loggedInStudent.courseType !== 'monthly' && Number(loggedInStudent.saturdayRemaining || 0) !== 0);
   if (heroSatRowEl) {
     heroSatRowEl.classList.toggle('hidden', !showDualSaturday);
     if (heroSatRemEl) heroSatRemEl.innerText = loggedInStudent.saturdayRemaining !== undefined ? loggedInStudent.saturdayRemaining : 0;
@@ -555,6 +576,36 @@ function renderParentView(matchedList) {
         renewNoticeEl.innerText = 'เรียนครบจำนวนครั้งแล้ว กรุณาต่อคอร์สใหม่';
       }
     }
+  }
+
+  const renewalBannerEl = document.getElementById('parentRenewalAlertBanner');
+  const renewalTitleEl = document.getElementById('parentRenewalAlertTitle');
+  const renewalDescEl = document.getElementById('parentRenewalAlertDesc');
+  if (renewalBannerEl) {
+    let showRenewBanner = false;
+    let rTitle = '';
+    let rDesc = '';
+    if (loggedInStudent.courseType === 'monthly') {
+      const mStatus = getMonthlyCycleStatus(loggedInStudent);
+      if (mStatus.isDue || mStatus.daysLeft <= 3) {
+        showRenewBanner = true;
+        rTitle = mStatus.isDue ? '🔔 คอร์สรายเดือนครบกำหนดตัดรอบแล้ว' : `🔔 คอร์สรายเดือนเหลืออีก ${Math.max(0, mStatus.daysLeft)} วันก่อนตัดรอบ`;
+        rDesc = `กำหนดตัดรอบ ${mStatus.cutoffThaiFull} — แตะเพื่อชำระและแจ้งต่อรอบใหม่ได้ทันที`;
+      }
+    } else if (loggedInStudent.courseType !== 'single' && rem <= 2) {
+      showRenewBanner = true;
+      rTitle = rem <= 0 ? '🔔 สิทธิ์เรียนคอร์สนี้หมดแล้ว' : `🔔 เหลือสิทธิ์เรียนอีกเพียง ${rem} ครั้ง`;
+      rDesc = 'แนะนำต่อคอร์สล่วงหน้าเพื่อไม่ให้สะดุดการฝึกซ้อม (สแกน QR ชำระง่ายในหน้าถัดไป)';
+    }
+    renewalBannerEl.classList.toggle('hidden', !showRenewBanner);
+    if (showRenewBanner) {
+      if (renewalTitleEl) renewalTitleEl.innerText = rTitle;
+      if (renewalDescEl) renewalDescEl.innerText = rDesc;
+    }
+  }
+
+  if (typeof renderStudentQuotaAuditList === 'function') {
+    renderStudentQuotaAuditList(loggedInStudent, 'parentQuotaAuditContainer');
   }
 
   const historyTbody = document.getElementById('dash-history-tbody');
@@ -1520,4 +1571,88 @@ function handleNewStudentRegister(e) {
       submittedAt: new Date().toLocaleString('th-TH')
     });
   }
+}
+
+function downloadAthleteProgressCardPng() {
+  const st = typeof loggedInStudent !== 'undefined' ? loggedInStudent : null;
+  if (!st || typeof document === 'undefined') return;
+  const cleanName = String(st.name || '').replace(/^น้อง\s*/, '').trim();
+  const uInfo = (typeof calculateAthleteAgeAndUCategory === 'function')
+    ? calculateAthleteAgeAndUCategory(st)
+    : { uCategory: 'DBO Athlete' };
+  const vjVals = (Array.isArray(st.vJumpHistory) ? st.vJumpHistory : []).map(h => Number(h && h.val)).filter(v => v > 0);
+  const ljVals = (Array.isArray(st.longJumpHistory) ? st.longJumpHistory : []).map(h => Number(h && h.val)).filter(v => v > 0);
+  const vjLatest = st.vJump || (vjVals.length ? vjVals[vjVals.length - 1] : null);
+  const ljLatest = st.longJump || (ljVals.length ? ljVals[ljVals.length - 1] : null);
+  const vjDiff = vjVals.length >= 2 ? (vjVals[vjVals.length - 1] - vjVals[0]) : null;
+  const ljDiff = ljVals.length >= 2 ? (ljVals[ljVals.length - 1] - ljVals[0]) : null;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 960;
+  canvas.height = 560;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // DBO Deep Purple Arena Gradient Background
+  const grad = ctx.createLinearGradient(0, 0, 960, 560);
+  grad.addColorStop(0, '#16092b');
+  grad.addColorStop(1, '#2c1456');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 960, 560);
+
+  // Gold Border Accent
+  ctx.strokeStyle = '#DEB95B';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(20, 20, 920, 520);
+
+  ctx.fillStyle = '#DEB95B';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('DBO BASKETBALL ACADEMY • ATHLETE PROGRESS CARD', 54, 72);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 46px sans-serif';
+  ctx.fillText(`น้อง ${cleanName}`, 54, 136);
+
+  ctx.fillStyle = '#E4DCED';
+  ctx.font = '22px sans-serif';
+  ctx.fillText(`รุ่นอายุ: ${uInfo.uCategory}  •  วันที่สรุปผล: ${new Date().toLocaleDateString('th-TH')}`, 54, 176);
+
+  // Metric Boxes
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillRect(54, 214, 410, 150);
+  ctx.fillRect(496, 214, 410, 150);
+
+  ctx.fillStyle = '#DEB95B';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('VERTICAL JUMP (กระโดดสูง)', 78, 252);
+  ctx.fillText('LONG JUMP (กระโดดไกล)', 520, 252);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 52px monospace';
+  ctx.fillText(vjLatest ? `${vjLatest} ซม.` : 'รอทดสอบ', 78, 316);
+  ctx.fillText(ljLatest ? `${ljLatest} ซม.` : 'รอทดสอบ', 520, 316);
+
+  ctx.fillStyle = '#86EFAC';
+  ctx.font = 'bold 18px sans-serif';
+  if (vjDiff !== null) ctx.fillText(`พัฒนาการ: ${vjDiff >= 0 ? '+' : ''}${vjDiff} ซม.`, 78, 348);
+  if (ljDiff !== null) ctx.fillText(`พัฒนาการ: ${ljDiff >= 0 ? '+' : ''}${ljDiff} ซม.`, 520, 348);
+
+  // Coach Remarks
+  ctx.fillStyle = '#F3F4F6';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('คำแนะนำจากทีมโค้ช DBO:', 54, 416);
+  ctx.fillStyle = '#E5E7EB';
+  ctx.font = '18px sans-serif';
+  const r1 = (st.remarkOat || 'ตั้งใจฝึกซ้อมและพัฒนาทักษะพื้นฐานอย่างต่อเนื่อง').slice(0, 72);
+  const r2 = (st.remarkOak || '').slice(0, 72);
+  ctx.fillText(`• โค้ชโอ๊ต: ${r1}`, 54, 452);
+  if (r2) ctx.fillText(`• โค้ชโอ๊ค: ${r2}`, 54, 486);
+
+  const link = document.createElement('a');
+  link.download = `DBO_Progress_${cleanName}_${new Date().toISOString().slice(0, 10)}.png`;
+  link.href = canvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  if (typeof showToast === 'function') showToast(`ดาวน์โหลดการ์ดพัฒนาการน้อง ${cleanName} เรียบร้อยแล้ว`);
 }

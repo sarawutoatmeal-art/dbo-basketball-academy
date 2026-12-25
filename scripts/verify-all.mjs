@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const rootDir = path.join(__dirname, '..');
+const jsDirs = ['api', 'js', 'js/config', 'js/state', 'js/modules', 'tests'];
+const filesToCheck = [path.join(rootDir, 'server.js')];
+
+for (const dir of jsDirs) {
+  const fullDir = path.join(rootDir, dir);
+  if (!fs.existsSync(fullDir)) continue;
+  for (const name of fs.readdirSync(fullDir)) {
+    if (name.endsWith('.js')) filesToCheck.push(path.join(fullDir, name));
+  }
+}
+
+for (const file of filesToCheck) {
+  execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
+}
+execFileSync(process.execPath, ['--test', path.join(rootDir, 'tests', 'attendance.test.js')], { stdio: 'inherit' });
+console.log(`Verified ${filesToCheck.length} JS files + unit test suite.`);

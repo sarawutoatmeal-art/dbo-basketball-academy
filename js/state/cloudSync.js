@@ -3,6 +3,31 @@
 // ========================================================
 
 window.dboClientId = 'dbo_client_' + Math.random().toString(36).substring(2, 9);
+window.dboSessionToken = localStorage.getItem('dbo_session_token_v1') || '';
+window.dboPendingCloudSync = localStorage.getItem('dbo_pending_cloud_sync_v1') === '1';
+
+function getCloudSyncHeaders(extraHeaders = {}) {
+  const headers = { ...extraHeaders };
+  const token = window.dboSessionToken || localStorage.getItem('dbo_session_token_v1') || '';
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+function setCloudSyncPending(isPending, pendingDesc = '') {
+  window.dboPendingCloudSync = Boolean(isPending);
+  try {
+    if (isPending) {
+      localStorage.setItem('dbo_pending_cloud_sync_v1', '1');
+      if (pendingDesc) localStorage.setItem('dbo_pending_cloud_desc_v1', pendingDesc);
+    } else {
+      localStorage.removeItem('dbo_pending_cloud_sync_v1');
+      localStorage.removeItem('dbo_pending_cloud_desc_v1');
+    }
+  } catch (e) {}
+  updateRealtimeIndicator(typeof navigator !== 'undefined' ? navigator.onLine !== false : true);
+}
 
 function buildFullStateSnapshot() {
   return {
@@ -13,6 +38,7 @@ function buildFullStateSnapshot() {
     processedSlipIds,
     students,
     pendingSlips,
+    slipHistory: (typeof slipHistory !== 'undefined' && Array.isArray(slipHistory)) ? slipHistory : [],
     parentRegistrations,
     dailyAttendance,
     teachingRecords,
@@ -26,20 +52,38 @@ function buildFullStateSnapshot() {
 async function pushStateToCloudApi(snapshot) {
   if (typeof IS_TEST_DEMO_ENV !== 'undefined' && IS_TEST_DEMO_ENV) {
     // Test Demo Environment: strictly isolated from production Cloud API
-    return;
+    return true;
   }
   try {
     const res = await fetch('/api/sync', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getCloudSyncHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ data: snapshot })
     });
     if (res.ok) {
-      // Pushed successfully; keep current client state as definitive source of truth
+      setCloudSyncPending(false);
+      return true;
     }
+    setCloudSyncPending(true, 'ซิงค์คลาวด์ไม่สำเร็จ (รอส่งซ้ำ)');
   } catch (e) {
-    // Offline or local file mode fallback
+    setCloudSyncPending(true, 'ออฟไลน์ — รอเน็ตซิงค์คลาวด์');
   }
+  return false;
+}
+
+async function retryPendingCloudSync(manual = false) {
+  if (typeof IS_TEST_DEMO_ENV !== 'undefined' && IS_TEST_DEMO_ENV) return false;
+  if (!window.dboPendingCloudSync && !manual) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    updateRealtimeIndicator(false);
+    if (manual && typeof showToast === 'function') showToast('ยังไม่พบสัญญาณอินเทอร์เน็ต ข้อมูลยังคงปลอดภัยในเครื่อง');
+    return false;
+  }
+  const ok = await pushStateToCloudApi(buildFullStateSnapshot());
+  if (ok && manual && typeof showToast === 'function') {
+    showToast('ซิงค์ข้อมูลขึ้นคลาวด์เรียบร้อยแล้ว');
+  }
+  return ok;
 }
 
 function publishToMqttBrokers(topic, payloadObj, options = { qos: 1, retain: false }) {
@@ -61,6 +105,9 @@ function saveState(broadcastRemote = true, actionDesc = '', isExplicitSubmit = f
   }
   localStorage.setItem('dbo_students_v14', JSON.stringify(students));
   localStorage.setItem('dbo_pending_slips_v14', JSON.stringify(pendingSlips));
+  if (typeof slipHistory !== 'undefined' && Array.isArray(slipHistory)) {
+    localStorage.setItem('dbo_slip_history_v1', JSON.stringify(slipHistory));
+  }
   localStorage.setItem('dbo_parent_registrations_v14', JSON.stringify(parentRegistrations));
   localStorage.setItem('dbo_daily_attendance_v14', JSON.stringify(dailyAttendance));
   localStorage.setItem('dbo_teaching_records_v19', JSON.stringify(teachingRecords));
@@ -463,6 +510,30 @@ function applyIncomingState(incomingData, actionDesc = '') {
     if (typeof updateLiveDateBanner === 'function') updateLiveDateBanner();
   }
 
+  // 10.5 Merge Approved Slip History for Accounting
+  if (incomingData.slipHistory && Array.isArray(incomingData.slipHistory) && typeof slipHistory !== 'undefined') {
+    const histMap = new Map();
+    slipHistory.forEach(s => { if (s && s.id) histMap.set(s.id, s); });
+    let histChanged = false;
+    incomingData.slipHistory.forEach(inc => {
+      if (!inc || !inc.id) return;
+      const cur = histMap.get(inc.id);
+      if (!cur || (inc.approvedAt || inc.updatedAt || 0) >= (cur.approvedAt || cur.updatedAt || 0)) {
+        if (JSON.stringify(cur) !== JSON.stringify(inc)) {
+          histMap.set(inc.id, inc);
+          histChanged = true;
+        }
+      }
+    });
+    if (histChanged) {
+      slipHistory = Array.from(histMap.values())
+        .sort((a, b) => (b.approvedAt || b.updatedAt || 0) - (a.approvedAt || a.updatedAt || 0))
+        .slice(0, 300);
+      localStorage.setItem('dbo_slip_history_v1', JSON.stringify(slipHistory));
+      hasChanges = true;
+    }
+  }
+
   // 10. Merge Staff PIN Hashes (Timestamp-ordered per staff ID, supports reset hash: null, no plaintext PINs)
   if (incomingData.staffPins && typeof incomingData.staffPins === 'object' && typeof staffPins !== 'undefined') {
     let pinsChanged = false;
@@ -542,9 +613,12 @@ async function pullStateFromCloudApi() {
     return;
   }
   try {
-    const res = await fetch('/api/sync?t=' + Date.now(), {
+    const scopeParams = (!isCoachAuth && loggedInStudent && loggedInStudent.phone)
+      ? `&scope=parent&phone=${encodeURIComponent(String(loggedInStudent.phone).replace(/[^\d]/g, ''))}`
+      : '';
+    const res = await fetch('/api/sync?t=' + Date.now() + scopeParams, {
       method: 'GET',
-      headers: { 'Accept': 'application/json' },
+      headers: getCloudSyncHeaders({ 'Accept': 'application/json' }),
       cache: 'no-store'
     });
     if (res.ok) {
@@ -555,10 +629,13 @@ async function pullStateFromCloudApi() {
           applyIncomingState(cloudState, '');
           updateRealtimeIndicator(true);
         }
+        if (window.dboPendingCloudSync) {
+          retryPendingCloudSync(false);
+        }
       }
     }
   } catch (e) {
-    // Ignore offline/local static errors
+    updateRealtimeIndicator(false);
   }
 }
 
@@ -791,6 +868,15 @@ function initRealtimeEngine() {
 
   if (IS_TEST_DEMO_ENV) return;
 
+  // Retry queued cloud pushes automatically when internet connectivity returns
+  window.addEventListener('online', () => {
+    updateRealtimeIndicator(true);
+    retryPendingCloudSync(false);
+  });
+  window.addEventListener('offline', () => {
+    updateRealtimeIndicator(false);
+  });
+
   // 2. Pull from Vercel Cloud API
   pullStateFromCloudApi();
   setInterval(pullStateFromCloudApi, 8000);
@@ -872,11 +958,16 @@ function updateRealtimeIndicator(isOnline) {
     return;
   }
   if (!ind) return;
+  if (window.dboPendingCloudSync) {
+    ind.className = 'inline-flex items-center gap-1.5 text-xs text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-300 font-semibold cursor-pointer';
+    ind.innerHTML = '<button type="button" onclick="retryPendingCloudSync(true)" class="inline-flex items-center gap-1.5 cursor-pointer"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> <span>รอเน็ตซิงค์คลาวด์ (กดเพื่อซิงค์)</span></button>';
+    return;
+  }
   if (isOnline) {
     ind.className = 'inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200';
     ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> <span>ออนไลน์ เรียลไทม์</span>';
   } else {
-    ind.className = 'inline-flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200';
-    ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> <span>ออฟไลน์ (ในเครื่อง)</span>';
+    ind.className = 'inline-flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200';
+    ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> <span>ออฟไลน์ (บันทึกในเครื่องแล้ว)</span>';
   }
 }

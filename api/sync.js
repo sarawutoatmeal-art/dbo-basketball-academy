@@ -1,11 +1,163 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 
 const TMP_FILE = path.join(os.tmpdir(), 'dbo_cloud_state_v17.json');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://igbgetsqqshzhhwnjfgm.supabase.co';
 const SUPABASE_API_KEY = process.env.SUPABASE_API_KEY || 'sb_publishable_8a6VGS9ItL20guHGSdlzEA_QkuuI3iA';
-const SERVER_UA = 'DBO-Academy-Server/2.0';
+const AUTH_SECRET = process.env.DBO_AUTH_SECRET || SUPABASE_API_KEY;
+const DEFAULT_STAFF_PIN_HASH = '038dc4768d30041f6588933d4760cee7ad0294f224ab8876571ffed2be865481';
+const SERVER_UA = 'DBO-Academy-Server/2.1';
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function signSessionToken(payload) {
+  const fullPayload = {
+    ...payload,
+    iat: Date.now(),
+    exp: payload.exp || (Date.now() + SESSION_TTL_MS)
+  };
+  const encoded = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifySessionToken(authHeaderOrToken) {
+  if (!authHeaderOrToken || typeof authHeaderOrToken !== 'string') return null;
+  const token = authHeaderOrToken.startsWith('Bearer ')
+    ? authHeaderOrToken.slice(7).trim()
+    : authHeaderOrToken.trim();
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+  const encoded = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  if (!encoded || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', AUTH_SECRET).update(encoded).digest('base64url');
+  if (sig.length !== expectedSig.length) return null;
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.exp && Date.now() > Number(parsed.exp)) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+function mergeQuotaLogs(curLogs = [], incLogs = []) {
+  const combined = [...(Array.isArray(curLogs) ? curLogs : []), ...(Array.isArray(incLogs) ? incLogs : [])];
+  if (combined.length === 0) return [];
+  const seen = new Set();
+  const deduped = [];
+  combined
+    .filter(Boolean)
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .forEach(item => {
+      const key = `${item.ts || 0}|${item.course || ''}|${item.delta || 0}|${item.after ?? ''}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        deduped.push(item);
+      }
+    });
+  return deduped.slice(0, 20);
+}
+
+function sanitizeStateForViewer(state, authPayload = null, requestedScope = '', requestedPhone = '') {
+  if (!state || typeof state !== 'object') return state;
+  const role = authPayload && authPayload.role;
+
+  // Full staff access (requires verified staff/assistant Bearer token; strip admin-only slips for assistants)
+  if (role === 'staff' || role === 'assistant') {
+    if (authPayload.isAssistant || role === 'assistant') {
+      return {
+        ...state,
+        pendingSlips: [],
+        slipHistory: [],
+        staffPins: {}
+      };
+    }
+    return state;
+  }
+
+  // Scoped parent view (with verified parent Bearer token or explicit parent scope query)
+  const cleanPhone = String((authPayload && authPayload.phone) || requestedPhone || '').replace(/[^\d]/g, '');
+  if (role === 'parent' || (requestedScope === 'parent' && cleanPhone)) {
+    const matchedStudents = (state.students || []).filter(s => s && String(s.phone || '').replace(/[^\d]/g, '') === cleanPhone);
+    const siblingGroups = new Set(matchedStudents.map(s => s.siblingGroupId).filter(Boolean));
+    const familyStudents = (state.students || []).filter(s =>
+      s && (
+        String(s.phone || '').replace(/[^\d]/g, '') === cleanPhone ||
+        (s.siblingGroupId && siblingGroups.has(s.siblingGroupId))
+      )
+    );
+    const familyIds = new Set(familyStudents.map(s => String(s.id)));
+    const scopedAttendance = {};
+    for (const [dk, dayObj] of Object.entries(state.dailyAttendance || {})) {
+      if (!dayObj || typeof dayObj !== 'object') continue;
+      const filteredDay = {};
+      for (const [sid, rec] of Object.entries(dayObj)) {
+        if (familyIds.has(String(sid))) filteredDay[sid] = rec;
+      }
+      if (Object.keys(filteredDay).length > 0) scopedAttendance[dk] = filteredDay;
+    }
+    return {
+      updatedAt: state.updatedAt || 0,
+      lastSubmittedAt: state.lastSubmittedAt || 0,
+      lastSubmittedBy: state.lastSubmittedBy || '',
+      students: familyStudents,
+      dailyAttendance: scopedAttendance,
+      weeklySchedule: state.weeklySchedule || null,
+      calendarDayOverrides: state.calendarDayOverrides || {},
+      teachingRecords: [],
+      pendingSlips: [],
+      slipHistory: [],
+      parentRegistrations: [],
+      assistantCoaches: [],
+      staffPins: {},
+      staffPinConfiguredIds: Object.keys(state.staffPins || {}).filter(k => state.staffPins[k] && state.staffPins[k].hash)
+    };
+  }
+
+  // Public / unauthenticated client: always redact raw staff PIN hashes
+  return {
+    ...state,
+    staffPins: {},
+    staffPinConfiguredIds: Object.keys(state.staffPins || {}).filter(k => state.staffPins[k] && state.staffPins[k].hash)
+  };
+}
+
+async function uploadSlipToSupabaseStorage(dataUrl, fileName = '') {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+    return null;
+  }
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
+  if (!match) return null;
+  const mime = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+  const ext = mime.includes('png') ? 'png' : (mime.includes('webp') ? 'webp' : 'jpg');
+  const buf = Buffer.from(match[2], 'base64');
+  const safeSlug = String(fileName || 'slip').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'slip';
+  const objectPath = `slips/${Date.now()}_${safeSlug}.${ext}`;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/dbo-slips/${objectPath}`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_API_KEY,
+        'Authorization': `Bearer ${SUPABASE_API_KEY}`,
+        'Content-Type': mime,
+        'x-upsert': 'true'
+      },
+      body: buf,
+      signal: AbortSignal.timeout(5000)
+    });
+    if (res.ok) {
+      return `${SUPABASE_URL}/storage/v1/object/public/dbo-slips/${objectPath}`;
+    }
+  } catch (e) {
+    console.warn('Supabase Storage upload fallback:', e.message);
+  }
+  return null;
+}
 
 function loadLocalTmpState() {
   if (global.__dboCloudState) {
@@ -137,6 +289,7 @@ function mergeStates(existing, incoming) {
     teachingRecords: [],
     parentRegistrations: [],
     pendingSlips: [],
+    slipHistory: [],
     assistantCoaches: [],
     weeklySchedule: null,
     calendarDayOverrides: {},
@@ -197,11 +350,14 @@ function mergeStates(existing, incoming) {
 
       if (curAction > 0 && incAction < curAction) {
         if (inc.phone && !cur.phone) cur.phone = inc.phone;
+        cur.quotaLogs = mergeQuotaLogs(cur.quotaLogs, inc.quotaLogs);
         studentMap.set(key, cur);
       } else if (incAction > curAction || (curAction === 0 && incTime >= curTime)) {
+        inc.quotaLogs = mergeQuotaLogs(cur.quotaLogs, inc.quotaLogs);
         studentMap.set(key, inc);
       } else {
         if (inc.phone && !cur.phone) cur.phone = inc.phone;
+        cur.quotaLogs = mergeQuotaLogs(cur.quotaLogs, inc.quotaLogs);
       }
     }
   });
@@ -256,6 +412,21 @@ function mergeStates(existing, incoming) {
   });
   result.pendingSlips = Array.from(slipMap.values());
 
+  const slipHistMap = new Map();
+  (existing.slipHistory || []).forEach(s => {
+    if (s && s.id) slipHistMap.set(s.id, s);
+  });
+  (incoming.slipHistory || []).forEach(s => {
+    if (!s || !s.id) return;
+    const cur = slipHistMap.get(s.id);
+    if (!cur || (s.approvedAt || s.updatedAt || 0) >= (cur.approvedAt || cur.updatedAt || 0)) {
+      slipHistMap.set(s.id, s);
+    }
+  });
+  result.slipHistory = Array.from(slipHistMap.values())
+    .sort((a, b) => (b.approvedAt || b.updatedAt || 0) - (a.approvedAt || a.updatedAt || 0))
+    .slice(0, 300);
+
   const asstMap = new Map();
   (existing.assistantCoaches || []).forEach(a => {
     if (a && a.id) asstMap.set(a.id, a);
@@ -306,49 +477,129 @@ function mergeStates(existing, incoming) {
   return result;
 }
 
-module.exports = async (req, res) => {
+const handler = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
+  const authHeader = req.headers && (req.headers.authorization || req.headers.Authorization);
+  const authPayload = verifySessionToken(authHeader);
+
   if (req.method === 'GET') {
     const supaState = await loadSupabaseState('production');
     const localState = loadLocalTmpState();
-    const state = supaState && localState
+    const rawState = supaState && localState
       ? mergeStates(supaState, localState)
       : (supaState || localState || null);
 
-    if (state) {
-      saveLocalTmpState(state);
+    if (rawState) {
+      saveLocalTmpState(rawState);
     }
+
+    const queryObj = req.query || {};
+    const safeState = sanitizeStateForViewer(rawState, authPayload, queryObj.scope || '', queryObj.phone || '');
 
     return res.status(200).json({
       ok: true,
       storage: supaState ? 'supabase' : 'tmp',
-      hasState: !!state,
-      state: state || null,
-      data: state || null
+      authenticatedRole: authPayload ? authPayload.role : 'guest',
+      hasState: !!safeState,
+      state: safeState || null,
+      data: safeState || null
     });
   }
 
   if (req.method === 'POST') {
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      const action = (req.query && req.query.action) || (body && body.action) || '';
+
+      if (action === 'verify_pin') {
+        const staffId = String(body?.staffId || '');
+        const pinHash = String(body?.pinHash || '');
+        const cleanPhone = String(body?.phone || '').replace(/[^\d]/g, '');
+        const isAssistant = Boolean(body?.isAssistant);
+        if (!staffId || !pinHash) {
+          return res.status(400).json({ ok: false, error: 'Missing staffId or pinHash' });
+        }
+        const supaState = await loadSupabaseState('production');
+        const baseState = supaState || loadLocalTmpState() || {};
+        const pinEntry = baseState.staffPins && baseState.staffPins[staffId];
+        const expectedHash = (pinEntry && typeof pinEntry.hash === 'string' && pinEntry.hash.length > 0)
+          ? pinEntry.hash
+          : DEFAULT_STAFF_PIN_HASH;
+        if (pinHash !== expectedHash) {
+          return res.status(401).json({ ok: false, error: 'Invalid staff PIN' });
+        }
+        const token = signSessionToken({
+          role: isAssistant ? 'assistant' : 'staff',
+          staffId,
+          phone: cleanPhone,
+          isAssistant
+        });
+        return res.status(200).json({
+          ok: true,
+          token,
+          role: isAssistant ? 'assistant' : 'staff',
+          staffPins: baseState.staffPins || {}
+        });
+      }
+
+      if (action === 'parent_login') {
+        const cleanPhone = String(body?.phone || '').replace(/[^\d]/g, '');
+        if (!cleanPhone) {
+          return res.status(400).json({ ok: false, error: 'Missing phone' });
+        }
+        const supaState = await loadSupabaseState('production');
+        const baseState = supaState || loadLocalTmpState() || {};
+        const matched = (baseState.students || []).filter(s => s && String(s.phone || '').replace(/[^\d]/g, '') === cleanPhone);
+        if (matched.length === 0) {
+          return res.status(404).json({ ok: false, error: 'Parent phone not found' });
+        }
+        const token = signSessionToken({
+          role: 'parent',
+          phone: cleanPhone,
+          studentIds: matched.map(s => s.id)
+        });
+        return res.status(200).json({
+          ok: true,
+          token,
+          role: 'parent',
+          data: sanitizeStateForViewer(baseState, { role: 'parent', phone: cleanPhone })
+        });
+      }
+
+      if (action === 'upload_slip') {
+        const publicUrl = await uploadSlipToSupabaseStorage(body?.dataUrl, body?.fileName || body?.refCode || 'slip');
+        return res.status(200).json({
+          ok: true,
+          storage: publicUrl ? 'supabase-storage' : 'inline-fallback',
+          url: publicUrl || body?.dataUrl || ''
+        });
+      }
+
       const incoming = body && body.data ? body.data : body;
       if (body && body.overwrite) {
+        if (!authPayload || authPayload.role !== 'staff' || authPayload.isAssistant) {
+          return res.status(403).json({
+            ok: false,
+            error: 'Overwrite requires verified Head Coach / Admin session token'
+          });
+        }
         saveLocalTmpState(incoming);
         await saveSupabaseState(incoming, 'production');
         return res.status(200).json({
           ok: true,
           storage: 'supabase',
-          data: incoming
+          data: sanitizeStateForViewer(incoming, authPayload)
         });
       }
+
       const supaExisting = await loadSupabaseState('production');
       const localExisting = loadLocalTmpState();
       const baseExisting = supaExisting && localExisting
@@ -361,7 +612,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         ok: true,
         storage: 'supabase',
-        data: merged
+        data: sanitizeStateForViewer(merged, authPayload)
       });
     } catch (err) {
       return res.status(400).json({
@@ -373,3 +624,11 @@ module.exports = async (req, res) => {
 
   return res.status(405).json({ ok: false, error: 'Method not allowed' });
 };
+
+handler.mergeStates = mergeStates;
+handler.mergeQuotaLogs = mergeQuotaLogs;
+handler.sanitizeStateForViewer = sanitizeStateForViewer;
+handler.signSessionToken = signSessionToken;
+handler.verifySessionToken = verifySessionToken;
+
+module.exports = handler;

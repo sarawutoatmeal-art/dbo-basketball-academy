@@ -933,3 +933,152 @@ test('Server api/sync merges staffPins, Admin can reset staff PIN to 0000, and 2
   assert.match(els.dailyParentOwnSummaryCard.innerHTML, /setTodayAttendanceForSibling\(14, 'attending'\)/);
   assert.match(els.dailyParentOwnSummaryCard.innerHTML, /openLeaveModalForSibling\(15\)/);
 });
+
+test('Server api/sync redacts staffPins publicly, scopes parent queries, and blocks unauthorized overwrite', async () => {
+  const syncApi = require('../api/sync.js');
+  const sampleState = {
+    updatedAt: 1000,
+    staffPins: { coach_oat: { hash: 'secret-hash-123', updatedAt: 1000 } },
+    pendingSlips: [{ id: 'slip-1', amount: 3990 }],
+    slipHistory: [{ id: 'hist-1', amount: 3990 }],
+    assistantCoaches: [{ id: 'asst_1', name: 'A1', phone: '0900000001' }],
+    students: [
+      { id: 1, name: 'A', phone: '0811111111', remaining: 5 },
+      { id: 2, name: 'B', phone: '0822222222', remaining: 8 }
+    ],
+    dailyAttendance: {
+      '2026-12-10': {
+        '1': { status: 'attending' },
+        '2': { status: 'leave' }
+      }
+    },
+    teachingRecords: [{ id: 'rec_1', coach: 'โค้ชโอ๊ต (Head Coach)' }]
+  };
+
+  // Unauthenticated public viewer never receives raw staffPins hashes
+  const guestView = syncApi.sanitizeStateForViewer(sampleState, null, '', '');
+  assert.deepEqual(guestView.staffPins, {});
+  assert.deepEqual(guestView.staffPinConfiguredIds, ['coach_oat']);
+
+  // Scoped parent token only sees their own child + attendance, never other families or slips
+  const parentToken = syncApi.signSessionToken({ role: 'parent', phone: '0811111111' });
+  const verifiedParent = syncApi.verifySessionToken(`Bearer ${parentToken}`);
+  assert.equal(verifiedParent.role, 'parent');
+  const parentView = syncApi.sanitizeStateForViewer(sampleState, verifiedParent);
+  assert.deepEqual(parentView.students.map(s => s.id), [1]);
+  assert.equal(parentView.dailyAttendance['2026-12-10']['2'], undefined);
+  assert.equal(parentView.pendingSlips.length, 0);
+
+  // Assistant coach token sees operational data but never financial slips or staffPins
+  const asstToken = syncApi.signSessionToken({ role: 'assistant', staffId: 'asst_1', isAssistant: true });
+  const asstView = syncApi.sanitizeStateForViewer(sampleState, syncApi.verifySessionToken(asstToken));
+  assert.equal(asstView.pendingSlips.length, 0);
+  assert.deepEqual(asstView.staffPins, {});
+
+  // Overwrite POST without staff Bearer token must return 403
+  let resStatus = 0;
+  let resBody = null;
+  const mockRes = {
+    setHeader() {},
+    status(code) { resStatus = code; return this; },
+    json(body) { resBody = body; return body; },
+    end() {}
+  };
+  await syncApi({
+    method: 'POST',
+    headers: {},
+    body: { overwrite: true, data: sampleState }
+  }, mockRes);
+  assert.equal(resStatus, 403);
+  assert.equal(resBody.ok, false);
+});
+
+test('Multi-select lead coaches, assistant teachingCount +1/-1, quota audit log, and finance monthly summary work cleanly', async () => {
+  // 1. Verify Finance module monthly calculations
+  const finApp = vm.createContext({
+    localStorage: { getItem: () => null, setItem() {} },
+    getTodayDateKey: () => '2026-12-15'
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/finance.js'), 'utf8'), finApp);
+
+  assert.equal(finApp.parseWalkInAmountFromNote('ชำระแล้ว 450 บ.'), 450);
+  const finSummary = finApp.computeMonthlyFinanceSummary('2026-12', {
+    slipHistory: [
+      { id: 's1', studentName: 'เจได', amount: 3990, monthKey: '2026-12', dateKey: '2026-12-03' },
+      { id: 's2', studentName: 'เก่า', amount: 2790, monthKey: '2026-11', dateKey: '2026-11-20' }
+    ],
+    teachingRecords: [
+      { date: '2026-12-05', walkInStudents: [{ name: 'เปา', note: '450 บ.' }, { name: 'มิกซ์', note: '500' }] }
+    ],
+    assistantCoaches: [
+      {
+        id: 'asst_1',
+        name: 'ผู้ช่วย 1',
+        teachingCount: 2,
+        payoutHistory: [{ dateKey: '2026-12-08', mode: 'deduct10', previousCount: 10, newCount: 0 }]
+      }
+    ],
+    getCourtMonthData: () => ({ grandTotal: 4000, totalHours: 8, totalActiveDays: 4 }),
+    wageRate: 300
+  });
+  assert.equal(finSummary.courseRevenue, 3990);
+  assert.equal(finSummary.walkInRevenue, 950);
+  assert.equal(finSummary.totalRevenue, 4940);
+  assert.equal(finSummary.courtExpense, 4000);
+  assert.equal(finSummary.assistantPaidExpense, 3000);
+  assert.equal(finSummary.unsettledSessions, 2);
+  assert.equal(finSummary.netCashflow, 4940 - 7000);
+
+  // 2. Verify Multi-select lead coaches + Assistant teachingCount +1 and quotaLogs on saveTeachingRecordFromModal
+  const student = { id: 99, name: 'TestKid', courseType: 'regular', remaining: 5, quotaLogs: [] };
+  const asst = { id: 'asst_1', name: 'ผู้ช่วย 1', teachingCount: 9, workLogs: [] };
+  const rows = [{ dataset: { studentId: '99', status: 'attending' } }];
+  const fields = {
+    editingRecordId: { value: '' },
+    recordDateInput: { value: '2026-12-15' },
+    recordSlotSelect: { value: 'คลาสปกติ 17:30 - 19:30 น.' },
+    recordCoachSelect: { value: 'โค้ชโอ๊ต (Head Coach), โค้ชโอ๊ค (Head Coach)' },
+    recordTopicInput: { value: 'Shooting' },
+    recordSendPushCheckbox: { checked: false },
+    teachingRecordModal: { classList: { contains: () => false, add() {} } }
+  };
+  const toasts = [];
+  const app = loadAttendance({
+    window: { location: { hostname: 'localhost', search: '' } },
+    isCoachAuth: true,
+    currentStaff: { id: 'coach_oat', name: 'โค้ชโอ๊ต', role: 'Head Coach', isAssistant: false },
+    loggedInStudent: null,
+    students: [student],
+    assistantCoaches: [asst],
+    dailyAttendance: {},
+    teachingRecords: [],
+    document: { getElementById: id => fields[id] || null, querySelectorAll: () => rows },
+    showToast: msg => toasts.push(msg),
+    saveState() {},
+    confirm: () => true
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/config/constants.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/state/siblingSync.js'), 'utf8'), app);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/coach.js'), 'utf8'), app);
+  app.renderTeachingRecordsList = app.updateSessionDateDisplay = app.renderDailyAttendanceBoard = app.renderCoachRosterTable = () => {};
+
+  app.modalSelectedAssistants = [{ id: 'asst_1', name: 'ผู้ช่วย 1' }];
+  await app.saveTeachingRecordFromModal();
+
+  assert.deepEqual(JSON.parse(JSON.stringify(app.teachingRecords[0].coaches)), [
+    'โค้ชโอ๊ต (Head Coach)',
+    'โค้ชโอ๊ค (Head Coach)'
+  ]);
+  assert.equal(asst.teachingCount, 10);
+  assert.ok(toasts.some(t => t.includes('ครบ 10 ครั้ง')));
+  assert.equal(student.remaining, 4);
+  assert.equal(student.quotaLogs.length, 1);
+  assert.equal(student.quotaLogs[0].delta, -1);
+
+  // 3. Verify negative Saturday & dual-course quota badges render exact negative numbers
+  assert.match(app.buildCoachRosterQuotaBadge({ courseType: 'saturday', saturdayRemaining: -1 }), /เกินสิทธิ์ \(-1 เสาร์\)/);
+  assert.match(app.buildCoachRosterQuotaBadge({ courseType: 'saturday', saturdayRemaining: 0 }), /หมดสิทธิ์ \(0\/4 เสาร์\)/);
+  const bothNegHtml = app.buildCoachRosterQuotaBadge({ courseType: 'both', remaining: -2, saturdayRemaining: -1 });
+  assert.match(bothNegHtml, /ปกติ: เกิน \(-2\)/);
+  assert.match(bothNegHtml, /เสาร์: เกิน \(-1\)/);
+});

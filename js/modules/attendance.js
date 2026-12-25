@@ -1271,10 +1271,17 @@ function populateRecordChecklist(stateMap = {}) {
       const mAtt = (typeof getMonthlyAttendanceCount === 'function') ? getMonthlyAttendanceCount(s) : { count: 0 };
       const mColor = mStatus && mStatus.isDue ? 'text-rose-700 font-bold' : 'text-emerald-700 font-bold';
       quotaSubtextHtml = `<span class="${mColor}">รายเดือน • มาซ้อมรอบนี้ ${mAtt.count} ครั้ง</span>${mStatus ? ` • ตัดรอบ ${mStatus.cutoffThaiShort}` : ''}`;
+    } else if (s.courseType === 'saturday') {
+      const satRem = s.saturdayRemaining !== undefined ? s.saturdayRemaining : 0;
+      const satColor = satRem > 1 ? 'text-indigo-700 font-bold' : (satRem === 1 ? 'text-amber-700 font-bold' : 'text-rose-700 font-bold');
+      quotaSubtextHtml = `เสาร์คงเหลือ: <span class="${satColor}">${satRem} ครั้ง</span>`;
     } else {
       const rem = s.remaining !== undefined ? s.remaining : 0;
+      const satRem = Number(s.saturdayRemaining || 0);
       const quotaColor = rem > 3 ? 'text-emerald-700' : (rem >= 1 ? 'text-amber-700' : 'text-rose-700 font-bold');
-      quotaSubtextHtml = `คงเหลือ: <span class="${quotaColor}">${rem} ครั้ง</span> ${s.saturdayRemaining ? `• เสาร์: ${s.saturdayRemaining}` : ''}`;
+      const satColor = satRem >= 1 ? 'text-indigo-700' : 'text-rose-700 font-bold';
+      const showSat = s.courseType === 'both' || satRem !== 0;
+      quotaSubtextHtml = `คงเหลือ: <span class="${quotaColor}">${rem} ครั้ง</span>${showSat ? ` • <span class="${satColor}">เสาร์: ${satRem}</span>` : ''}`;
     }
 
     row.innerHTML = `
@@ -1291,14 +1298,11 @@ function populateRecordChecklist(stateMap = {}) {
       </div>
 
       <div class="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200 text-xs flex-shrink-0">
-        <button type="button" onclick="setRecordStudentStatus(${s.id}, 'attending')" data-record-status="attending" aria-pressed="${row.dataset.status === 'attending'}" class="btn-touch record-status-button">
+        <button type="button" onclick="toggleRecordStudentStatus(${s.id}, 'attending')" data-record-status="attending" aria-pressed="${row.dataset.status === 'attending'}" class="btn-touch record-status-button">
           มาเรียน
         </button>
-        <button type="button" onclick="setRecordStudentStatus(${s.id}, 'leave')" data-record-status="leave" aria-pressed="${row.dataset.status === 'leave'}" class="btn-touch record-status-button">
+        <button type="button" onclick="toggleRecordStudentStatus(${s.id}, 'leave')" data-record-status="leave" aria-pressed="${row.dataset.status === 'leave'}" class="btn-touch record-status-button">
           ลา
-        </button>
-        <button type="button" onclick="setRecordStudentStatus(${s.id}, 'absent')" data-record-status="absent" aria-pressed="${row.dataset.status === 'absent'}" class="btn-touch record-status-button">
-          ยังไม่ระบุ
         </button>
       </div>
     `;
@@ -1307,6 +1311,13 @@ function populateRecordChecklist(stateMap = {}) {
   });
 
   updateRecordModalCounts();
+}
+
+function toggleRecordStudentStatus(studentId, status) {
+  const row = document.querySelector(`.record-student-row[data-student-id="${studentId}"]`);
+  if (!row) return;
+  const nextStatus = row.dataset.status === status ? 'absent' : status;
+  setRecordStudentStatus(studentId, nextStatus, true);
 }
 
 function setRecordStudentStatus(studentId, status, updateCounts = true) {
@@ -1524,7 +1535,20 @@ async function saveTeachingRecordFromModal() {
     // Monthly and walk-in (single) students do not deduct per-session quota
     if (student.courseType !== 'monthly' && student.courseType !== 'single') {
       const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
-      student[field] = (Number(student[field]) || 0) + change.delta;
+      const beforeQuota = Number(student[field]) || 0;
+      const afterQuota = beforeQuota + change.delta;
+      student[field] = afterQuota;
+      if (change.delta !== 0 && typeof appendStudentQuotaLog === 'function') {
+        appendStudentQuotaLog(student, {
+          delta: change.delta,
+          course: change.course,
+          action: change.delta < 0 ? 'เช็คชื่อเข้าเรียน' : 'คืนสิทธิ์ (แก้ไขบันทึก)',
+          before: beforeQuota,
+          after: afterQuota,
+          actor: coachVal,
+          note: dateVal
+        });
+      }
       syncSharedSiblingQuota(student, change.course);
     }
     student._updatedAt = nowTs;
@@ -1618,7 +1642,19 @@ function deleteTeachingRecord(recordId) {
     if (!student) continue;
     if (student.courseType !== 'monthly' && student.courseType !== 'single') {
       const field = change.course === 'saturday' ? 'saturdayRemaining' : 'remaining';
-      student[field] = (Number(student[field]) || 0) + change.delta;
+      const beforeQuota = Number(student[field]) || 0;
+      const afterQuota = beforeQuota + change.delta;
+      student[field] = afterQuota;
+      if (change.delta !== 0 && typeof appendStudentQuotaLog === 'function') {
+        appendStudentQuotaLog(student, {
+          delta: change.delta,
+          course: change.course,
+          action: 'ลบบันทึกการสอน (คืนสิทธิ์)',
+          before: beforeQuota,
+          after: afterQuota,
+          note: rec.date
+        });
+      }
       syncSharedSiblingQuota(student, change.course);
     }
     student._updatedAt = nowTs;

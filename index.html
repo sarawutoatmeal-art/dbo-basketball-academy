@@ -79,7 +79,7 @@
   </script>
 
   <!-- Stylesheet categorized into css/style.css -->
-  <link rel="stylesheet" href="css/style.css?v=23.1">
+  <link rel="stylesheet" href="css/style.css?v=23.2">
 </head>
 <body data-auth-state="guest" class="min-h-screen flex flex-col pb-24 xl:pb-12">
 
@@ -428,6 +428,17 @@
             <p class="mt-1 text-sm text-nike-mute break-words"></p>
           </section>
 
+          <!-- Proactive Renewal Alert Banner (Shown when quota <= 2 or monthly cycle <= 3 days left) -->
+          <div id="parentRenewalAlertBanner" class="hidden p-3.5 rounded-2xl border border-amber-300 bg-amber-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="text-xs text-amber-950 space-y-0.5">
+              <div id="parentRenewalAlertTitle" class="font-extrabold flex items-center gap-1.5">🔔 สิทธิ์เรียนใกล้ครบกำหนด</div>
+              <div id="parentRenewalAlertDesc" class="text-[11px] text-amber-900">แนะนำต่อคอร์สล่วงหน้าเพื่อไม่ให้สะดุดการซ้อมครับ</div>
+            </div>
+            <button type="button" onclick="switchTab('renew-payment')" class="btn-touch px-3.5 py-2 rounded-full text-xs font-bold bg-[#241044] hover:bg-black text-white whitespace-nowrap cursor-pointer">
+              ต่อคอร์สทันที →
+            </button>
+          </div>
+
           <div id="siblingSharedQuotaNotice" class="hidden"></div>
 
           <!-- Remaining course quota -->
@@ -554,6 +565,17 @@
               </table>
             </div>
           </div>
+
+          <!-- Transparent Quota Audit Timeline for Parents -->
+          <details class="card-clean rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            <summary class="px-3.5 py-2.5 text-xs font-bold text-dbo-navy cursor-pointer flex items-center justify-between bg-slate-50 hover:bg-slate-100">
+              <span>ประวัติการเพิ่ม / หักสิทธิ์คลาสล่าสุด (Audit Log)</span>
+              <span class="text-[11px] font-normal text-slate-500">แตะเพื่อดู</span>
+            </summary>
+            <div id="parentQuotaAuditContainer" class="p-3.5 divide-y divide-slate-100 text-xs">
+              <div class="text-[11px] text-slate-400 italic">ยังไม่มีประวัติการปรับโควต้า</div>
+            </div>
+          </details>
         </div>
 
         <!-- ===================================================================== -->
@@ -629,6 +651,17 @@
                 </div>
                 <span id="dash-longjump-history" class="text-[11px] text-nike-mute block pt-0.5">รอการทดสอบสมรรถภาพ</span>
               </div>
+            </div>
+
+            <!-- Athletic Progress Delta & Shareable Progress Card -->
+            <div id="parentProgressHighlightBox" class="pt-3 border-t border-nike-hairlineSoft flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div id="parentProgressDeltaText" class="text-xs text-nike-mute">
+                เมื่อทดสอบครบ 2 ครั้งขึ้นไป ระบบจะสรุปพัฒนาการความก้าวหน้าให้อัตโนมัติ
+              </div>
+              <button type="button" onclick="downloadAthleteProgressCardPng()" class="hit-44 px-3.5 py-2 rounded-full text-xs font-bold bg-[#241044] hover:bg-black text-[#DEB95B] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>บันทึกการ์ดสรุปพัฒนาการ (PNG)</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1603,6 +1636,10 @@
             <span>บันทึกการสอน</span>
             <span id="subTabRecordsCountBadge" class="coach-tab-badge px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-nike-cloud text-nike-mute">7</span>
           </button>
+          <button type="button" id="coachSubTabFinance" onclick="switchCoachSubTab('finance')" aria-pressed="false">
+            <i data-lucide="wallet" class="w-4 h-4 text-current"></i>
+            <span>สรุปบัญชีรายเดือน</span>
+          </button>
         </div>
 
         <!-- ===================================================================== -->
@@ -1756,6 +1793,60 @@
           <!-- Teaching Records Feed Container -->
           <div id="teachingRecordsList" class="space-y-3">
             <!-- Dynamically populated Teaching Records cards -->
+          </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 3: ACADEMY MONTHLY FINANCIAL SUMMARY (HEAD COACH / ADMIN ONLY)   -->
+        <!-- ===================================================================== -->
+        <div id="coachFinanceViewSection" class="hidden space-y-4">
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-dbo-navy">สรุปบัญชีรายรับ–รายจ่ายประจำเดือน</h3>
+                <p class="text-[11px] text-slate-500">รวมรายรับสลิปที่อนุมัติ + Walk-in − ค่าเช่าสนาม − ค่าสอนผู้ช่วยโค้ช</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="month" id="financeMonthInput" aria-label="เลือกเดือนสรุปบัญชี" onchange="renderAcademyFinanceView()" class="min-h-[40px] bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-semibold text-slate-800">
+                <button type="button" onclick="exportMonthlyFinanceCsv()" class="hit-44 h-[40px] px-3 rounded-lg text-xs font-semibold bg-[#241044] hover:bg-black text-white inline-flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>ส่งออก CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-1">
+                <div class="text-[11px] font-bold text-emerald-900">รายรับรวมเดือนนี้</div>
+                <div id="finTotalRevenue" class="text-xl sm:text-2xl font-black font-mono text-emerald-700">0 บ.</div>
+                <div id="finCourseRevenueSub" class="text-[10px] text-emerald-800">ต่อคอร์ส 0 บ. • รายครั้ง 0 บ.</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-rose-50/80 border border-rose-200 space-y-1">
+                <div class="text-[11px] font-bold text-rose-900">รายจ่ายรวมเดือนนี้</div>
+                <div id="finTotalExpense" class="text-xl sm:text-2xl font-black font-mono text-rose-700">0 บ.</div>
+                <div id="finExpenseSub" class="text-[10px] text-rose-800">ค่าสนาม 0 บ. • จ่ายผู้ช่วย 0 บ.</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="text-[11px] font-bold text-slate-700">คงเหลือสุทธิ (Net)</div>
+                <div id="finNetCashflow" class="text-xl sm:text-2xl font-black font-mono text-emerald-700">0 บ.</div>
+                <div id="finAccruedWageSub" class="text-[10px] text-amber-800 font-semibold">ค่าสอนผู้ช่วยค้างจ่ายสะสม: 0 ครั้ง</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <label for="financeAsstWageRateInput" class="font-semibold text-slate-700">อัตราค่าสอนผู้ช่วยโค้ช (บาท/ครั้ง):</label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="financeAsstWageRateInput" min="0" step="50" value="300" class="w-24 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-right">
+                <button type="button" onclick="setAssistantWageRate(document.getElementById('financeAsstWageRateInput').value)" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 cursor-pointer">
+                  บันทึกเรท
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+            <h4 class="text-xs font-bold text-slate-800">รายละเอียดรายการรายรับ–รายจ่ายประจำเดือน</h4>
+            <div id="financeBreakdownList" class="divide-y divide-slate-100"></div>
           </div>
         </div>
 
@@ -2831,6 +2922,15 @@
           </div>
         </div>
 
+        <!-- Quota Audit Log inside Coach Student Form Modal -->
+        <div id="modalStudentQuotaAuditBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="text-xs font-bold text-dbo-navy flex items-center justify-between">
+            <span>ประวัติการเพิ่ม / ตัดสิทธิ์ล่าสุด (Audit Log)</span>
+            <span class="text-[10px] font-normal text-slate-500">ล่าสุด 10 รายการ</span>
+          </div>
+          <div id="modalStudentQuotaAuditList" class="max-h-36 overflow-y-auto bg-white rounded-lg border border-slate-200 px-2.5 py-1"></div>
+        </div>
+
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="closeStudentModal()" class="btn-touch min-h-[44px] flex-1 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">ยกเลิก</button>
           <button type="submit" class="btn-touch min-h-[44px] flex-1 py-2.5 rounded-xl text-xs font-bold bg-dbo-navy hover:bg-slate-800 text-white shadow-sm cursor-pointer">บันทึกการแก้ไขข้อมูล & สิทธิ์</button>
@@ -3002,7 +3102,7 @@
           <!-- Summary Count Bar inside modal -->
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 flex-wrap text-xs">
             <span class="text-slate-700">
-              มาเรียน: <strong id="recordModalAttendingCount" class="font-mono text-emerald-700 font-bold">0</strong> คน • รายครั้ง: <strong id="recordModalWalkInSummaryCount" class="font-mono text-nike-ink font-bold">0</strong> คน • ลา: <strong id="recordModalLeaveCount" class="font-mono text-amber-700 font-bold">0</strong> คน • ยังไม่ระบุ: <strong id="recordModalAbsentCount" class="font-mono text-slate-500 font-bold">54</strong> คน
+              มาเรียน: <strong id="recordModalAttendingCount" class="font-mono text-emerald-700 font-bold">0</strong> คน • รายครั้ง: <strong id="recordModalWalkInSummaryCount" class="font-mono text-nike-ink font-bold">0</strong> คน • ลา: <strong id="recordModalLeaveCount" class="font-mono text-amber-700 font-bold">0</strong> คน
             </span>
             <span class="text-xs text-slate-500 font-mono">
               *คอร์สปกติหักสิทธิ์ 1 ครั้ง (รายเดือน/รายครั้งไม่หักโควตา)
@@ -3800,21 +3900,22 @@
   <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT APPLICATION CORE (Node.js & Modules)  -->
   <!-- ======================================================== -->
-  <script src="js/config/constants.js?v=23.1"></script>
-  <script src="js/config/initialData.js?v=23.1"></script>
-  <script src="js/state/siblingSync.js?v=23.1"></script>
-  <script src="js/state/store.js?v=23.1"></script>
-  <script src="js/state/cloudSync.js?v=23.1"></script>
-  <script src="js/modules/notification.js?v=23.1"></script>
-  <script src="js/modules/i18n.js?v=23.1"></script>
-  <script src="js/modules/auth.js?v=23.1"></script>
-  <script src="js/modules/parent.js?v=23.1"></script>
-  <script src="js/modules/coach.js?v=23.1"></script>
-  <script src="js/modules/attendance.js?v=23.1"></script>
-  <script src="js/modules/courtExpenses.js?v=23.1"></script>
-  <script src="js/modules/schedule.js?v=23.1"></script>
-  <script src="js/modules/coachBoard.js?v=23.1"></script>
-  <script src="js/modules/pwa.js?v=23.1"></script>
-  <script src="js/app.js?v=23.1"></script>
+  <script src="js/config/constants.js?v=23.2"></script>
+  <script src="js/config/initialData.js?v=23.2"></script>
+  <script src="js/state/siblingSync.js?v=23.2"></script>
+  <script src="js/state/store.js?v=23.2"></script>
+  <script src="js/state/cloudSync.js?v=23.2"></script>
+  <script src="js/modules/notification.js?v=23.2"></script>
+  <script src="js/modules/i18n.js?v=23.2"></script>
+  <script src="js/modules/auth.js?v=23.2"></script>
+  <script src="js/modules/parent.js?v=23.2"></script>
+  <script src="js/modules/coach.js?v=23.2"></script>
+  <script src="js/modules/attendance.js?v=23.2"></script>
+  <script src="js/modules/courtExpenses.js?v=23.2"></script>
+  <script src="js/modules/finance.js?v=23.2"></script>
+  <script src="js/modules/schedule.js?v=23.2"></script>
+  <script src="js/modules/coachBoard.js?v=23.2"></script>
+  <script src="js/modules/pwa.js?v=23.2"></script>
+  <script src="js/app.js?v=23.2"></script>
 </body>
 </html>
